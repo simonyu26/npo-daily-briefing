@@ -222,14 +222,24 @@ def harvest_multi_sources(past_records):
 
     return intl_candidates, tw_candidates, jp_candidates
 
-def fetch_academic_reference(topic_keywords, region, past_records, repo_root):
+def _normalize_ref_item(item):
+    out = dict(item)
+    doi = (out.get("doi") or "").strip()
+    out["doi"] = doi
+    if not out.get("url"):
+        out["url"] = f"https://doi.org/{doi}" if doi else ""
+    return out
+
+def fetch_academic_reference(topic_keywords, region, past_records, repo_root, exclude_titles=None):
     """
-    Select an authentic peer-reviewed academic paper with verified DOI.
+    Select an authentic peer-reviewed academic paper with verified DOI or URL.
     Priority 1: Curated SSCI/Scopus NPO library (verified_refs_library.json).
     Priority 2: Live Crossref API query with strict third-sector journal filter.
     """
     past_dois = {r.get("doi", "") for r in past_records if r.get("doi")}
     past_titles = {r.get("title_orig", "").lower() for r in past_records if r.get("title_orig")}
+    if exclude_titles:
+        past_titles |= {t.lower() for t in exclude_titles if t}
 
     # 1. Try curated peer-reviewed library first
     lib_path = repo_root / "verified_refs_library.json"
@@ -238,24 +248,26 @@ def fetch_academic_reference(topic_keywords, region, past_records, repo_root):
             lib = json.loads(lib_path.read_text(encoding="utf-8"))
             # Match by region / keywords
             for item in lib:
-                doi = item.get("doi", "")
+                doi = (item.get("doi") or "").strip()
                 title = item.get("titleOrig", "")
-                if doi in past_dois or title.lower() in past_titles:
+                if (doi and doi in past_dois) or title.lower() in past_titles:
                     continue
                 
                 # Check for region match or keyword match
                 t_lower = title.lower()
                 if region == "japan" and ("japan" in t_lower or "east asia" in t_lower or "tokyo" in t_lower):
-                    return item
+                    return _normalize_ref_item(item)
                 if region == "taiwan" and ("community" in t_lower or "welfare" in t_lower or "advocacy" in t_lower or "governance" in t_lower or "social" in t_lower):
-                    return item
+                    return _normalize_ref_item(item)
                 if region == "intl":
-                    return item
+                    return _normalize_ref_item(item)
             
             # If no specific keyword matched, return first unused verified paper
             for item in lib:
-                if item.get("doi") not in past_dois and item.get("titleOrig", "").lower() not in past_titles:
-                    return item
+                doi = (item.get("doi") or "").strip()
+                title = item.get("titleOrig", "")
+                if not ((doi and doi in past_dois) or title.lower() in past_titles):
+                    return _normalize_ref_item(item)
         except Exception as e:
             print(f"  ⚠️ 讀取 verified_refs_library.json 異常: {e}", flush=True)
 
@@ -832,13 +844,16 @@ def main():
 
     # 2. Fetch matched academic extended references from curated SSCI library / Crossref
     print("\n📚 正在自權威第三部門學術文庫（SSCI / Scopus）配對同行評審文獻...", flush=True)
-    ref1 = fetch_academic_reference(intl_selected['title'], "intl", past_records, repo_root)
-    ref2 = fetch_academic_reference(tw_selected['title'], "taiwan", past_records, repo_root)
-    ref3 = fetch_academic_reference(jp_selected['title'], "japan", past_records, repo_root)
+    used_ref_titles = set()
+    ref1 = fetch_academic_reference(intl_selected['title'], "intl", past_records, repo_root, exclude_titles=used_ref_titles)
+    used_ref_titles.add(ref1.get('titleOrig', ''))
+    ref2 = fetch_academic_reference(tw_selected['title'], "taiwan", past_records, repo_root, exclude_titles=used_ref_titles)
+    used_ref_titles.add(ref2.get('titleOrig', ''))
+    ref3 = fetch_academic_reference(jp_selected['title'], "japan", past_records, repo_root, exclude_titles=used_ref_titles)
 
-    print(f"  [REF 01] {ref1['titleOrig']} (DOI: {ref1['doi']})", flush=True)
-    print(f"  [REF 02] {ref2['titleOrig']} (DOI: {ref2['doi']})", flush=True)
-    print(f"  [REF 03] {ref3['titleOrig']} (DOI: {ref3['doi']})", flush=True)
+    print(f"  [REF 01] {ref1['titleOrig']} (DOI: {ref1.get('doi') or ref1.get('url', 'N/A')})", flush=True)
+    print(f"  [REF 02] {ref2['titleOrig']} (DOI: {ref2.get('doi') or ref2.get('url', 'N/A')})", flush=True)
+    print(f"  [REF 03] {ref3['titleOrig']} (DOI: {ref3.get('doi') or ref3.get('url', 'N/A')})", flush=True)
 
     # 3. Call Gemini for synthesis
     prompt = build_synthesis_prompt(date_str, weekday_str, day_topic, intl_selected, tw_selected, jp_selected, ref1, ref2, ref3)
@@ -897,13 +912,16 @@ def main():
     print(f"✅ 今日歷史歸檔已更新: {archive_html_path}", flush=True)
 
     # Update reported_history.json
+    ref1_url = f"https://doi.org/{ref1['doi']}" if ref1.get("doi") else ref1.get("url", "")
+    ref2_url = f"https://doi.org/{ref2['doi']}" if ref2.get("doi") else ref2.get("url", "")
+    ref3_url = f"https://doi.org/{ref3['doi']}" if ref3.get("doi") else ref3.get("url", "")
     new_history_entries = [
         {"date_reported": date_str, "day_topic": day_topic, "url": intl_selected["url"], "doi": "", "title_orig": intl_selected["title"], "title_zh": report_data["articles"][0].get("titleZh", "")},
-        {"date_reported": date_str, "day_topic": f"{day_topic} (延伸文獻)", "url": f"https://doi.org/{ref1['doi']}", "doi": ref1["doi"], "title_orig": ref1["titleOrig"], "title_zh": report_data["articles"][0]["refs"][0].get("titleZh", "")},
+        {"date_reported": date_str, "day_topic": f"{day_topic} (延伸文獻)", "url": ref1_url, "doi": ref1.get("doi", ""), "title_orig": ref1["titleOrig"], "title_zh": report_data["articles"][0]["refs"][0].get("titleZh", "")},
         {"date_reported": date_str, "day_topic": day_topic, "url": tw_selected["url"], "doi": "", "title_orig": tw_selected["title"], "title_zh": report_data["articles"][1].get("titleZh", "")},
-        {"date_reported": date_str, "day_topic": f"{day_topic} (延伸文獻)", "url": f"https://doi.org/{ref2['doi']}", "doi": ref2["doi"], "title_orig": ref2["titleOrig"], "title_zh": report_data["articles"][1]["refs"][0].get("titleZh", "")},
+        {"date_reported": date_str, "day_topic": f"{day_topic} (延伸文獻)", "url": ref2_url, "doi": ref2.get("doi", ""), "title_orig": ref2["titleOrig"], "title_zh": report_data["articles"][1]["refs"][0].get("titleZh", "")},
         {"date_reported": date_str, "day_topic": day_topic, "url": jp_selected["url"], "doi": "", "title_orig": jp_selected["title"], "title_zh": report_data["articles"][2].get("titleZh", "")},
-        {"date_reported": date_str, "day_topic": f"{day_topic} (延伸文獻)", "url": f"https://doi.org/{ref3['doi']}", "doi": ref3["doi"], "title_orig": ref3["titleOrig"], "title_zh": report_data["articles"][2]["refs"][0].get("titleZh", "")},
+        {"date_reported": date_str, "day_topic": f"{day_topic} (延伸文獻)", "url": ref3_url, "doi": ref3.get("doi", ""), "title_orig": ref3["titleOrig"], "title_zh": report_data["articles"][2]["refs"][0].get("titleZh", "")},
     ]
 
     existing_keys = {(r.get("date_reported"), r.get("title_orig")) for r in past_records}
