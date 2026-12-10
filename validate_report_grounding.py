@@ -81,6 +81,17 @@ def validate_report(report, history, library):
     return data
 
 
+def public_report(report):
+    """公開資料只保留報告欄位，遞迴移除核驗專用來源全文。"""
+    def clean(value):
+        if isinstance(value, dict):
+            return {key: clean(item) for key, item in value.items() if key != 'full_text'}
+        if isinstance(value, list):
+            return [clean(item) for item in value]
+        return value
+    return clean(report)
+
+
 def footer(data):
     reasons = '；'.join(data.get('exclusions', []))
     return f'<footer id="grounding-exclusions">今日已排除 {len(data.get("exclusions", []))} 筆{html.escape("：" + reasons) if reasons else ""}</footer>'
@@ -93,20 +104,22 @@ def check_html(rendered):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description='晨報發布前離線驗證')
+    parser.add_argument('--evidence', type=Path, required=True)
     parser.add_argument('artifact', type=Path)
     args = parser.parse_args(argv)
     try:
         rendered = args.artifact.read_text(encoding='utf-8')
         check_html(rendered)
-        match = re.search(r'<script id="grounding-evidence" type="application/json">(.*?)</script>', rendered, re.S)
-        evidence = json.loads(match.group(1))
+        evidence = json.loads(args.evidence.read_text(encoding='utf-8'))
         checked = validate_report(evidence['report'], evidence['history'], evidence['library'])
         if checked != evidence['report']:
             raise ValueError('HTML 尚未套用單筆排除結果')
         assignment = re.search(r'const\s+ARTICLES\s*=\s*', rendered)
         displayed, _ = json.JSONDecoder().raw_decode(rendered[assignment.end():])
-        if displayed != checked['articles']:
+        if displayed != public_report(checked)['articles']:
             raise ValueError('HTML 文章與驗證資料不一致')
+        if 'grounding-evidence' in rendered:
+            raise ValueError('HTML 不得包含核驗證據')
         if footer(checked) not in rendered:
             raise ValueError('HTML 缺少排除摘要')
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:

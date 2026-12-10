@@ -1,5 +1,5 @@
 import os
-from validate_report_grounding import validate_report, footer, check_html
+from validate_report_grounding import validate_report, public_report, footer, check_html
 import sys
 import json
 import re
@@ -2296,6 +2296,7 @@ def _inject_marker_js_const(raw, start_mk, end_mk, var_name, payload_obj):
 
 
 def render_html_template(template_path, data, past_records):
+    data = public_report(data)
     raw = template_path.read_text(encoding="utf-8")
 
     # 1. Title
@@ -2354,9 +2355,10 @@ def render_html_template(template_path, data, past_records):
         flags=re.DOTALL,
     )
 
-    evidence = {"report": data, "history": past_records, "library": json.loads((template_path.parent / "verified_refs_library.json").read_text(encoding="utf-8"))}
-    payload = json.dumps(evidence, ensure_ascii=False).replace("<", "\\u003c")
-    raw = raw.replace("</body>", footer(data) + '<script id="grounding-evidence" type="application/json">' + payload + '</script></body>')
+    before, closing, after = raw.rpartition("</body>")
+    if not closing:
+        raise ValueError("HTML 缺少結尾 body")
+    raw = before + footer(data) + closing + after
     check_html(raw)
     return raw
 
@@ -2489,7 +2491,12 @@ def main():
         date_str,
     )
 
-    report_data = validate_report(report_data, past_records, json.loads((repo_root / "verified_refs_library.json").read_text(encoding="utf-8")))
+    library = json.loads((repo_root / "verified_refs_library.json").read_text(encoding="utf-8"))
+    report_data = validate_report(report_data, past_records, library)
+    evidence_path = repo_root / ".grounding" / f"{date_str}.json"
+    evidence_path.parent.mkdir(exist_ok=True)
+    evidence_path.write_text(json.dumps({"report": report_data, "history": past_records, "library": library}, ensure_ascii=False), encoding="utf-8")
+    report_data = public_report(report_data)
 
     # 5. Render HTML
     print("\n🎨 正在渲染雜誌版型 HTML 晨報（含 3D 群島資料與動態跨日歷史歸檔）...", flush=True)
