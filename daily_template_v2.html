@@ -3253,7 +3253,7 @@ function renderDrawer() {
     const bulletsHtml = (art.bullets || []).map(b => `
       <div class="drawer-card" style="padding:10px 12px;">
         <div style="font-size:0.8rem;font-weight:600;color:var(--ink);margin-bottom:5px;">${escapeHtml(b.text)}</div>
-        ${b.quote && b.quote !== "undefined" ? `<div style="font-size:0.75rem;color:var(--muted);border-left:3px solid #f59e0b;padding-left:8px;font-style:italic;">「${escapeHtml(b.quote)}」</div>` : ""}
+        ${b.quote && b.quote !== "undefined" ? `<div style="font-size:0.75rem;color:var(--muted);border-left:3px solid #f59e0b;padding-left:8px;font-style:italic;">「${escapeHtml(b.quote)}」${b.quoteZh ? `<div>中譯：${escapeHtml(b.quoteZh)}</div>` : ""}</div>` : ""}
       </div>
     `).join("");
 
@@ -3853,7 +3853,7 @@ function renderAll() {
         ${b.quote && b.quote !== "undefined" ? `
         <div class="pull-quote">
           <span class="pull-quote-label">📜 原文關鍵引句</span>
-          「${escapeHtml(b.quote)}」
+          「${escapeHtml(b.quote)}」${b.quoteZh ? `<div>中譯：${escapeHtml(b.quoteZh)}</div>` : ""}
         </div>
         ` : ""}
       </div>

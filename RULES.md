@@ -33,7 +33,8 @@ python validate_report_grounding.py <path_to_html_artifact>
 * **腳本自動驗證**：
   1. `assert len(main_articles) <= 3`（若超過 3 篇直接 Exit Code 1 報錯中斷）
   2. `assert no_cross_day_duplicates`（若出現任何重複文獻直接 Exit Code 1 報錯中斷）
-  3. `assert all_references_grounded`（若有文獻未經實名驗證直接 Exit Code 1 報錯中斷）
+  3. 引句只比對交給模型的來源文字；不符者移除引句，顯示「（無原文引句）」。延伸文獻無 DOI 且不在 `verified_refs_library.json` 者移除該文獻。兩者列入頁尾「今日已排除 N 筆」與原因，照常發布。
+  4. HTML 產生失敗回傳非 0；跨日重複只計算報告日期以前的紀錄，同日重跑不算重複。
 * **只有在腳本回傳 `Exit Code 0`（🎉 100% 通過）後，才允許推送到 GitHub Pages。**
 
 ---
