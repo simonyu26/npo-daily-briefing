@@ -1,0 +1,4 @@
+{
+  "date": "2026-12-10", "title": "測試晨報", "weekday": "星期四", "topic": "測試", "theme_en": "Test",
+  "articles": [{"titleOrig": "Test article", "url": "https://news.test/a", "titleZh": "測試主文", "full_text": "First sentence. Second sentence. Third sentence. Fourth sentence. Fifth sentence. Sixth sentence. Seventh sentence. Eighth sentence. Ninth sentence. Tenth sentence. Eleventh sentence. Donors build trust together.", "bullets": [{"text": "【信任】AI 自寫的論點", "quote": "＂Donors  build trust together.＂", "quoteZh": "捐款人一起建立信任。"}], "refs": [{"titleOrig": "Test reference", "doi": "10.1234/test", "url": "https://doi.org/10.1234/test"}]}]
+}

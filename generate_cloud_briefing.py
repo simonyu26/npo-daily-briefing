@@ -1,4 +1,5 @@
 import os
+from validate_report_grounding import validate_report, public_report, footer, check_html
 import sys
 import json
 import re
@@ -112,8 +113,16 @@ HTTP_HEADERS = {
     "Accept-Language": "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7,ja;q=0.6",
 }
 
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "").strip()
+
+def academic_url(url):
+    if CONTACT_EMAIL:
+        return url + ("&" if "?" in url else "?") + urllib.parse.urlencode({"mailto": CONTACT_EMAIL})
+    return url
+
+
 ACADEMIC_API_HEADERS = {
-    "User-Agent": "NPO-Briefing-Harvester/2.0 (mailto:npo-briefing@example.org)",
+    "User-Agent": "NPO-Briefing-Harvester/2.0" + (f" (mailto:{CONTACT_EMAIL})" if CONTACT_EMAIL else ""),
     "Accept": "application/json",
 }
 
@@ -121,14 +130,11 @@ MODEL_PRIORITY_SYNTHESIS = [
     "gemini-2.5-pro",
     "gemini-2.5-flash",
     "gemini-2.0-flash",
-    "gemini-1.5-pro",
-    "gemini-1.5-flash",
 ]
 
 MODEL_PRIORITY_STAGE1 = [
     "gemini-2.5-flash",
     "gemini-2.0-flash",
-    "gemini-1.5-flash",
 ]
 
 BAD_MODEL_SUBSTRINGS = ("-tts", "-image", "audio", "robotics", "computer-use", "embedding", "imagen", "veo", "aqa")
@@ -933,7 +939,7 @@ def enrich_ref_abstract(ref):
 
     # 2. OpenAlex DOI lookup
     try:
-        oa_url = f"https://api.openalex.org/works/https://doi.org/{urllib.parse.quote(doi)}?mailto=npo-briefing@example.org"
+        oa_url = academic_url(f"https://api.openalex.org/works/https://doi.org/{urllib.parse.quote(doi)}")
         code, _, _, raw = _http_get_bytes(oa_url, headers=ACADEMIC_API_HEADERS, timeout=10)
         if code == 200:
             work = json.loads(raw.decode("utf-8"))
@@ -964,7 +970,7 @@ def query_openalex_papers(query_text, exclude_dois, exclude_titles, per_page=6):
     """Query OpenAlex works API and reconstruct abstracts from abstract_inverted_index."""
     results = []
     q = urllib.parse.quote(query_text.strip())
-    url = f"https://api.openalex.org/works?search={q}&filter=type:article,has_abstract:true&per-page={per_page}&mailto=npo-briefing@example.org"
+    url = academic_url(f"https://api.openalex.org/works?search={q}&filter=type:article,has_abstract:true&per-page={per_page}")
     try:
         code, _, _, raw = _http_get_bytes(url, headers=ACADEMIC_API_HEADERS, timeout=12)
         if code != 200:
@@ -1599,7 +1605,7 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, intl_item, tw_item,
    - `shortTitle`：8–14 字精煉中文短標題，供 Obsidian Graph View 節點清晰呈現。
    - `concepts`：3–5 個繁體中文／英文核心專業概念（例如 `["捐款人留存率", "董事會責信", "影響力評估 SROI"]`），供 Obsidian `[[WikiLinks]]` 雙向連結。
    - `groundingNote`：填入該篇實證狀態（例如 `"{intl_ground}"`）。
-   - `bullets`：嚴格包含 3 個物件，每個物件同時包含 `"text"`（含 `【小標題】`）與 `"quote"`（直接複製自上方原文實證內文的原句），絕不可為空或 null！
+   - `bullets`：嚴格包含 3 個物件，每個物件同時包含 `"text"`（含 `【小標題】`）與 `"quote"`（保留原文語言，直接複製原句；可另用 `"quoteZh"` 提供中譯），絕不可為空或 null！
    - `refs`：每篇焦點文章必須嚴格包含 **2 篇** 延伸文獻物件（`REF-xA` 與 `REF-xB`），每篇皆須包含：
      `code`, `titleZh`, `titleOrig`, `authors`, `journal`, `year`, `doi`, `url`, `abstractZh`（若上方提供真實摘要，請精準翻譯／濃縮為繁體中文；若未提供摘要，請依標題與期刊脈絡簡述研究方向並註明未附公開摘要，絕不捏造實驗數據）, `abstractOrig`（保留上方真實摘要原文字串，無則留空 `""`）, `point`, `value`, `deep`, `suggestedTags`。
 
@@ -1875,18 +1881,8 @@ def enforce_grounding_and_sanitize(report_data, selected_items, ref_pairs, date_
         else:
             art["concepts"] = [str(c).strip() for c in concepts if str(c).strip()][:5]
 
-        # Sanitize bullets quotes (prevent undefined / null)
-        full_src = (selected.get("full_text") or selected.get("summary") or "").strip()
-        src_sentences = [s.strip() for s in re.split(r"[。！？.!?\n]+", full_src) if len(s.strip()) >= 15]
-        for b_idx, b in enumerate(art.get("bullets", [])):
-            q = b.get("quote")
-            if not q or str(q).strip().lower() in ("none", "null", "undefined", ""):
-                if b_idx < len(src_sentences):
-                    b["quote"] = src_sentences[b_idx][:180]
-                else:
-                    clean_t = re.sub(r"【.*?】", "", b.get("text", "")).strip()
-                    sentences = [s.strip() for s in re.split(r"[。；\n]", clean_t) if len(s.strip()) > 8]
-                    b["quote"] = (sentences[0] + "。") if sentences else clean_t[:80]
+        # 保存實際交給模型的來源，交由發布閘門驗證；絕不補造引句。
+        art["full_text"] = selected.get("full_text") or selected.get("summary") or ""
 
         # Force-overwrite verified refs[0] & refs[1]
         raw_refs = art.get("refs")
@@ -2300,6 +2296,7 @@ def _inject_marker_js_const(raw, start_mk, end_mk, var_name, payload_obj):
 
 
 def render_html_template(template_path, data, past_records):
+    data = public_report(data)
     raw = template_path.read_text(encoding="utf-8")
 
     # 1. Title
@@ -2358,6 +2355,11 @@ def render_html_template(template_path, data, past_records):
         flags=re.DOTALL,
     )
 
+    before, closing, after = raw.rpartition("</body>")
+    if not closing:
+        raise ValueError("HTML 缺少結尾 body")
+    raw = before + footer(data) + closing + after
+    check_html(raw)
     return raw
 
 
@@ -2379,6 +2381,7 @@ def main():
     print(f"📌 今日主題：{day_topic} ({theme_en})", flush=True)
 
     past_records = load_reported_history(hist_path)
+    prior_records = [r for r in past_records if r.get("date_reported", "") < date_str]
     print(f"📚 已累積歷史防重庫：{len(past_records)} 筆紀錄", flush=True)
 
     # Query available Gemini models once for both Stage-1 and Stage-2
@@ -2388,7 +2391,7 @@ def main():
 
     # 1. Harvest theme-scored candidates from full spectrum of sources
     intl_candidates, tw_candidates, jp_candidates = harvest_multi_sources(
-        past_records,
+        prior_records,
         theme_keywords=theme_keywords,
         target_date=date_str,
     )
@@ -2441,15 +2444,15 @@ def main():
     used_ref_dois = set()
 
     intl_refs, used_ref_titles, used_ref_dois = fetch_academic_references_pair(
-        intl_selected, "intl", past_records, repo_root, theme_keywords=theme_keywords,
+        intl_selected, "intl", prior_records, repo_root, theme_keywords=theme_keywords,
         exclude_titles=used_ref_titles, exclude_dois=used_ref_dois,
     )
     tw_refs, used_ref_titles, used_ref_dois = fetch_academic_references_pair(
-        tw_selected, "taiwan", past_records, repo_root, theme_keywords=theme_keywords,
+        tw_selected, "taiwan", prior_records, repo_root, theme_keywords=theme_keywords,
         exclude_titles=used_ref_titles, exclude_dois=used_ref_dois,
     )
     jp_refs, used_ref_titles, used_ref_dois = fetch_academic_references_pair(
-        jp_selected, "japan", past_records, repo_root, theme_keywords=theme_keywords,
+        jp_selected, "japan", prior_records, repo_root, theme_keywords=theme_keywords,
         exclude_titles=used_ref_titles, exclude_dois=used_ref_dois,
     )
 
@@ -2488,6 +2491,13 @@ def main():
         date_str,
     )
 
+    library = json.loads((repo_root / "verified_refs_library.json").read_text(encoding="utf-8"))
+    report_data = validate_report(report_data, past_records, library)
+    evidence_path = repo_root / ".grounding" / f"{date_str}.json"
+    evidence_path.parent.mkdir(exist_ok=True)
+    evidence_path.write_text(json.dumps({"report": report_data, "history": past_records, "library": library}, ensure_ascii=False), encoding="utf-8")
+    report_data = public_report(report_data)
+
     # 5. Render HTML
     print("\n🎨 正在渲染雜誌版型 HTML 晨報（含 3D 群島資料與動態跨日歷史歸檔）...", flush=True)
     rendered_html = render_html_template(template_path, report_data, past_records)
@@ -2502,30 +2512,18 @@ def main():
 
     # 6. Update reported_history.json (3 main articles + all 6 extended references)
     new_history_entries = []
-    for art_idx, (sel, ref_pair) in enumerate(
-        ((intl_selected, intl_refs), (tw_selected, tw_refs), (jp_selected, jp_refs))
-    ):
-        art_json = report_data["articles"][art_idx]
-        new_history_entries.append({
-            "date_reported": date_str,
-            "day_topic": day_topic,
-            "url": sel["url"],
-            "doi": "",
-            "title_orig": sel["title"],
-            "title_zh": art_json.get("titleZh", ""),
-        })
-        for r_idx, r in enumerate(ref_pair[:2]):
-            r_url = f"https://doi.org/{r['doi']}" if r.get("doi") else r.get("url", "")
-            r_zh = art_json["refs"][r_idx].get("titleZh", "") if r_idx < len(art_json.get("refs", [])) else ""
+    for article in report_data["articles"]:
+        for item in [article, *article.get("refs", [])]:
             new_history_entries.append({
                 "date_reported": date_str,
-                "day_topic": f"{day_topic} (延伸文獻)",
-                "url": r_url,
-                "doi": r.get("doi", ""),
-                "title_orig": r["titleOrig"],
-                "title_zh": r_zh,
+                "day_topic": day_topic + (" (延伸文獻)" if item is not article else ""),
+                "url": item.get("url", ""),
+                "doi": item.get("doi", ""),
+                "title_orig": item.get("titleOrig", ""),
+                "title_zh": item.get("titleZh", ""),
             })
-
+    # 同日強制重跑只留下這次實際發布的紀錄。
+    past_records = [r for r in past_records if r.get("date_reported") != date_str]
     existing_keys = {(r.get("date_reported"), r.get("title_orig")) for r in past_records}
     for e in new_history_entries:
         if (e["date_reported"], e["title_orig"]) not in existing_keys:

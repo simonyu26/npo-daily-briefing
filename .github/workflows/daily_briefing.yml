@@ -2,8 +2,8 @@ name: 📰 NPO Daily Briefing Cloud Automation
 
 on:
   schedule:
-    # 台灣時間 (UTC+8) 週一至週五 每天早上 06:00 自動執行 (對應 UTC 22:00 前一天)
-    - cron: '0 22 * * 0-4'
+    # 台灣時間 (UTC+8) 週一至週五 每天早上 05:17 排程（GitHub 不保證準時）
+    - cron: '17 21 * * 0-4'
   workflow_dispatch: # 支援在 GitHub 網頁 Actions 頁籤隨時手動一鍵觸發
     inputs:
       target_date:
@@ -15,43 +15,77 @@ on:
         required: false
         default: 'false'
 
+concurrency: daily-briefing
+
 permissions:
   contents: write
+  issues: write
 
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
 
     steps:
-      - name: 📥 檢出程式碼庫 (Checkout repository)
+      - id: checkout
+        name: 📥 檢出程式碼庫 (Checkout repository)
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: 🐍 設定 Python 環境
+      - id: python
+        name: 🐍 設定 Python 環境
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           cache: 'pip'
 
-      - name: 📦 安裝必要依賴套件
+      - id: dependencies
+        name: 📦 安裝必要依賴套件
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: 🤖 呼叫 Google Gemini 雲端大腦生成今日晨報
+      - id: generate
+        name: 🤖 呼叫 Google Gemini 雲端大腦生成今日晨報
         env:
+          CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TARGET_DATE: ${{ github.event.inputs.target_date }}
           FORCE_REGENERATE: ${{ github.event.inputs.force_regenerate == 'true' && '1' || '' }}
         run: |
           python generate_cloud_briefing.py
 
-      - name: 🚀 自動提交並發布至 GitHub Pages
+      - id: validate
+        name: 驗證發布閘門
+        env:
+          TARGET_DATE: ${{ github.event.inputs.target_date }}
+        run: |
+          REPORT_DATE="${TARGET_DATE:-$(TZ=Asia/Taipei date +'%Y-%m-%d')}"
+          python validate_report_grounding.py --evidence ".grounding/$REPORT_DATE.json" index.html
+
+      - id: publish
+        name: 🚀 自動提交並發布至 GitHub Pages
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add index.html archive/ reported_history.json
           git status
-          git commit -m "📰 [Cloud Bot] 自動發布 NPO 深度晨報 ($(date +'%Y-%m-%d')) [skip ci]" || echo "無檔案變更，略過提交"
-          git push origin main
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "📰 [Cloud Bot] 自動發布 NPO 深度晨報 ($(TZ=Asia/Taipei date +'%Y-%m-%d')) [skip ci]"
+          for attempt in 1 2; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            git rebase --abort || true
+          done
+          exit 1
+
+      - name: 通知晨報產生失敗
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: python scripts/notify_failure.py

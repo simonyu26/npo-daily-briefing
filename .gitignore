@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# 核驗資料只留在執行期，不得提交或發布
+.grounding/
