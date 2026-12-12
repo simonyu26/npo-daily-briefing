@@ -440,3 +440,26 @@ def test_catalog_never_inserts_multiple_physical_lines():
     text = (FIX / 'vault' / a.FOLDER / '總導覽.md').read_text()
     with pytest.raises(a.ArchiveError):
         a.append_catalog(text, '- [[one]]\n- [[two]]')
+
+
+def test_symbolic_link_and_parent_link_cannot_write_outside_scope(tmp_path):
+    folder = tmp_path / a.FOLDER
+    folder.mkdir()
+    protected = tmp_path / '.obsidian'
+    protected.mkdir()
+    file = protected / 'private.md'
+    file.write_text('不可變動')
+    (folder / 'link.md').symlink_to(file)
+    (folder / 'linked-directory').symlink_to(protected, target_is_directory=True)
+    for relative in (a.FOLDER + '/link.md', a.FOLDER + '/linked-directory/private.md'):
+        with pytest.raises(a.ArchiveError):
+            a.safe_path(tmp_path, relative)
+    assert file.read_text() == '不可變動'
+
+
+def test_filename_cleans_paths_and_limits_short_title_to_fourteen_characters():
+    item = {'code': 'FOC-1', 'shortTitle': '很長的測試標題' * 5 + '/\\:*?"<>|\n'}
+    name = a.filename('2026-12-11', item)
+    assert name.startswith('2026-12-11_FOC-1_') and name.endswith('.md')
+    assert len(name.removeprefix('2026-12-11_FOC-1_').removesuffix('.md')) <= 14
+    assert not any(c in name for c in '/\\:*?"<>|\n')
