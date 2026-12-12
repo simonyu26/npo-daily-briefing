@@ -1,0 +1,9 @@
+{
+  "models": ["lyria-3.5", "nano-banana-pro", "gemini-transcribe-1", "antigravity-preview-latest", "deep-research-max-preview", "gemini-pro-latest", "gemini-3.1-pro-preview", "gemini-2.5-pro", "gemini-2.5-flash", "gemini-3-flash-preview", "gemini-3.5-flash", "gemini-flash-latest", "gemini-3.8-flash"],
+  "report": {"articles": [
+    {"titleZh": "虛構情報一", "bullets": [{"text": "虛構論點"}], "refs": [{"titleOrig": "Test reference one"}]},
+    {"titleZh": "虛構情報二", "bullets": [{"text": "虛構論點"}], "refs": [{"titleOrig": "Test reference two"}]},
+    {"titleZh": "虛構情報三", "bullets": [{"text": "虛構論點"}], "refs": [{"titleOrig": "Test reference three"}]}
+  ]},
+  "candidates": [{"title": "虛構候選一", "source": "假 RSS", "summary": "假摘要"}, {"title": "虛構候選二", "source": "假 RSS", "summary": "假摘要"}]
+}

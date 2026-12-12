@@ -49,6 +49,7 @@ jobs:
         name: 🤖 呼叫 Google Gemini 雲端大腦生成今日晨報
         env:
           CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
+          GEMINI_SYNTHESIS_MODELS: ${{ vars.GEMINI_SYNTHESIS_MODELS }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TARGET_DATE: ${{ github.event.inputs.target_date }}
           FORCE_REGENERATE: ${{ github.event.inputs.force_regenerate == 'true' && '1' || '' }}
