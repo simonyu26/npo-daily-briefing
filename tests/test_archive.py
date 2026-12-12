@@ -27,6 +27,8 @@ class FakeGitHub:
         self.pr = None
         self.prs = []
         self.messages = []
+        self.issues = []
+        self.closed = []
 
     def pending(self):
         return self.pr
@@ -38,8 +40,18 @@ class FakeGitHub:
         self.pr = {'number': number, 'title': title, 'body': content}
         return number
 
+    def open_archive_issues(self):
+        return [issue for issue in self.issues if issue.get('state') == 'open']
+
+    def issue(self, number):
+        return next((issue for issue in self.issues if issue['number'] == number), {})
+
     def reply(self, number, message):
         self.messages.append((number, message))
+        self.closed.append(number)
+        for issue in self.issues:
+            if issue['number'] == number:
+                issue['state'] = 'closed'
 
 
 class FakeZotero:
@@ -228,12 +240,15 @@ def test_public_issue_status_never_contains_private_path(setup, monkeypatch, cap
     monkeypatch.setattr(a, 'archive', lambda *args: '已加入 PR #1；Zotero 已建立')
     env = {'GITHUB_REPOSITORY': a.SOURCE_REPO, 'GH_TOKEN': 'fake-test', 'ISSUE_NUMBER': '5',
            'ISSUE_AUTHOR': 'simonyu26', 'ISSUE_LABELS': '["典藏"]', 'ISSUE_TITLE': '典藏 2026-12-10 FOC-1', 'ISSUE_BODY': body(), 'EXCLUDED_ITEMS': '[]'}
+    s.api.issues = [fake_issue(5, title=env['ISSUE_TITLE'], content=env['ISSUE_BODY'])]
     a.main(env)
     assert s.api.messages == [(5, '已加入 PR #1；Zotero 已建立')]
     env['ISSUE_BODY'] = body() + '\nextra: secret'
+    s.api.issues = [fake_issue(5, title=env['ISSUE_TITLE'], content=env['ISSUE_BODY'])]
     a.main(env)
     assert s.api.messages[-1][1] == '格式不符，未處理'
     env['EXCLUDED_ITEMS'] = 'private-invalid-data'
+    s.api.issues = [fake_issue(5, title=env['ISSUE_TITLE'], content=env['ISSUE_BODY'])]
     a.main(env)
     assert 'private-invalid-data' not in capsys.readouterr().out
     assert all('.md' not in msg and a.FOLDER not in msg and '/' not in msg for _, msg in s.api.messages)
@@ -244,7 +259,7 @@ def test_workflow_gates_and_env_not_shell_interpolation():
     assert "github.event.issue.user.login == 'simonyu26' && contains(github.event.issue.labels.*.name, '典藏')" in text
     workflow = yaml.safe_load(text)
     assert workflow['permissions'] == {'issues': 'write', 'contents': 'read'}
-    assert workflow['jobs']['archive']['concurrency'] == {'group': 'archive-item', 'cancel-in-progress': False, 'queue': 'max'}
+    assert workflow['jobs']['archive']['concurrency'] == {'group': 'archive-item', 'cancel-in-progress': False}
     for step in workflow['jobs']['archive']['steps']:
         assert 'github.event.issue.title' not in step.get('run', '')
         assert 'github.event.issue.body' not in step.get('run', '')
@@ -463,3 +478,123 @@ def test_filename_cleans_paths_and_limits_short_title_to_fourteen_characters():
     assert name.startswith('2026-12-11_FOC-1_') and name.endswith('.md')
     assert len(name.removeprefix('2026-12-11_FOC-1_').removesuffix('.md')) <= 14
     assert not any(c in name for c in '/\\:*?"<>|\n')
+
+
+def fake_issue(number, code='FOC-1', title=None, content=None, **changes):
+    return {'number': number, 'state': 'open', 'user': {'login': 'simonyu26'},
+            'labels': [{'name': '典藏'}], 'created_at': '2026-12-10T10:00:00Z',
+            'title': title if title is not None else '典藏 2026-12-10 ' + code,
+            'body': body(code=code) if content is None else content, **changes}
+
+
+def queue_env(number):
+    return {'GITHUB_REPOSITORY': a.SOURCE_REPO, 'GH_TOKEN': 'fake-test', 'ISSUE_NUMBER': str(number),
+            'ISSUE_AUTHOR': 'simonyu26', 'ISSUE_LABELS': '["典藏"]', 'EXCLUDED_ITEMS': '[]'}
+
+
+def test_three_open_archive_issues_are_drained_once_in_oldest_order(setup, monkeypatch):
+    s = setup
+    report = json.loads((s.data / '2026-12-10.json').read_text())
+    report['articles'].append({**report['articles'][0], 'code': 'FOC-2', 'shortTitle': '第三則',
+                               'titleZh': '虛構第三則', 'url': 'https://news.invalid/third', 'refs': []})
+    (s.data / '2026-12-10.json').write_text(json.dumps(report))
+    old = fake_issue(11, created_at='2026-12-10T10:00:00Z')
+    middle = fake_issue(22, 'REF-1A', created_at='2026-12-10T11:00:00Z')
+    last = fake_issue(33, 'FOC-2', created_at='2026-12-10T12:00:00Z')
+    s.api.issues = [last, old, middle, middle]  # API 重複資料也只處理一次。
+    monkeypatch.chdir(s.data.parent)
+    monkeypatch.setattr(a, 'GitHub', lambda *args: s.api)
+    assert a.main(queue_env(33), s.factory, lambda: s.zotero) == 0
+    assert s.api.closed == [11, 22, 33]
+    assert all(issue['state'] == 'closed' for issue in s.api.issues)
+    assert s.api.prs == [1]
+    names = git(s.worker, '-c', 'core.quotepath=false', 'diff', '--name-only', 'origin/main...HEAD').splitlines()
+    notes = [name for name in names if not name.endswith('/總導覽.md')]
+    assert len(notes) == len(set(notes)) == 3
+    assert len(a.catalog_additions((FIX / 'vault' / a.FOLDER / '總導覽.md').read_text(),
+                                  (s.worker / a.FOLDER / '總導覽.md').read_text())) == 3
+    assert s.zotero.created == 3
+    assert all('已加入 PR #1' in message for _, message in s.api.messages)
+    pushes = [cmd for cmd in s.commands if cmd[1] == 'push']
+    assert len(pushes) == 3
+    assert all(cmd[-1] == 'HEAD:refs/heads/briefing/pending' for cmd in pushes)
+    # 後來才執行的等待工作：觸發 issue 已關閉，不得再典藏或再留言。
+    assert a.main(queue_env(33), s.factory, lambda: s.zotero) == 0
+    assert s.api.closed == [11, 22, 33] and s.api.prs == [1] and s.zotero.created == 3
+
+
+def test_batch_filters_every_issue_and_strictly_parses_each_one(setup, monkeypatch):
+    s = setup
+    s.api.issues = [fake_issue(1, user={'login': 'stranger'}), fake_issue(2, labels=[]),
+                    fake_issue(3, state='closed'), fake_issue(4, pull_request={}),
+                    fake_issue(5, content=body() + '\nextra: $(do-not-execute)'), fake_issue(6)]
+    monkeypatch.chdir(s.data.parent)
+    monkeypatch.setattr(a, 'GitHub', lambda *args: s.api)
+    assert a.main(queue_env(6), s.factory, lambda: s.zotero) == 0
+    assert s.api.closed == [5, 6]
+    assert s.api.messages[0] == (5, '格式不符，未處理')
+    assert s.api.prs == [1] and s.zotero.created == 1
+    assert all(a.FOLDER not in message and '.md' not in message for _, message in s.api.messages)
+
+
+def test_api_issue_pagination_sorted_query_and_current_trigger():
+    github = a.GitHub('fake-test', a.SOURCE_REPO)
+    calls = []
+    def request(method, path, data=None):
+        calls.append(path)
+        if path.startswith('/issues?'):
+            params = urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)
+            assert params['state'] == ['open'] and params['creator'] == ['simonyu26']
+            assert params['labels'] == ['典藏'] and params['sort'] == ['created'] and params['direction'] == ['asc']
+            assert params['per_page'] == ['100']
+            if params['page'] == ['1']:
+                return [fake_issue(number) for number in range(1, 101)]
+            return [fake_issue(101), fake_issue(102, user={'login': 'stranger'})]
+        assert path == '/issues/105'
+        return fake_issue(105)
+    github.request = request
+    assert len(github.open_archive_issues()) == 101
+    assert github.issue(105)['number'] == 105
+    assert len(calls) == 3
+
+
+def test_trigger_not_in_list_is_included_and_reply_failure_does_not_drop_others(setup, monkeypatch):
+    s = setup
+    s.api.issues = [fake_issue(1), fake_issue(2)]
+    monkeypatch.setattr(s.api, 'open_archive_issues', lambda: [s.api.issues[1]])
+    original = s.api.reply
+    def reply(number, message):
+        if number == 1:
+            raise a.ArchiveError('假回報失敗')
+        original(number, message)
+    monkeypatch.setattr(s.api, 'reply', reply)
+    monkeypatch.chdir(s.data.parent)
+    monkeypatch.setattr(a, 'GitHub', lambda *args: s.api)
+    assert a.main(queue_env(1), s.factory, lambda: s.zotero) == 1
+    assert s.api.closed == [2]
+    assert s.api.issues[0]['state'] == 'open'
+    assert s.api.messages[0][1] == '已典藏過，未重複加入'
+    assert s.api.prs == [1]
+
+
+def test_failed_pending_list_leaves_issues_open(setup, monkeypatch, capsys):
+    s = setup
+    s.api.issues = [fake_issue(1)]
+    def unavailable():
+        raise a.ArchiveError('不應公開的服務回應')
+    monkeypatch.setattr(s.api, 'open_archive_issues', unavailable)
+    monkeypatch.setattr(a, 'GitHub', lambda *args: s.api)
+    assert a.main(queue_env(1), s.factory, lambda: s.zotero) == 1
+    assert s.api.closed == [] and not s.api.messages
+    assert s.api.issues[0]['state'] == 'open'
+    assert '不應公開的服務回應' not in capsys.readouterr().out
+
+
+def test_closed_trigger_still_drains_other_open_issues(setup, monkeypatch):
+    s = setup
+    s.api.issues = [fake_issue(1, state='closed'), fake_issue(2)]
+    monkeypatch.chdir(s.data.parent)
+    monkeypatch.setattr(a, 'GitHub', lambda *args: s.api)
+    assert a.main(queue_env(1), s.factory, lambda: s.zotero) == 0
+    assert s.api.closed == [2] and s.api.prs == [1]
+    assert s.zotero.created == 1

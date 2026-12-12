@@ -259,6 +259,31 @@ class GitHub:
         self.request('POST', f'/issues/{int(number)}/comments', {'body': message})
         self.request('PATCH', f'/issues/{int(number)}', {'state': 'closed'})
 
+    def open_archive_issues(self):
+        """由舊到新讀取所有待典藏 issue，API 篩選之外仍逐則檢查。"""
+        result = []
+        page = 1
+        while True:
+            query = urllib.parse.urlencode({'state': 'open', 'creator': 'simonyu26', 'labels': '典藏',
+                                           'sort': 'created', 'direction': 'asc', 'per_page': 100, 'page': page})
+            issues = self.request('GET', '/issues?' + query)
+            if not isinstance(issues, list):
+                raise ArchiveError('暫時無法讀取待典藏清單')
+            result.extend(issue for issue in issues if eligible_issue(issue))
+            if len(issues) < 100:
+                return result
+            page += 1
+
+    def issue(self, number):
+        return self.request('GET', f'/issues/{int(number)}')
+
+
+def eligible_issue(issue):
+    return (isinstance(issue, dict) and issue.get('state') == 'open' and 'pull_request' not in issue
+            and isinstance(issue.get('user'), dict) and issue['user'].get('login') == 'simonyu26'
+            and any(isinstance(label, dict) and label.get('name') == '典藏' for label in issue.get('labels', []))
+            and type(issue.get('number')) is int and issue['number'] > 0)
+
 
 class Zotero:
     def __init__(self, key, user_id, collection=''):
@@ -494,20 +519,15 @@ def archive(title, body, root, entries, vault_factory, zotero_factory):
     return '；'.join(messages)
 
 
-def main(env=None):
-    env = os.environ if env is None else env
-    # Workflow is the primary gate; this second gate protects manual invocation.
-    if env.get('ISSUE_AUTHOR') != 'simonyu26' or '典藏' not in json.loads(env.get('ISSUE_LABELS', '[]')) or env.get('GITHUB_REPOSITORY') != SOURCE_REPO:
-        return
-    source = GitHub(env.get('GH_TOKEN'), SOURCE_REPO)
-    number = int(env['ISSUE_NUMBER'])
+def process_issue(issue, env, vault_factory=None, zotero_factory=None):
+    """每則都先嚴格解析，再套用既有判重、排除與寫入防護。"""
     try:
         entries = exclusions(env.get('EXCLUDED_ITEMS', ''))
         # Validate the issue/data before any vault clone or Zotero call.
-        date, code, _ = parse_request(env.get('ISSUE_TITLE', ''), env.get('ISSUE_BODY', ''))
+        date, code, _ = parse_request(issue.get('title', ''), issue.get('body') or '')
         load_item(Path.cwd(), date, code)
         with tempfile.TemporaryDirectory(prefix='briefing-archive-') as temporary:
-            def vault_factory():
+            def create_vault():
                 token = env.get('VAULT_PR_TOKEN')
                 if not token:
                     raise ArchiveError('筆記庫連線尚未設定')
@@ -521,15 +541,50 @@ def main(env=None):
                 if result.returncode:
                     raise ArchiveError('筆記庫連線失敗，未處理')
                 return GitVault(target, GitHub(token, VAULT_REPO), env=git_env)
-            message = archive(env['ISSUE_TITLE'], env['ISSUE_BODY'], Path.cwd(), entries, vault_factory,
-                              lambda: Zotero(env.get('ZOTERO_API_KEY'), env.get('ZOTERO_USER_ID'), env.get('ZOTERO_COLLECTION_KEY', '')))
+            message = archive(issue.get('title', ''), issue.get('body') or '', Path.cwd(), entries, vault_factory or create_vault,
+                              zotero_factory or (lambda: Zotero(env.get('ZOTERO_API_KEY'), env.get('ZOTERO_USER_ID'), env.get('ZOTERO_COLLECTION_KEY', ''))))
     except ArchiveError as error:
         message = str(error)
     except Exception:
         # Never leak API response bodies, exclusions, tokens or private paths to public logs/issues.
         message = '典藏暫時無法完成，請稍後另開一則典藏 issue'
-    source.reply(number, message)
+    return message
+
+
+def main(env=None, vault_factory=None, zotero_factory=None):
+    env = os.environ if env is None else env
+    # Workflow 是第一層防護；手動呼叫與每筆 API 結果也必須檢查。
+    if env.get('ISSUE_AUTHOR') != 'simonyu26' or '典藏' not in json.loads(env.get('ISSUE_LABELS', '[]')) or env.get('GITHUB_REPOSITORY') != SOURCE_REPO:
+        return
+    source = GitHub(env.get('GH_TOKEN'), SOURCE_REPO)
+    try:
+        pending = source.open_archive_issues()
+        number = int(env['ISSUE_NUMBER'])
+        if not any(issue.get('number') == number for issue in pending):
+            trigger = source.issue(number)
+            if eligible_issue(trigger):
+                pending.append(trigger)
+    except Exception:
+        # 清單沒讀完整時不關閉 issue，留待下一次執行補掃；不印 API 內容。
+        print('待典藏清單讀取失敗，尚未處理的 issue 保持開啟')
+        return 1
+    seen = set()
+    failed = False
+    for issue in sorted((item for item in pending if eligible_issue(item)),
+                        key=lambda item: (item.get('created_at', ''), item['number'])):
+        number = issue['number']
+        if number in seen:
+            continue
+        seen.add(number)
+        message = process_issue(issue, env, vault_factory, zotero_factory)
+        try:
+            source.reply(number, message)
+        except Exception:
+            # 單筆回報失敗不阻擋其餘待處理項；維持安全的公開訊息。
+            print(f'典藏 issue #{number} 回報失敗，將於後續執行重新核對')
+            failed = True
+    return 1 if failed else 0
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

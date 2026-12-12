@@ -1,5 +1,14 @@
-........................................................................ [ 71%]
-.............................                                            [100%]
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /workspace/scratch/db58844522fb/npo-daily-briefing
+plugins: anyio-4.14.2
+collected 107 items
+
+tests/test_archive.py .................................................. [ 46%]
+......                                                                   [ 52%]
+tests/test_gemini_models.py ........................                     [ 74%]
+tests/test_grounding.py ...........................                      [100%]
+
 =============================== warnings summary ===============================
 ../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
   /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
@@ -9,4 +18,4 @@
     from _pytest.python import CallSpec2
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-101 passed, 1 warning in 2.41s
+======================== 107 passed, 1 warning in 6.28s ========================

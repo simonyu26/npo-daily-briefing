@@ -21,6 +21,6 @@
 
 公開 issue 只回覆處理狀態與 PR 編號，**不透露私人筆記檔名或路徑**，包括重複項目。Zotero 暫時失敗不阻擋筆記 PR；但若排除清單只有 Zotero key 而沒有 URL／DOI，且 Zotero 無法查詢，會停止該則典藏，避免漏套排除規則。
 
-典藏 job 使用 `queue: max`，最多容納 100 個等待工作，避免預設並行群組取消舊的等待工作（[GitHub 官方說明](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)）。超過上限或外部取消的工作需另開典藏 issue。Zotero API v3 依[官方讀取](https://www.zotero.org/support/dev/web_api/v3/basics)與[寫入文件](https://www.zotero.org/support/dev/web_api/v3/write_requests)實作；webpage 的 DOI 放在 `extra`，journalArticle 使用 `DOI` 欄位。
+典藏 job 使用並行群組 `archive-item` 與 `cancel-in-progress: false`。每次執行都從 GitHub API 補掃作者為 simonyu26、有「典藏」標籤且仍開啟的 issue，按建立時間由舊到新逐則套用相同解析與防護、留言並關閉。即使中間等待的 workflow 被取消，未處理 issue 仍保持開啟，會由執行中的工作或下一次工作補上；已處理關閉的觸發 issue 不重複典藏。Zotero API v3 依[官方讀取](https://www.zotero.org/support/dev/web_api/v3/basics)與[寫入文件](https://www.zotero.org/support/dev/web_api/v3/write_requests)實作；webpage 的 DOI 放在 `extra`，journalArticle 使用 `DOI` 欄位。
 
 離線驗證：`python -m pip install -r requirements-dev.txt && python -m pytest`。測試使用假 issue、假晨報、假 GitHub／Zotero API 與 tests 內假筆記庫；git 整合測試僅操作暫存目錄中的本機 bare repo，不連網、不呼叫真的 gh。不應在首次雲端典藏成功前停用現有本機同步；停用與開機自動啟動由 Simon／PM 依規格執行。
