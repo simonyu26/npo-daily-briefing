@@ -133,6 +133,7 @@ MODEL_PRIORITY_SYNTHESIS = [
 ]
 MODEL_PRIORITY_STAGE1 = list(MODEL_PRIORITY_SYNTHESIS)
 _UNAVAILABLE_MODELS = set()
+_MODEL_LIST_UNSET = object()
 
 
 def safe_gemini_message(message, api_key=""):
@@ -203,7 +204,7 @@ def _http_get_bytes(url, headers=None, timeout=12):
     if requests is not None:
         resp = requests.get(url, headers=req_headers, timeout=timeout, allow_redirects=True)
         return resp.status_code, resp.headers.get("Content-Type", ""), resp.url, resp.content
-    ctx = ssl._create_unverified_context()
+    ctx = ssl.create_default_context()
     req = urllib.request.Request(url, headers=req_headers)
     with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:
         code = resp.getcode()
@@ -251,7 +252,7 @@ def probe_url(url):
         if requests is not None:
             with requests.get(url, headers=HTTP_HEADERS, timeout=10, allow_redirects=True, stream=True) as resp:
                 return (200 <= resp.status_code < 400), resp.status_code
-        ctx = ssl._create_unverified_context()
+        ctx = ssl.create_default_context()
         req = urllib.request.Request(url, headers=HTTP_HEADERS)
         with urllib.request.urlopen(req, context=ctx, timeout=10) as resp:
             code = resp.getcode()
@@ -1332,38 +1333,52 @@ def fetch_academic_references_pair(
 
 
 def get_available_models(api_key):
-    url = "https://generativelanguage.googleapis.com/v1beta/models"
+    """成功回傳完整清單；失敗或超過十頁回傳 None，與空清單區分。"""
     models = []
+    token = None
     try:
-        code, _, _, raw = _http_get_bytes(url, headers={"User-Agent": "NPO-Briefing-Cloud/2.0", "x-goog-api-key": api_key}, timeout=15)
-        if code != 200:
-            raise gemini_http_error(code, raw, api_key=api_key)
-        if code == 200:
+        for _ in range(10):
+            params = {"pageSize": 1000}
+            if token:
+                params["pageToken"] = token
+            url = "https://generativelanguage.googleapis.com/v1beta/models?" + urllib.parse.urlencode(params)
+            code, _, _, raw = _http_get_bytes(url, headers={"User-Agent": "NPO-Briefing-Cloud/2.0", "x-goog-api-key": api_key}, timeout=15)
+            if code != 200:
+                raise gemini_http_error(code, raw, api_key=api_key)
             data = json.loads(raw.decode("utf-8"))
-            for m in data.get("models", []):
-                if "generateContent" in m.get("supportedGenerationMethods", []):
-                    name = m.get("name", "").replace("models/", "")
-                    if name:
+            entries = data.get("models", [])
+            if not isinstance(entries, list):
+                raise GeminiCallError("INVALID_MODEL_LIST", "模型清單格式不符")
+            for model in entries:
+                if "generateContent" in model.get("supportedGenerationMethods", []):
+                    name = model.get("name", "").removeprefix("models/")
+                    if name and name not in models:
                         models.append(name)
+            token = data.get("nextPageToken")
+            if not token:
+                return models
+            if not isinstance(token, str):
+                raise GeminiCallError("INVALID_MODEL_LIST", "模型分頁格式不符")
+        raise GeminiCallError("MODEL_LIST_PAGE_LIMIT", "模型清單超過 10 頁，改依允許清單直接嘗試")
     except urllib.error.HTTPError as error:
         failure = gemini_http_error(error.code, error.read(), api_key=api_key)
         print(f"⚠️ {failure}", flush=True)
-    except Exception as e:
-        print(f"⚠️ {gemini_failure(e, api_key)}", flush=True)
-    return models
+    except Exception as error:
+        print(f"⚠️ {gemini_failure(error, api_key)}", flush=True)
+    return None
 
 
-def select_gemini_models(available_models, stage="synthesis"):
-    """只從實際可用模型中依允許清單選取；合成可明確覆寫允許清單。"""
+def select_gemini_models(available_models, stage="synthesis", include_unavailable=False):
+    """清單已取得時取交集；讀取失敗時依明確允許清單直接嘗試。"""
     priority = MODEL_PRIORITY_STAGE1 if stage == "stage1" else MODEL_PRIORITY_SYNTHESIS
     override = os.environ.get("GEMINI_SYNTHESIS_MODELS", "").strip()
     if stage == "synthesis" and override:
         priority = [name.strip().removeprefix("models/") for name in override.split(",")]
-    available = {name.removeprefix("models/") for name in (available_models or []) if isinstance(name, str)}
+    available = None if available_models is None else {name.removeprefix("models/") for name in available_models if isinstance(name, str)}
     ordered = []
     for model in priority:
         if (re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", model)
-                and model in available and model not in ordered and model not in _UNAVAILABLE_MODELS):
+                and (available is None or model in available) and model not in ordered and (include_unavailable or model not in _UNAVAILABLE_MODELS)):
             ordered.append(model)
     return ordered
 
@@ -1389,7 +1404,7 @@ def _call_gemini_rest(api_key, model, prompt, temperature=0.2, max_output_tokens
             raise gemini_http_error(resp.status_code, resp.text, model, api_key) from None
         res_json = resp.json()
     else:
-        ctx = ssl._create_unverified_context()
+        ctx = ssl.create_default_context()
         req = urllib.request.Request(url, data=raw_body, headers=req_headers, method="POST")
         try:
             with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:
@@ -1450,7 +1465,7 @@ def select_best_candidate_with_flash(api_key, candidates, day_topic, theme_keywo
     if len(candidates) == 1 or not api_key:
         return candidates[0]
 
-    flash_models = select_gemini_models(available_models or [], stage="stage1")
+    flash_models = select_gemini_models(available_models, stage="stage1")
     cand_lines = []
     for idx, c in enumerate(candidates):
         cand_lines.append(
@@ -1482,20 +1497,23 @@ def select_best_candidate_with_flash(api_key, candidates, day_topic, theme_keywo
     return candidates[0]
 
 
-def call_gemini_synthesis(api_key, prompt, available_models=None):
+def call_gemini_synthesis(api_key, prompt, available_models=_MODEL_LIST_UNSET):
     """
     Stage-2 synthesis calling Gemini in deterministic model priority order with native JSON mode
     and schema validation inside the retry loop.
     """
-    if available_models is None:
+    if available_models is _MODEL_LIST_UNSET:
         print("📋 查詢可用模型清單 (Listing available models via REST)...", flush=True)
         available_models = get_available_models(api_key)
-        print(f"  找到 {len(available_models)} 個可用模型；合成允許模型: {select_gemini_models(available_models)}", flush=True)
+        print(f"  模型清單狀態：{len(available_models) if available_models is not None else '讀取失敗，直接嘗試允許清單'}；合成允許模型: {select_gemini_models(available_models)}", flush=True)
 
     candidate_models = select_gemini_models(available_models, stage="synthesis")
     print(f"  🧭 模型路由順序（依允許清單與實際可用清單）: {candidate_models}", flush=True)
 
-    last_err = "NO_ALLOWED_MODELS: 可用清單中沒有允許的模型"
+    if available_models is not None and not select_gemini_models(available_models, include_unavailable=True):
+        last_err = "NO_ALLOWED_MODELS: 可用清單中沒有允許的模型"
+    else:
+        last_err = "NO_USABLE_MODELS: 本次執行沒有仍可嘗試的允許模型"
     for model in candidate_models:
         print(f"🤖 呼叫 Gemini 頂級智庫大腦 ({model}) 進行深度顧問合成與評析...", flush=True)
         try:
@@ -2401,7 +2419,7 @@ def main():
     # Query available Gemini models once for both Stage-1 and Stage-2
     print("📋 查詢可用 Gemini 模型清單...", flush=True)
     available_models = get_available_models(api_key)
-    print(f"  找到 {len(available_models)} 個可用模型；合成允許模型: {select_gemini_models(available_models)}", flush=True)
+    print(f"  模型清單狀態：{len(available_models) if available_models is not None else '讀取失敗，直接嘗試允許清單'}；合成允許模型: {select_gemini_models(available_models)}", flush=True)
 
     # 1. Harvest theme-scored candidates from full spectrum of sources
     intl_candidates, tw_candidates, jp_candidates = harvest_multi_sources(

@@ -126,11 +126,11 @@ def test_network_exception_does_not_expose_url_or_key(monkeypatch, capsys):
 
 def test_list_models_failure_is_safely_logged(monkeypatch, capsys):
     def fake_get(url, **kwargs):
-        assert '?' not in url
+        assert 'pageSize=1000' in url
         assert kwargs['headers']['x-goog-api-key'] == '假憑證'
         return 429, '', url, json.dumps({'error': {'message': '假憑證 https://api.test/?private=隱藏'}}).encode()
     monkeypatch.setattr(generator, '_http_get_bytes', fake_get)
-    assert generator.get_available_models('假憑證') == []
+    assert generator.get_available_models('假憑證') is None
     output = capsys.readouterr().out
     assert '額度不足' in output and '429' in output
     assert '假憑證' not in output and 'private=' not in output
@@ -165,3 +165,122 @@ def test_truncated_json_without_finish_reason_still_falls_back(monkeypatch, caps
     output = capsys.readouterr().out
     assert 'INVALID_JSON' in output
     assert '未結束' not in output
+
+
+def listed_model(name):
+    return {'name': 'models/' + name, 'supportedGenerationMethods': ['generateContent']}
+
+
+def test_allowed_model_on_second_page(monkeypatch):
+    from urllib.parse import parse_qs, urlsplit
+    calls = []
+    def fake_get(url, **kwargs):
+        params = parse_qs(urlsplit(url).query)
+        assert params['pageSize'] == ['1000']
+        calls.append(params)
+        if len(calls) == 1:
+            data = {'models': [listed_model('lyria-3.5')], 'nextPageToken': 'next/+?&token'}
+        else:
+            assert params['pageToken'] == ['next/+?&token']
+            data = {'models': [listed_model(DEFAULT[0]), listed_model(DEFAULT[0]), listed_model(DEFAULT[1])]}
+        return 200, '', url, json.dumps(data).encode()
+    monkeypatch.setattr(generator, '_http_get_bytes', fake_get)
+    available = generator.get_available_models('假憑證')
+    assert generator.select_gemini_models(available) == DEFAULT[:2]
+    assert len(calls) == 2
+    posts = install_post(monkeypatch, lambda *args: response())
+    generator.call_gemini_synthesis('假憑證', '假提示', available)
+    assert posts[0][0] == DEFAULT[0]
+
+
+def test_listing_stops_at_ten_pages_and_falls_back(monkeypatch):
+    calls = []
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        return 200, '', url, json.dumps({'models': [], 'nextPageToken': str(len(calls))}).encode()
+    monkeypatch.setattr(generator, '_http_get_bytes', fake_get)
+    assert generator.get_available_models('假憑證') is None
+    assert len(calls) == 10
+    assert generator.select_gemini_models(None) == DEFAULT
+
+
+@pytest.mark.parametrize('mode', ['http', 'exception', 'urllib', 'later-page'])
+def test_failed_listing_directly_tries_allowlist_with_404_cache(monkeypatch, mode):
+    gets = []
+    def fake_get(url, **kwargs):
+        gets.append(url)
+        if mode == 'exception':
+            raise OSError('假的連線中斷')
+        if mode == 'urllib':
+            raise urllib.error.HTTPError(url, 503, 'unavailable', {}, io.BytesIO(b'{"error":{"message":"unavailable"}}'))
+        if mode == 'later-page' and len(gets) == 1:
+            return 200, '', url, json.dumps({'models': [listed_model('lyria-3.5')], 'nextPageToken': 'next'}).encode()
+        return 503, '', url, b'{"error":{"message":"unavailable"}}'
+    monkeypatch.setattr(generator, '_http_get_bytes', fake_get)
+    available = generator.get_available_models('假憑證')
+    assert available is None
+    assert generator.select_gemini_models(available, 'stage1') == DEFAULT
+    posts = install_post(monkeypatch, lambda model, count: response(status=404) if model == DEFAULT[0] else response())
+    # 已知清單失敗時不再重讀清單，直接按允許順序呼叫。
+    before = len(gets)
+    generator.call_gemini_synthesis('假憑證', '假提示', available)
+    generator.call_gemini_synthesis('假憑證', '假提示', available)
+    assert len(gets) == before
+    assert [call[0] for call in posts] == [DEFAULT[0], DEFAULT[1], DEFAULT[1]]
+
+
+def test_default_synthesis_lists_once_then_falls_back(monkeypatch):
+    calls = []
+    def failed_list(key):
+        calls.append(key)
+        return None
+    monkeypatch.setattr(generator, 'get_available_models', failed_list)
+    posts = install_post(monkeypatch, lambda *args: response())
+    generator.call_gemini_synthesis('假憑證', '假提示')
+    assert len(calls) == 1 and posts[0][0] == DEFAULT[0]
+
+
+def test_successful_empty_listing_remains_no_allowed_models(monkeypatch):
+    monkeypatch.setattr(generator, '_http_get_bytes', lambda url, **kwargs: (200, '', url, b'{"models":[]}'))
+    available = generator.get_available_models('假憑證')
+    assert available == []
+    posts = install_post(monkeypatch, lambda *args: pytest.fail('成功的空清單不得盲試'))
+    with pytest.raises(RuntimeError, match='NO_ALLOWED_MODELS'):
+        generator.call_gemini_synthesis('假憑證', '假提示', available)
+    assert not posts
+
+
+def test_listing_failure_respects_override_and_cached_404_error_code(monkeypatch):
+    monkeypatch.setenv('GEMINI_SYNTHESIS_MODELS', 'gemini-pro-latest,gemini-3.5-flash')
+    assert generator.select_gemini_models(None) == ['gemini-pro-latest', DEFAULT[2]]
+    generator._UNAVAILABLE_MODELS.update(['gemini-pro-latest', DEFAULT[2]])
+    with pytest.raises(RuntimeError, match='NO_USABLE_MODELS'):
+        generator.call_gemini_synthesis('假憑證', '假提示', None)
+
+
+def test_urllib_fallback_keeps_tls_verification_enabled(monkeypatch):
+    import ssl
+    monkeypatch.setattr(generator, 'requests', None)
+    contexts = []
+    def fake_open(request, **kwargs):
+        contexts.append(kwargs['context'])
+        stream = io.BytesIO(json.dumps({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': '{}'}]}}]}).encode())
+        stream.getcode = lambda: 200
+        stream.geturl = lambda: request.full_url
+        stream.headers = {}
+        return stream
+    monkeypatch.setattr(generator.urllib.request, 'urlopen', fake_open)
+    assert generator._call_gemini_rest('假憑證', DEFAULT[0], '假提示') == '{}'
+    assert contexts[0].check_hostname is True
+    assert contexts[0].verify_mode == ssl.CERT_REQUIRED
+    assert generator._http_get_bytes('https://api.test/models')[0] == 200
+    assert contexts[1].check_hostname is True
+    assert contexts[1].verify_mode == ssl.CERT_REQUIRED
+
+
+def test_stage1_direct_fallback_also_skips_cached_404(monkeypatch):
+    posts = install_post(monkeypatch, lambda model, count: response(status=404) if model == DEFAULT[0] else response('{"selected_index": 1}'))
+    for region in ['假地區一', '假地區二']:
+        selected = generator.select_best_candidate_with_flash('假憑證', DATA['candidates'], '假主題', [], region, None)
+        assert selected == DATA['candidates'][1]
+    assert [call[0] for call in posts] == [DEFAULT[0], DEFAULT[1], DEFAULT[1]]
