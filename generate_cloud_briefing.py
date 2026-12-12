@@ -1,4 +1,5 @@
 import os
+from scripts.public_archive_data import archive_report
 from validate_report_grounding import validate_report, public_report, footer, check_html
 import sys
 import json
@@ -2528,6 +2529,9 @@ def main():
     evidence_path.parent.mkdir(exist_ok=True)
     evidence_path.write_text(json.dumps({"report": report_data, "history": past_records, "library": library}, ensure_ascii=False), encoding="utf-8")
     report_data = public_report(report_data)
+    data_path = repo_root / "data" / f"{date_str}.json"
+    data_path.parent.mkdir(exist_ok=True)
+    data_path.write_text(json.dumps(archive_report(report_data), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     # 5. Render HTML
     print("\n🎨 正在渲染雜誌版型 HTML 晨報（含 3D 群島資料與動態跨日歷史歸檔）...", flush=True)

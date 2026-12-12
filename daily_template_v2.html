@@ -1383,7 +1383,7 @@
   <div class="modal-box">
     <div class="modal-title">🏷️ 儲存前確認：是否納入建議新增標籤？</div>
     <div style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;line-height:1.6;">
-      原本的 24 個標準標籤未必涵蓋本篇的專業細分領域。系統為本篇遴選了以下<strong>建議新增標籤</strong>（確認納入後將同步寫入 Zotero、Notion 與 Obsidian <code>[[雙向連結]]</code>）！
+      原本的 24 個標準標籤未必涵蓋本篇的專業細分領域。系統為本篇遴選了以下<strong>建議新增標籤</strong>（確認納入後將同步寫入 Zotero 與 Obsidian <code>[[雙向連結]]</code>）！
     </div>
     <div style="font-size:0.82rem;margin-bottom:10px;">
       <strong>📌 原有標準標籤：</strong><span id="modal-base-tags"></span>
@@ -1414,7 +1414,7 @@
     </div>
     <div style="padding:14px 18px;overflow-y:auto;flex:1 1 auto;display:flex;flex-direction:column;gap:10px;">
       <div style="padding:10px 12px;border-radius:10px;background:#f5f3ff;border:1px solid #ddd6fe;font-size:0.8rem;color:#4c1d95;line-height:1.55;">
-        <strong>✨ 雙軌入庫保障：</strong>無論本機 <code>npo_sync_server.py</code> 是否開啟，均可透過 <code>obsidian://new</code> 直接建立筆記、下載 <code>.md</code> 知識卡，或複製完整 YAML Frontmatter + <code>[[雙向連結]]</code> + <strong>💡 5 分鐘知識產出工作區</strong>。
+        <strong>✨ 典藏與備用下載：</strong>典藏會先開 GitHub issue，按 Submit 後交由雲端處理；也可透過 <code>obsidian://new</code> 直接建立筆記、下載 <code>.md</code> 知識卡，或複製完整 YAML Frontmatter + <code>[[雙向連結]]</code> + <strong>💡 5 分鐘知識產出工作區</strong>。
       </div>
       <pre id="obs-modal-markdown" class="obs-preview-pre"></pre>
     </div>
@@ -1424,7 +1424,7 @@
         <a id="obs-modal-uri-btn" href="#" class="btn-obs-uri">🟣 直接開啟 Obsidian 寫入 (obsidian://new)</a>
         <button class="btn-obs-sub" id="obs-modal-dl-btn">⬇️ 下載 .md 知識卡</button>
         <button class="btn-obs-sub" id="obs-modal-copy-btn">📋 複製 Markdown</button>
-        <button class="btn-save-main" id="obs-modal-sync-btn" style="font-size:0.76rem;padding:5px 10px;">⚡ 同步至本機伺服器</button>
+        <button class="btn-save-main" id="obs-modal-sync-btn" style="font-size:0.76rem;padding:5px 10px;">📥 典藏（筆記庫＋Zotero）</button>
       </div>
     </div>
   </div>
@@ -1449,8 +1449,6 @@
       </div><!-- MASTHEAD_META_END -->
       <div class="masthead-actions">
         <button class="btn-save-sub" style="background:#fef3c7;color:#92400e;border-color:#fde68a;font-weight:700;" onclick="document.getElementById('history-archive-section').scrollIntoView({behavior:'smooth'})">🗂️ 過去歷史日報折疊區 ↓</button>
-        <button class="btn-save-sub" style="background:#f0fdf4;color:#166534;border-color:#86efac;font-weight:700;" onclick="publishToGitHub()">🌐 推送到 GitHub 網站</button>
-        <span id="issue-notion-status"></span>
       </div>
     </div>
   </header>
@@ -3364,7 +3362,7 @@ function renderDrawer() {
 }
 
 // =========================================================================
-// ZETTELKASTEN MARKDOWN + RESILIENT OBSIDIAN / ZOTERO / NOTION SAVE
+// ZETTELKASTEN MARKDOWN + GITHUB ISSUE ARCHIVE / OFFLINE MARKDOWN
 // =========================================================================
 function sanitizeFilename(name) {
   return String(name || "note")
@@ -3376,10 +3374,10 @@ function sanitizeFilename(name) {
 }
 
 function makeMarkdownFilename(itemPayload) {
-  const dateStr = (itemPayload.pubDate || (activeMeta && activeMeta.date) || "2026-11-02").slice(0, 10);
+  const dateStr = ((activeMeta && activeMeta.date) || itemPayload.pubDate || "2026-11-02").slice(0, 10);
   const code = sanitizeFilename(itemPayload.code || "NPO");
   const baseTitle = itemPayload.shortTitle || (itemPayload.titleZh || "").replace(/^【[^】]+】\s*/, "").split(/[：:、，,——]/)[0];
-  const shortPart = sanitizeFilename(baseTitle).slice(0, 22) || "briefing";
+  const shortPart = sanitizeFilename(baseTitle).slice(0, 14) || "briefing";
   return `${dateStr}_${code}_${shortPart}.md`;
 }
 
@@ -3426,6 +3424,9 @@ date: ${dateStr}
 year: ${itemPayload.year || 2026}
 url: "${itemPayload.url || ""}"
 doi: "${itemPayload.doi || ""}"
+zotero_key: null
+published: null
+source_checked: "未核對"
 tags:
 ${tagsYaml}${conceptsYaml}
 status: inbox
@@ -3535,13 +3536,13 @@ function handleSaveClick(regKey, target, statusId) {
   const entry = window.__SAVE_REGISTRY[regKey];
   if (!entry) return;
   const payload = makePayload(entry.itemObj, entry.isMain, target);
-  openTagModal(payload, statusId, entry.itemObj.suggestedTags || []);
+  triggerSave(payload, statusId);
 }
 
 function openObsidianModalFromKey(regKey) {
   const entry = window.__SAVE_REGISTRY[regKey];
   if (!entry) return;
-  const payload = makePayload(entry.itemObj, entry.isMain, "obsidian");
+  const payload = makePayload(entry.itemObj, entry.isMain, "both");
   openObsidianModalWithPayload(payload);
 }
 
@@ -3667,10 +3668,6 @@ function confirmTagModal(includeSuggested) {
   triggerSave(payload, statusId);
 }
 
-const API_BASE = (window.location.origin && window.location.origin.startsWith("http") && window.location.port === "8765")
-  ? window.location.origin
-  : "http://127.0.0.1:8765";
-
 function renderServerlessFallback(el, itemPayload) {
   if (!el) return;
   const filename = makeMarkdownFilename(itemPayload);
@@ -3679,7 +3676,7 @@ function renderServerlessFallback(el, itemPayload) {
 
   el.innerHTML = `
     <div class="fallback-obs-box">
-      <span style="font-weight:700;color:#5b21b6;width:100%;">🟣 本機同步伺服器未開啟，已切換「無伺服器 Obsidian 直寫模式」：</span>
+      <span style="font-weight:700;color:#5b21b6;width:100%;">備用方式：下載或複製 Markdown，自行存入筆記庫。</span>
       <a href="${obsUri}" class="btn-obs-uri">🟣 直接開啟 Obsidian 寫入 (obsidian://new)</a>
       <button type="button" class="btn-obs-sub" data-fb-dl="1">⬇️ 下載 .md 知識卡</button>
       <button type="button" class="btn-obs-sub" data-fb-copy="1">📋 複製 Markdown</button>
@@ -3710,97 +3707,38 @@ function renderServerlessFallback(el, itemPayload) {
   });
 }
 
-function triggerSave(itemPayload, statusElementId) {
-  const el = document.getElementById(statusElementId);
-  if (el) el.innerHTML = `<span style="font-size:0.8rem;color:#0284c7;">⏳ 正在入庫中...</span>`;
-
-  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), 3000) : null;
-
-  fetch(`${API_BASE}/api/save`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(itemPayload),
-    signal: controller ? controller.signal : undefined
-  })
-  .then(r => {
-    if (timer) clearTimeout(timer);
-    return r.json();
-  })
-  .then(d => {
-    if (d && (d.status === "ok" || d.ok === true)) {
-      savedState[itemPayload.code] = {
-        target: itemPayload.target,
-        zotero_key: d.zotero_key,
-        notion_url: d.notion_url,
-        obsidian_uri: d.obsidian_uri
-      };
-      if (el) {
-        let links = "";
-        if (d.notion_url) {
-          links += `<a href="${d.notion_url}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:3px 9px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;border-radius:6px;font-size:0.76rem;font-weight:700;text-decoration:none;">📝 開啟 Notion ↗</a>`;
-        }
-        if (d.obsidian_uri) {
-          links += `<a href="${d.obsidian_uri}" style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:3px 9px;background:#f3e8ff;color:#6b21a8;border:1px solid #d8b4fe;border-radius:6px;font-size:0.76rem;font-weight:700;text-decoration:none;">🟣 開啟 Obsidian ↗</a>`;
-        }
-        el.innerHTML = `<span style="font-size:0.8rem;color:#166534;font-weight:700;">✅ 已存入</span>${links}`;
-      }
-    } else {
-      renderServerlessFallback(el, itemPayload);
-    }
-  })
-  .catch(() => {
-    if (timer) clearTimeout(timer);
-    renderServerlessFallback(el, itemPayload);
-  });
+function buildArchiveIssueUrl(date, code, target) {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date) || !/^[A-Z]{2,4}-[0-9][A-Z]?$/.test(code) || !["both", "zotero"].includes(target)) {
+    throw new Error("典藏格式不符");
+  }
+  const title = `典藏 ${date} ${code}`;
+  const body = `date: ${date}\ncode: ${code}\ntarget: ${target}`;
+  return "https://github.com/simonyu26/npo-daily-briefing/issues/new?labels=" + encodeURIComponent("典藏") + "&title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
 }
 
-function publishToGitHub() {
-  const el = document.getElementById("issue-notion-status");
-  if (el) el.innerHTML = `<span style="font-size:0.78rem;color:#0284c7;">⏳ 正在推送至 GitHub Pages 網站...</span>`;
-  fetch(`${API_BASE}/api/publish_github`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ date: (activeMeta && activeMeta.date) || "2026-11-02" })
-  })
-  .then(r => r.json())
-  .then(d => {
-    if (d && d.ok && d.pages_url) {
-      if (el) el.innerHTML = `<a href="${d.pages_url}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:6px;font-size:0.78rem;font-weight:700;text-decoration:none;">🌐 已發布！點此開啟您的 GitHub 網站 ↗</a>`;
-    } else {
-      if (el) el.innerHTML = `<span style="font-size:0.78rem;color:#b91c1c;">⚠️ GitHub 發布未完成</span>`;
-    }
-  })
-  .catch(() => {
-    if (el) el.innerHTML = `<span style="font-size:0.78rem;color:#b91c1c;">⚠️ 請確認已啟動 npo_sync_server.py</span>`;
-  });
+function triggerSave(itemPayload, statusElementId) {
+  const el = document.getElementById(statusElementId);
+  // Use the report date, never the original article publication date.
+  const date = String(activeMeta.date || "");
+  try {
+    const url = buildArchiveIssueUrl(date, itemPayload.code, itemPayload.target);
+    window.open(url, "_blank", "noopener");
+    if (el) el.textContent = "請在 GitHub 按 Submit，才會送出典藏要求；完成後請看 issue 回覆。";
+  } catch (_) {
+    if (el) el.textContent = "典藏格式不符，請下載或複製 Markdown。";
+  }
 }
 
 function buildSaveButtonsHtml(itemObj, isMain) {
   const code = itemObj.code;
   const statusId = `save-status-${code}`;
   const regKey = registerSaveItem(itemObj, isMain);
-  const curr = savedState[code];
-  let initStatus = "";
-  if (curr) {
-    let links = "";
-    if (curr.notion_url) {
-      links += `<a href="${curr.notion_url}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:3px 9px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;border-radius:6px;font-size:0.76rem;font-weight:700;text-decoration:none;">📝 開啟 Notion ↗</a>`;
-    }
-    if (curr.obsidian_uri) {
-      links += `<a href="${curr.obsidian_uri}" style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:3px 9px;background:#f3e8ff;color:#6b21a8;border:1px solid #d8b4fe;border-radius:6px;font-size:0.76rem;font-weight:700;text-decoration:none;">🟣 開啟 Obsidian ↗</a>`;
-    }
-    initStatus = `<span style="font-size:0.78rem;color:#166534;font-weight:700;">✅ 已典藏</span>${links}`;
-  }
-
   return `
     <div class="save-actions">
-      <button type="button" class="btn-save-main" onclick="handleSaveClick('${regKey}', 'both', '${statusId}')">📥 一鍵典藏 (Zotero＋Notion＋Obsidian)</button>
+      <button type="button" class="btn-save-main" onclick="handleSaveClick('${regKey}', 'both', '${statusId}')">📥 典藏（筆記庫＋Zotero）</button>
       <button type="button" class="btn-save-sub" onclick="handleSaveClick('${regKey}', 'zotero', '${statusId}')">僅 Zotero</button>
-      <button type="button" class="btn-save-sub" onclick="handleSaveClick('${regKey}', 'notion', '${statusId}')">僅 Notion</button>
-      <button type="button" class="btn-save-sub" onclick="handleSaveClick('${regKey}', 'obsidian', '${statusId}')">僅 Obsidian</button>
-      <button type="button" class="btn-save-sub" style="color:#6d28d9;border-color:#ddd6fe;background:#f5f3ff;" onclick="openObsidianModalFromKey('${regKey}')">👁️ 預覽 .md</button>
-      <span id="${statusId}">${initStatus}</span>
+      <button type="button" class="btn-save-sub" onclick="openObsidianModalFromKey('${regKey}')">預覽／下載 .md／複製 Markdown</button>
+      <span id="${statusId}"></span>
     </div>
   `;
 }
@@ -4169,13 +4107,6 @@ renderDrawer();
 renderAll();
 sceneState.rafId = requestAnimationFrame(renderScene);
 
-// 讀取本機同步伺服器已儲存狀態（離線 / GitHub Pages 靜默略過）
-fetch(`${API_BASE}/api/status`).then(r => r.json()).then(d => {
-  if (d && d.saved) {
-    Object.assign(savedState, d.saved);
-    renderAll();
-  }
-}).catch(() => {});
 </script>
 </body>
 </html>

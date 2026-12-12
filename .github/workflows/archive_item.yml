@@ -1,0 +1,39 @@
+name: 晨報逐則典藏
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  archive:
+    if: github.event.issue.user.login == 'simonyu26' && contains(github.event.issue.labels.*.name, '典藏')
+    concurrency:
+      group: archive-item
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 安裝 YAML 解析器
+        run: python -m pip install 'PyYAML>=6.0'
+      - name: 典藏指定條目
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          VAULT_PR_TOKEN: ${{ secrets.VAULT_PR_TOKEN }}
+          ZOTERO_API_KEY: ${{ secrets.ZOTERO_API_KEY }}
+          ZOTERO_USER_ID: ${{ secrets.ZOTERO_USER_ID }}
+          ZOTERO_COLLECTION_KEY: ${{ secrets.ZOTERO_COLLECTION_KEY }}
+          EXCLUDED_ITEMS: ${{ secrets.EXCLUDED_ITEMS }}
+        run: python scripts/archive_item.py

@@ -1,0 +1,19 @@
+"""只公開晨報畫面本來就展示、典藏需要的資料；不帶抓取全文或未知模型欄位。"""
+ITEM_FIELDS = ('code', 'titleZh', 'titleOrig', 'shortTitle', 'authors', 'publisher', 'journal', 'pubDate',
+               'year', 'doi', 'url', 'tags', 'concepts', 'action', 'tldr', 'critiques', 'consultant',
+               'teachingQ', 'abstractZh', 'abstractOrig', 'point', 'value', 'deep', 'relevance')
+
+
+def archive_report(report):
+    def item(value):
+        result = {key: value[key] for key in ITEM_FIELDS if key in value}
+        # Nested unknown fields must not sneak a source全文 into public data either.
+        for key in ('tags', 'concepts', 'critiques'):
+            if key in result:
+                result[key] = [v for v in result[key] if isinstance(v, str)]
+        result['bullets'] = [{k: b[k] for k in ('text', 'quote', 'quoteZh') if isinstance(b.get(k), str)} for b in value.get('bullets', []) if isinstance(b, dict)]
+        result['refs'] = [item(ref) for ref in value.get('refs', [])]
+        return {key: val for key, val in result.items() if key in ('bullets', 'refs', 'tags', 'concepts', 'critiques') or isinstance(val, (str, int, float, bool)) or val is None}
+    result = {k: report[k] for k in ('date', 'title', 'weekday', 'topic', 'theme_en') if k in report}
+    result['articles'] = [item(article) for article in report['articles']]
+    return result
