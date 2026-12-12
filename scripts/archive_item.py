@@ -196,7 +196,7 @@ def catalog_additions(before, after):
 
 def safe_path(root, relative):
     rel = PurePosixPath(relative)
-    if rel.is_absolute() or '..' in rel.parts or len(rel.parts) < 2 or rel.parts[0] != FOLDER or not relative.endswith('.md'):
+    if rel.is_absolute() or '..' in rel.parts or any(part in ('00_閱讀書摘', '02_宗教基本法研讀', '03_教學工作室', '.obsidian') for part in rel.parts) or len(rel.parts) < 2 or rel.parts[0] != FOLDER or not relative.endswith('.md'):
         raise ArchiveError('寫入範圍不符，未處理')
     root = Path(root).resolve()
     path = root.joinpath(*rel.parts)

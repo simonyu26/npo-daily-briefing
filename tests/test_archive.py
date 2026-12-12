@@ -190,7 +190,7 @@ def test_zotero_reuse_and_failure_does_not_block_pr(setup):
     assert s.archive() == '已加入 PR #1；Zotero 暫時無法建立'
 
 
-@pytest.mark.parametrize('bad', ['00_閱讀書摘/a.md', '02_宗教基本法研讀/a.md', '03_教學工作室/a.md', '.obsidian/a.md', a.FOLDER + '/../a.md'])
+@pytest.mark.parametrize('bad', ['00_閱讀書摘/a.md', '02_宗教基本法研讀/a.md', '03_教學工作室/a.md', '.obsidian/a.md', a.FOLDER + '/.obsidian/a.md', a.FOLDER + '/../a.md'])
 def test_write_scope_rejects_forbidden(tmp_path, bad):
     with pytest.raises(a.ArchiveError):
         a.safe_path(tmp_path, bad)
