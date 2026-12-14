@@ -47,6 +47,7 @@ jobs:
 
       - id: generate
         name: 🤖 呼叫 Google Gemini 雲端大腦生成今日晨報
+        timeout-minutes: 30
         env:
           CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
           GEMINI_SYNTHESIS_MODELS: ${{ vars.GEMINI_SYNTHESIS_MODELS }}

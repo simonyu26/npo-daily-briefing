@@ -12,14 +12,18 @@ import urllib.parse
 import urllib.error
 import ssl
 import email.utils
+import random
+import time
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from html.parser import HTMLParser
 
 try:
     import requests
+    from requests.exceptions import Timeout as RequestsTimeout
 except ImportError:
     requests = None
+    RequestsTimeout = None
 
 try:
     from bs4 import BeautifulSoup
@@ -135,6 +139,8 @@ MODEL_PRIORITY_SYNTHESIS = [
 MODEL_PRIORITY_STAGE1 = list(MODEL_PRIORITY_SYNTHESIS)
 _UNAVAILABLE_MODELS = set()
 _MODEL_LIST_UNSET = object()
+GEMINI_RETRY_DELAYS = (20, 60, 120)
+GEMINI_RETRY_WAIT_LIMIT = 15 * 60
 
 
 def safe_gemini_message(message, api_key=""):
@@ -148,9 +154,10 @@ def safe_gemini_message(message, api_key=""):
 
 
 class GeminiCallError(RuntimeError):
-    def __init__(self, code, message, api_key=""):
+    def __init__(self, code, message, api_key="", retry_after=None):
         self.code = str(code)
         self.message = safe_gemini_message(message, api_key)
+        self.retry_after = retry_after
         super().__init__(f"{self.code}: {self.message}")
 
 
@@ -162,7 +169,7 @@ def gemini_failure(error, api_key=""):
     return f"REQUEST_ERROR: {safe_gemini_message(error, api_key)}"
 
 
-def gemini_http_error(code, payload, model=None, api_key=""):
+def gemini_http_error(code, payload, model=None, api_key="", retry_after=None):
     if code == 404 and model:
         _UNAVAILABLE_MODELS.add(model)
     try:
@@ -172,7 +179,93 @@ def gemini_http_error(code, payload, model=None, api_key=""):
         message = "模型服務未提供可解析的錯誤訊息"
     if code == 429:
         message = "額度不足：" + str(message)
-    return GeminiCallError(code, message, api_key)
+    return GeminiCallError(code, message, api_key, retry_after=retry_after)
+
+
+def _gemini_error_code(error):
+    if isinstance(error, GeminiCallError):
+        return error.code
+    if (isinstance(error, TimeoutError)
+            or (RequestsTimeout is not None and isinstance(error, RequestsTimeout))
+            or (isinstance(error, urllib.error.URLError) and isinstance(error.reason, TimeoutError))):
+        return "TIMEOUT"
+    if isinstance(error, json.JSONDecodeError):
+        return "INVALID_JSON"
+    return "REQUEST_ERROR"
+
+
+def _gemini_retry_after(value, now):
+    """支援秒數與 HTTP 日期；不合法或已過期的標頭不增加等待。"""
+    if not value:
+        return 0
+    value = str(value).strip()
+    if re.fullmatch(r"[0-9]+", value):
+        return min(180, float(value))
+    try:
+        target = email.utils.parsedate_to_datetime(value)
+        if target.tzinfo is None:
+            target = target.replace(tzinfo=datetime.timezone.utc)
+        return max(0, (target - now).total_seconds())
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+class GeminiRetryBudget:
+    """三地區 Stage-1 與合成共用的重試等待額度；HTTP 請求時間另由逾時控制。"""
+
+    def __init__(self, sleep=None, jitter=None, now=None, max_wait=GEMINI_RETRY_WAIT_LIMIT):
+        self.sleep = sleep if sleep is not None else time.sleep
+        self.jitter = jitter if jitter is not None else random.uniform
+        self.now = now if now is not None else lambda: datetime.datetime.now(datetime.timezone.utc)
+        self.max_wait = max_wait
+        self.waited = 0
+        self.attempts = {}
+        self.last_status = {}
+
+    def record_failure(self, model, error):
+        self.last_status[model] = (_gemini_error_code(error), self.attempts.get(model, 1))
+
+    def reserve_wait(self, error, retry_index):
+        base = GEMINI_RETRY_DELAYS[retry_index]
+        requested = _gemini_retry_after(getattr(error, "retry_after", None), self.now())
+        delay = min(180, max(base, requested) + self.jitter(0, 5))
+        if self.waited + delay > self.max_wait:
+            return None
+        self.waited += delay
+        return delay
+
+    def summary(self, models):
+        entries = []
+        for model in models:
+            status = self.last_status.get(model)
+            if status:
+                entries.append(f"{model}:{status[0]}×{status[1]}")
+            elif model in _UNAVAILABLE_MODELS:
+                entries.append(f"{model}:404（本次執行已停用）")
+        return "、".join(entries) or "沒有可嘗試的模型"
+
+
+def _call_gemini_with_retries(api_key, model, prompt, retry_budget, **kwargs):
+    """初次呼叫之外最多重試三次；只有 503、429、逾時可重試。"""
+    for attempt in range(1, len(GEMINI_RETRY_DELAYS) + 2):
+        retry_budget.attempts[model] = attempt
+        try:
+            return _call_gemini_rest(api_key, model, prompt, **kwargs)
+        except Exception as error:
+            if _gemini_error_code(error) == "TIMEOUT":
+                error = GeminiCallError("TIMEOUT", "連線逾時")
+            retry_budget.record_failure(model, error)
+            retryable = _gemini_error_code(error) in {"503", "429", "TIMEOUT"}
+            if not retryable or attempt > len(GEMINI_RETRY_DELAYS):
+                raise error from None
+            delay = retry_budget.reserve_wait(error, attempt - 1)
+            if delay is None:
+                print(f"  ↻ {model}：重試等待額度不足（已等待 {retry_budget.waited:g} 秒），切換下一個模型", flush=True)
+                raise error from None
+            code = _gemini_error_code(error)
+            hint = "（額度不足）" if code == "429" else ""
+            print(f"  ↻ {model}：{code}{hint}，等待 {delay:g} 秒後第 {attempt}/3 次重試", flush=True)
+            retry_budget.sleep(delay)
 
 
 def get_target_date_info():
@@ -1402,7 +1495,8 @@ def _call_gemini_rest(api_key, model, prompt, temperature=0.2, max_output_tokens
     if requests is not None:
         resp = requests.post(url, data=raw_body, headers=req_headers, timeout=timeout)
         if resp.status_code != 200:
-            raise gemini_http_error(resp.status_code, resp.text, model, api_key) from None
+            retry_after = (getattr(resp, "headers", None) or {}).get("Retry-After")
+            raise gemini_http_error(resp.status_code, resp.text, model, api_key, retry_after=retry_after) from None
         res_json = resp.json()
     else:
         ctx = ssl.create_default_context()
@@ -1412,7 +1506,8 @@ def _call_gemini_rest(api_key, model, prompt, temperature=0.2, max_output_tokens
                 res_json = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e_http:
             err_body = e_http.read().decode("utf-8", errors="ignore")
-            raise gemini_http_error(e_http.code, err_body, model, api_key) from None
+            retry_after = (e_http.headers or {}).get("Retry-After")
+            raise gemini_http_error(e_http.code, err_body, model, api_key, retry_after=retry_after) from None
 
     candidates = res_json.get("candidates", [])
     if not candidates:
@@ -1456,7 +1551,7 @@ def _validate_synthesis_schema(data):
     return True, "OK"
 
 
-def select_best_candidate_with_flash(api_key, candidates, day_topic, theme_keywords, region_label, available_models=None):
+def select_best_candidate_with_flash(api_key, candidates, day_topic, theme_keywords, region_label, available_models=None, retry_budget=None):
     """
     Stage-1 selector using the explicit Flash allowlist to choose the highest-value candidate matching today's theme.
     Gracefully falls back to candidates[0] (top heuristic score) if API fails or only 1 candidate exists.
@@ -1466,6 +1561,7 @@ def select_best_candidate_with_flash(api_key, candidates, day_topic, theme_keywo
     if len(candidates) == 1 or not api_key:
         return candidates[0]
 
+    retry_budget = retry_budget if retry_budget is not None else GeminiRetryBudget()
     flash_models = select_gemini_models(available_models, stage="stage1")
     cand_lines = []
     for idx, c in enumerate(candidates):
@@ -1485,24 +1581,28 @@ def select_best_candidate_with_flash(api_key, candidates, day_topic, theme_keywo
 
     for model in flash_models:
         try:
-            raw = _call_gemini_rest(api_key, model, prompt, temperature=0.1, max_output_tokens=32768, timeout=25)
+            raw = _call_gemini_with_retries(api_key, model, prompt, retry_budget, temperature=0.1, max_output_tokens=32768, timeout=25)
             parsed = _extract_json_payload(raw)
             sel_idx = int(parsed.get("selected_index", 0))
             if 0 <= sel_idx < len(candidates):
                 reason = (parsed.get("reason") or "").strip()
                 print(f"  🎯 Stage-1 ({model}) 精選 [{region_label}] #{sel_idx}: {candidates[sel_idx]['title'][:45]}... ({reason[:60]})", flush=True)
                 return candidates[sel_idx]
+            raise GeminiCallError("INVALID_SELECTION", "模型未選出有效的候選文章")
         except Exception as e:
+            retry_budget.record_failure(model, e)
             print(f"  ⚠️ {gemini_failure(e, api_key)}", flush=True)
 
+    print(f"  ⚠️ Stage-1 模型皆失敗，沿用初評；模型最後狀態：{retry_budget.summary(select_gemini_models(available_models, stage='stage1', include_unavailable=True))}", flush=True)
     return candidates[0]
 
 
-def call_gemini_synthesis(api_key, prompt, available_models=_MODEL_LIST_UNSET):
+def call_gemini_synthesis(api_key, prompt, available_models=_MODEL_LIST_UNSET, retry_budget=None):
     """
     Stage-2 synthesis calling Gemini in deterministic model priority order with native JSON mode
     and schema validation inside the retry loop.
     """
+    retry_budget = retry_budget if retry_budget is not None else GeminiRetryBudget()
     if available_models is _MODEL_LIST_UNSET:
         print("📋 查詢可用模型清單 (Listing available models via REST)...", flush=True)
         available_models = get_available_models(api_key)
@@ -1518,10 +1618,11 @@ def call_gemini_synthesis(api_key, prompt, available_models=_MODEL_LIST_UNSET):
     for model in candidate_models:
         print(f"🤖 呼叫 Gemini 頂級智庫大腦 ({model}) 進行深度顧問合成與評析...", flush=True)
         try:
-            text = _call_gemini_rest(
+            text = _call_gemini_with_retries(
                 api_key,
                 model,
                 prompt,
+                retry_budget,
                 temperature=0.2,
                 max_output_tokens=32768,
                 timeout=120,
@@ -1529,16 +1630,19 @@ def call_gemini_synthesis(api_key, prompt, available_models=_MODEL_LIST_UNSET):
             parsed = _extract_json_payload(text)
             ok, msg = _validate_synthesis_schema(parsed)
             if not ok:
+                retry_budget.record_failure(model, GeminiCallError("INVALID_SCHEMA", msg, api_key))
                 last_err = f"INVALID_SCHEMA: {safe_gemini_message(msg, api_key)}"
                 print(f"⚠️ {last_err}", flush=True)
                 continue
             print(f"✅ 成功透過 {model} 產出並驗證深度晨報 JSON！({len(text)} 字元)", flush=True)
             return text
         except Exception as e_gen:
+            retry_budget.record_failure(model, e_gen)
             last_err = gemini_failure(e_gen, api_key)
             print(f"⚠️ {last_err}", flush=True)
 
-    raise RuntimeError(f"所有 Gemini 模型嘗試皆失敗，最後錯誤: {last_err}")
+    status = retry_budget.summary(select_gemini_models(available_models, include_unavailable=True))
+    raise RuntimeError(f"所有 Gemini 模型嘗試皆失敗；模型最後狀態: {status}；最後錯誤: {last_err}")
 
 
 def _as_ref_pair(ref_or_pair):
@@ -2432,8 +2536,9 @@ def main():
     if not intl_candidates or not tw_candidates or not jp_candidates:
         print("⚠️ 警告：部分來源候選池不足，將進行彈性補齊...", flush=True)
 
+    retry_budget = GeminiRetryBudget()
     intl_selected = select_best_candidate_with_flash(
-        api_key, intl_candidates, day_topic, theme_keywords, "國際智庫", available_models=available_models
+        api_key, intl_candidates, day_topic, theme_keywords, "國際智庫", available_models=available_models, retry_budget=retry_budget
     ) or {
         "source": "Stanford Social Innovation Review (SSIR)",
         "title": "Reimagining Our Civic Data Systems",
@@ -2443,7 +2548,7 @@ def main():
     }
 
     tw_selected = select_best_candidate_with_flash(
-        api_key, tw_candidates, day_topic, theme_keywords, "台灣在地", available_models=available_models
+        api_key, tw_candidates, day_topic, theme_keywords, "台灣在地", available_models=available_models, retry_budget=retry_budget
     ) or {
         "source": "Right Plus 多多益善",
         "title": "2026 地方大選：你想住在什麼樣的城市？",
@@ -2453,7 +2558,7 @@ def main():
     }
 
     jp_selected = select_best_candidate_with_flash(
-        api_key, jp_candidates, day_topic, theme_keywords, "日本與東亞", available_models=available_models
+        api_key, jp_candidates, day_topic, theme_keywords, "日本與東亞", available_models=available_models, retry_budget=retry_budget
     ) or {
         "source": "日本內閣府 NPO 政策局",
         "title": "2026年度（令和８年度）特定非営利活動法人に関する実態調査 - 内閣府",
@@ -2501,7 +2606,7 @@ def main():
         intl_selected, tw_selected, jp_selected,
         intl_refs, tw_refs, jp_refs,
     )
-    raw_reply = call_gemini_synthesis(api_key, prompt, available_models=available_models)
+    raw_reply = call_gemini_synthesis(api_key, prompt, available_models=available_models, retry_budget=retry_budget)
 
     try:
         report_data = _extract_json_payload(raw_reply)

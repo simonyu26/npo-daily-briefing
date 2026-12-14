@@ -170,11 +170,20 @@ def test_pipeline_fake_rss_gemini_and_history(tmp_path, monkeypatch, inputs):
         assert all(r['date_reported'] < report['date'] for r in records)
         return ([copy.deepcopy(source)], [copy.deepcopy(source)], [copy.deepcopy(source)])
     monkeypatch.setattr(generator, 'harvest_multi_sources', fake_harvest)
-    monkeypatch.setattr(generator, 'select_best_candidate_with_flash', lambda key, candidates, *args, **kwargs: candidates[0])
+    budgets = []
+    def fake_selection(key, candidates, *args, **kwargs):
+        budgets.append(kwargs['retry_budget'])
+        return candidates[0]
+    monkeypatch.setattr(generator, 'select_best_candidate_with_flash', fake_selection)
     monkeypatch.setattr(generator, 'fetch_article_full_text', lambda url, summary: (summary, '假 RSS 摘要'))
     monkeypatch.setattr(generator, 'fetch_academic_references_pair', lambda *args, **kwargs: ([], set(), set()))
     monkeypatch.setattr(generator, 'build_synthesis_prompt', lambda *args: '假提示')
-    monkeypatch.setattr(generator, 'call_gemini_synthesis', lambda *args, **kwargs: json.dumps(report))
+    def fake_synthesis(*args, **kwargs):
+        assert len(budgets) == 3
+        assert isinstance(kwargs['retry_budget'], generator.GeminiRetryBudget)
+        assert all(budget is kwargs['retry_budget'] for budget in budgets)
+        return json.dumps(report)
+    monkeypatch.setattr(generator, 'call_gemini_synthesis', fake_synthesis)
     generator.main()
     artifact = tmp_path / 'index.html'
     assert verify(artifact) == 0
