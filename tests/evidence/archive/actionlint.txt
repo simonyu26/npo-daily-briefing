@@ -1,0 +1,7 @@
+$ actionlint -version
+1.7.12
+installed by downloading from release page
+built with go1.26.1 compiler for linux/amd64
+
+$ actionlint .github/workflows/archive_item.yml .github/workflows/check_vault_token.yml .github/workflows/daily_briefing.yml
+結束碼：0（無錯誤輸出）
