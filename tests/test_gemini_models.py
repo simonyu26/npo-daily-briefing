@@ -22,10 +22,10 @@ def clean_routing(monkeypatch):
     return waits
 
 
-def response(text=None, finish='STOP', status=200, message='假的服務錯誤', headers=None):
+def response(text=None, finish='STOP', status=200, message='假的服務錯誤', headers=None, details=None):
     data = {'candidates': [{'finishReason': finish, 'content': {'parts': [{'text': text or json.dumps(DATA['report'])}]}}]}
     if status != 200:
-        data = {'error': {'code': status, 'message': message, 'details': ['不得印出的詳細資料']}}
+        data = {'error': {'code': status, 'message': message, 'details': details if details is not None else ['不得印出的詳細資料']}}
     return SimpleNamespace(status_code=status, text=json.dumps(data), json=lambda: data, headers=headers or {})
 
 
@@ -304,13 +304,13 @@ def run_retry_stage(stage, budget=None, models=None):
 
 @pytest.mark.parametrize('stage', ['stage1', 'synthesis'])
 @pytest.mark.parametrize('failure', [503, 429, 'timeout', 'requests-timeout', 'urllib-timeout'])
-def test_transient_twice_then_success_same_model(monkeypatch, clean_routing, capsys, stage, failure):
+def test_transient_errors_then_success_same_model(monkeypatch, clean_routing, capsys, stage, failure):
     def jitter(low, high):
         assert (low, high) == (0, 5)
         return 2.5
     monkeypatch.setattr(generator.random, 'uniform', jitter)
     def replies(model, count):
-        if count > 2:
+        if count > (1 if stage == 'stage1' else 2):
             return retry_success(stage)
         if failure == 'timeout':
             return TimeoutError('假的連線逾時')
@@ -321,8 +321,8 @@ def test_transient_twice_then_success_same_model(monkeypatch, clean_routing, cap
         return response(status=failure)
     calls = install_post(monkeypatch, replies)
     result = run_retry_stage(stage)
-    assert [call[0] for call in calls] == [DEFAULT[0]] * 3
-    assert clean_routing == [22.5, 62.5]
+    assert [call[0] for call in calls] == [DEFAULT[0]] * (2 if stage == 'stage1' else 3)
+    assert clean_routing == ([22.5] if stage == 'stage1' else [22.5, 62.5])
     if failure == 429:
         assert '額度不足' in capsys.readouterr().out
     if stage == 'stage1':
@@ -332,11 +332,11 @@ def test_transient_twice_then_success_same_model(monkeypatch, clean_routing, cap
 
 
 @pytest.mark.parametrize('stage', ['stage1', 'synthesis'])
-def test_503_exhausts_three_retries_before_next_model(monkeypatch, clean_routing, stage):
+def test_503_exhausts_stage_retries_before_next_model(monkeypatch, clean_routing, stage):
     calls = install_post(monkeypatch, lambda model, count: response(status=503) if model == DEFAULT[0] else retry_success(stage))
     run_retry_stage(stage)
-    assert [call[0] for call in calls] == [DEFAULT[0]] * 4 + [DEFAULT[1]]
-    assert clean_routing == [20, 60, 120]
+    assert [call[0] for call in calls] == [DEFAULT[0]] * (2 if stage == 'stage1' else 4) + [DEFAULT[1]]
+    assert clean_routing == ([20] if stage == 'stage1' else [20, 60, 120])
 
 
 @pytest.mark.parametrize('stage', ['stage1', 'synthesis'])
@@ -356,10 +356,11 @@ def test_permanent_failures_do_not_retry_or_wait(monkeypatch, clean_routing, sta
 def test_retry_after_and_jitter_with_180_second_cap(monkeypatch, clean_routing, stage):
     monkeypatch.setattr(generator.random, 'uniform', lambda *args: 5)
     headers = ['90', '999', '1']
-    calls = install_post(monkeypatch, lambda model, count: response(status=503, headers={'Retry-After': headers[count - 1]}) if count <= 3 else retry_success(stage))
+    retries = 1 if stage == 'stage1' else 3
+    calls = install_post(monkeypatch, lambda model, count: response(status=503, headers={'Retry-After': headers[count - 1]}) if count <= retries else retry_success(stage))
     run_retry_stage(stage)
-    assert len(calls) == 4
-    assert clean_routing == [95, 180, 125]
+    assert len(calls) == retries + 1
+    assert clean_routing == ([95] if stage == 'stage1' else [95, 180, 125])
 
 
 @pytest.mark.parametrize('header,expected', [
@@ -391,23 +392,43 @@ def test_stage1_fallback_logs_all_last_statuses(monkeypatch, capsys):
     assert run_retry_stage('stage1') == DATA['candidates'][0]
     log = capsys.readouterr().out
     for model in DEFAULT:
-        assert f'{model}:503×4' in log
+        assert f'{model}:503×2' in log
 
 
-def test_900_second_budget_shared_by_three_regions_and_synthesis(monkeypatch, clean_routing):
-    calls = install_post(monkeypatch, lambda *args: response(status=503))
-    budget = generator.GeminiRetryBudget()
+class FakeClock:
+    def __init__(self):
+        self.elapsed = 0
+        self.waits = []
+
+    def __call__(self):
+        return self.elapsed
+
+    def sleep(self, seconds):
+        self.waits.append(seconds)
+        self.elapsed += seconds
+
+
+def test_stage1_exhaustion_preserves_synthesis_retries(monkeypatch):
+    clock = FakeClock()
+    deadline = generator.GeminiDeadline(clock=clock)
+    selection = generator.GeminiRetryBudget(stage='stage1', deadline=deadline, sleep=clock.sleep)
+    synthesis = generator.GeminiRetryBudget(deadline=deadline, sleep=clock.sleep)
+    calls = install_post(monkeypatch, lambda *args: response(status=503, headers={'Retry-After': '60'}))
     for region in ['假地區一', '假地區二', '假地區三']:
         assert generator.select_best_candidate_with_flash(
             '假憑證', DATA['candidates'], '假主題', [], region, DEFAULT,
-            retry_budget=budget) == DATA['candidates'][0]
-    before = len(calls)
-    assert sum(clean_routing) == budget.waited == 900
-    with pytest.raises(RuntimeError):
-        run_retry_stage('synthesis', budget)
-    # 等待額度用完，仍各試一次下一階段模型，不會再次等待。
-    assert [call[0] for call in calls[before:]] == DEFAULT
-    assert sum(clean_routing) == budget.waited == 900
+            retry_budget=selection) == DATA['candidates'][0]
+    assert selection.waited == 180 and clock.waits == [60] * 3
+    assert [call[0] for call in calls] == [model for model in DEFAULT for _ in range(2)]
+    assert selection.disabled_models == set(DEFAULT)
+    assert synthesis.waited == 0 and not synthesis.disabled_models
+    posts = install_post(monkeypatch, lambda *args: response(status=503))
+    with pytest.raises(RuntimeError) as error:
+        run_retry_stage('synthesis', synthesis)
+    assert [call[0] for call in posts] == [model for model in DEFAULT for _ in range(4)]
+    assert synthesis.waited == 600 and clock.waits[3:] == [20, 60, 120] * 3
+    assert all(f'{model}:503×4' in str(error.value) for model in DEFAULT)
+
 
 
 def test_budget_does_not_shorten_retry_after_or_overrun(monkeypatch, clean_routing):
@@ -434,13 +455,14 @@ def test_urllib_retry_after_uses_same_policy(monkeypatch, clean_routing):
 
 def test_failure_summary_includes_stage1_cached_404(monkeypatch):
     calls = install_post(monkeypatch, lambda model, count: response(status=404) if model == DEFAULT[0] else response('{"selected_index": 1}'))
-    budget = generator.GeminiRetryBudget()
-    run_retry_stage('stage1', budget)
+    deadline = generator.GeminiDeadline()
+    run_retry_stage('stage1', generator.GeminiRetryBudget(stage='stage1', deadline=deadline))
     install_post(monkeypatch, lambda *args: response(status=503))
     with pytest.raises(RuntimeError) as error:
-        run_retry_stage('synthesis', budget)
+        run_retry_stage('synthesis', generator.GeminiRetryBudget(deadline=deadline))
     assert str(error.value).count(DEFAULT[0] + ':404×1') == 1
     assert len([call for call in calls if call[0] == DEFAULT[0]]) == 1
+
 
 
 def test_timeout_error_is_safely_logged(monkeypatch, capsys):
@@ -461,13 +483,141 @@ def test_generate_workflow_has_30_minute_timeout():
     assert generate['timeout-minutes'] == 30
 
 
-def test_shared_budget_includes_jitter_and_retry_after(monkeypatch, clean_routing):
+def test_synthesis_budget_includes_jitter_and_retry_after(monkeypatch, clean_routing):
     monkeypatch.setattr(generator.random, 'uniform', lambda *args: 5)
     install_post(monkeypatch, lambda *args: response(status=503, headers={'Retry-After': '180'}))
     budget = generator.GeminiRetryBudget()
-    run_retry_stage('stage1', budget)
-    before = len(clean_routing)
     with pytest.raises(RuntimeError):
         run_retry_stage('synthesis', budget)
-    assert clean_routing == [180] * 5
-    assert before == 5 and sum(clean_routing) == budget.waited == 900
+    assert clean_routing == [180] * 4
+    assert sum(clean_routing) == budget.waited == 720
+
+
+@pytest.mark.parametrize('stage', ['stage1', 'synthesis'])
+def test_deadline_rejects_initial_attempt_without_enough_request_time(monkeypatch, stage):
+    clock = FakeClock()
+    deadline = generator.GeminiDeadline(clock=clock)
+    budget = generator.GeminiRetryBudget(stage=stage, deadline=deadline, sleep=clock.sleep)
+    clock.elapsed = 1480
+    calls = install_post(monkeypatch, lambda *args: pytest.fail('到期前無法預留請求時間，不得呼叫'))
+    with pytest.raises(generator.GeminiDeadlineExceeded, match='各模型最後狀態') as error:
+        run_retry_stage(stage, budget)
+    assert all(f'{model}:未嘗試' in str(error.value) for model in DEFAULT)
+    assert calls == [] and clock.waits == [] and budget.waited == 0
+
+
+@pytest.mark.parametrize('stage', ['stage1', 'synthesis'])
+def test_deadline_reserves_wait_plus_request_and_aborts_whole_phase(monkeypatch, stage):
+    clock = FakeClock()
+    deadline = generator.GeminiDeadline(clock=clock)
+    budget = generator.GeminiRetryBudget(stage=stage, deadline=deadline, sleep=clock.sleep)
+    def replies(model, count):
+        clock.elapsed = 1470 if stage == 'stage1' else 1365
+        return response(status=503)
+    calls = install_post(monkeypatch, replies)
+    with pytest.raises(generator.GeminiDeadlineExceeded, match='25 分鐘截止') as error:
+        run_retry_stage(stage, budget)
+    assert f'{DEFAULT[0]}:503×1' in str(error.value)
+    assert all(f'{model}:未嘗試' in str(error.value) for model in DEFAULT[1:])
+    assert len(calls) == 1 and clock.waits == [] and budget.waited == 0
+
+
+def test_deadline_counts_http_elapsed_time_and_sleep(monkeypatch):
+    clock = FakeClock()
+    budget = generator.GeminiRetryBudget(deadline=generator.GeminiDeadline(clock=clock), sleep=clock.sleep)
+    def replies(model, count):
+        clock.elapsed += 120  # 每次請求真的經過 120 秒，但測試不等待。
+        return response(status=503)
+    calls = install_post(monkeypatch, replies)
+    with pytest.raises(generator.GeminiDeadlineExceeded) as error:
+        run_retry_stage('synthesis', budget)
+    assert len(calls) == 9 and clock.elapsed == 1480
+    assert budget.waited == 400 and sum(clock.waits) == 400
+    for model, attempts in zip(DEFAULT, [4, 4, 1]):
+        assert f'{model}:503×{attempts}' in str(error.value)
+
+
+def test_deadline_rechecked_after_sleep_overshoot(monkeypatch):
+    clock = FakeClock()
+    deadline = generator.GeminiDeadline(clock=clock, max_seconds=60)
+    def oversleep(seconds):
+        clock.sleep(seconds + 50)
+    budget = generator.GeminiRetryBudget(stage='stage1', deadline=deadline, sleep=oversleep)
+    calls = install_post(monkeypatch, lambda *args: response(status=503))
+    with pytest.raises(generator.GeminiDeadlineExceeded) as error:
+        run_retry_stage('stage1', budget)
+    assert len(calls) == 1 and f'{DEFAULT[0]}:503×1' in str(error.value)
+
+
+@pytest.mark.parametrize('stage', ['stage1', 'synthesis'])
+@pytest.mark.parametrize('message', ['Quota exceeded per day', 'Quota exceeded PerDay', 'x' * 250 + ' PerDay'])
+def test_daily_quota_never_retries_even_with_retry_hints(monkeypatch, clean_routing, stage, message):
+    calls = install_post(monkeypatch, lambda model, count: response(status=429, message=message,
+        headers={'Retry-After': '60'}, details=[{'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '27s'}]) if model == DEFAULT[0] else retry_success(stage))
+    run_retry_stage(stage)
+    assert [call[0] for call in calls] == DEFAULT[:2]
+    assert clean_routing == []
+
+
+@pytest.mark.parametrize('stage', ['stage1', 'synthesis'])
+@pytest.mark.parametrize('delay,header,expected', [('27s', None, 27), ('27.5s', '10', 27.5), ('27s', '90', 90), ('999s', None, 180)])
+def test_retry_info_and_header_use_larger_delay(monkeypatch, clean_routing, stage, delay, header, expected):
+    calls = install_post(monkeypatch, lambda model, count: response(status=429,
+        headers={'Retry-After': header} if header else {},
+        details=[{'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': delay}]) if count == 1 else retry_success(stage))
+    run_retry_stage(stage)
+    assert len(calls) == 2 and clean_routing == [expected]
+
+
+@pytest.mark.parametrize('value', ['-5s', 'invalid', 'NaNs', None])
+def test_invalid_retry_info_uses_normal_delay(monkeypatch, clean_routing, value):
+    install_post(monkeypatch, lambda model, count: response(status=429,
+        details=[None, {'@type': 'other', 'retryDelay': '180s'},
+                 {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': value}]) if count == 1 else response())
+    run_retry_stage('synthesis')
+    assert clean_routing == [20]
+
+
+def test_urllib_429_retry_info_and_daily_quota(monkeypatch, clean_routing):
+    monkeypatch.setattr(generator, 'requests', None)
+    calls = []
+    def fake_open(request, **kwargs):
+        calls.append(request)
+        if len(calls) <= 2:
+            message = 'per day quota' if len(calls) == 1 else 'temporary quota'
+            data = {'error': {'message': message, 'details': [{'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '27s'}]}}
+            raise urllib.error.HTTPError(request.full_url, 429, 'quota', {}, io.BytesIO(json.dumps(data).encode()))
+        return io.BytesIO(json.dumps({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': json.dumps(DATA['report'])}]}}]}).encode())
+    monkeypatch.setattr(generator.urllib.request, 'urlopen', fake_open)
+    run_retry_stage('synthesis')
+    assert clean_routing == [27]
+    assert [r.full_url.rsplit('/', 1)[1].split(':')[0] for r in calls] == [DEFAULT[0], DEFAULT[1], DEFAULT[1]]
+
+
+def test_stage1_and_synthesis_share_wall_clock_not_wait_budget(monkeypatch):
+    clock = FakeClock()
+    deadline = generator.GeminiDeadline(clock=clock)
+    selection = generator.GeminiRetryBudget(stage='stage1', deadline=deadline, sleep=clock.sleep)
+    synthesis = generator.GeminiRetryBudget(deadline=deadline, sleep=clock.sleep)
+    clock.elapsed = 1430
+    def replies(model, count):
+        clock.elapsed += 25
+        return response(status=503) if count == 1 else retry_success('stage1')
+    calls = install_post(monkeypatch, replies)
+    assert run_retry_stage('stage1', selection) == DATA['candidates'][1]
+    assert clock.elapsed == 1500 and selection.waited == 20 and synthesis.waited == 0
+    with pytest.raises(generator.GeminiDeadlineExceeded) as error:
+        run_retry_stage('synthesis', synthesis)
+    assert len(calls) == 2 and f'{DEFAULT[0]}:200×2' in str(error.value)
+
+
+def test_deadline_failure_not_hidden_by_exhausted_wait_budget(monkeypatch):
+    clock = FakeClock()
+    deadline = generator.GeminiDeadline(clock=clock)
+    budget = generator.GeminiRetryBudget(deadline=deadline, max_wait=0, sleep=clock.sleep)
+    clock.elapsed = 1370
+    calls = install_post(monkeypatch, lambda *args: response(status=503))
+    with pytest.raises(generator.GeminiDeadlineExceeded) as error:
+        run_retry_stage('synthesis', budget)
+    assert len(calls) == 1 and f'{DEFAULT[0]}:503×1' in str(error.value)
+    assert clock.waits == [] and budget.waited == 0

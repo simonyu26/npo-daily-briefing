@@ -181,7 +181,11 @@ def test_pipeline_fake_rss_gemini_and_history(tmp_path, monkeypatch, inputs):
     def fake_synthesis(*args, **kwargs):
         assert len(budgets) == 3
         assert isinstance(kwargs['retry_budget'], generator.GeminiRetryBudget)
-        assert all(budget is kwargs['retry_budget'] for budget in budgets)
+        assert all(budget is budgets[0] for budget in budgets)
+        assert budgets[0] is not kwargs['retry_budget']
+        assert budgets[0].max_wait == 180 and budgets[0].delays == (20,)
+        assert kwargs['retry_budget'].max_wait == 720
+        assert all(budget.deadline is kwargs['retry_budget'].deadline for budget in budgets)
         return json.dumps(report)
     monkeypatch.setattr(generator, 'call_gemini_synthesis', fake_synthesis)
     generator.main()
