@@ -90,4 +90,5 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_SERVER_URL: ${{ github.server_url }}
           STEP_RESULTS: ${{ toJSON(steps) }}
+          GEMINI_DAILY_QUOTA_EXHAUSTED: ${{ steps.generate.outputs.gemini_daily_quota_exhausted }}
         run: python scripts/notify_failure.py

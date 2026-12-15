@@ -164,6 +164,7 @@ def test_pipeline_fake_rss_gemini_and_history(tmp_path, monkeypatch, inputs):
     monkeypatch.setenv('GEMINI_API_KEY', '測試用假值')
     monkeypatch.setenv('TARGET_DATE', report['date'])
     monkeypatch.setenv('FORCE_REGENERATE', '1')
+    monkeypatch.setenv('GITHUB_OUTPUT', str(tmp_path / 'fake-actions-output'))
     monkeypatch.setattr(generator, 'get_available_models', lambda key: [])
     source = {'url': report['articles'][0]['url'], 'title': 'Test article', 'source': '假 RSS', 'summary': report['articles'][0]['full_text']}
     def fake_harvest(records, **kwargs):
@@ -173,13 +174,13 @@ def test_pipeline_fake_rss_gemini_and_history(tmp_path, monkeypatch, inputs):
     budgets = []
     def fake_selection(key, candidates, *args, **kwargs):
         budgets.append(kwargs['retry_budget'])
-        return candidates[0]
-    monkeypatch.setattr(generator, 'select_best_candidate_with_flash', fake_selection)
+        return {region: pool[0] for region, pool in candidates.items()}
+    monkeypatch.setattr(generator, 'select_best_candidates_with_flash', fake_selection)
     monkeypatch.setattr(generator, 'fetch_article_full_text', lambda url, summary: (summary, '假 RSS 摘要'))
     monkeypatch.setattr(generator, 'fetch_academic_references_pair', lambda *args, **kwargs: ([], set(), set()))
     monkeypatch.setattr(generator, 'build_synthesis_prompt', lambda *args: '假提示')
     def fake_synthesis(*args, **kwargs):
-        assert len(budgets) == 3
+        assert len(budgets) == 1
         assert isinstance(kwargs['retry_budget'], generator.GeminiRetryBudget)
         assert all(budget is budgets[0] for budget in budgets)
         assert budgets[0] is not kwargs['retry_budget']
