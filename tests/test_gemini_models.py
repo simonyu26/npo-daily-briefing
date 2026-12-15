@@ -16,6 +16,8 @@ DEFAULT = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash']
 def clean_routing(monkeypatch):
     monkeypatch.delenv('GEMINI_SYNTHESIS_MODELS', raising=False)
     monkeypatch.setattr(generator, '_UNAVAILABLE_MODELS', set())
+    monkeypatch.setattr(generator, '_GEMINI_REQUEST_COUNT', 0)
+    monkeypatch.setattr(generator, '_DAILY_QUOTA_EXHAUSTED', False)
     waits = []
     monkeypatch.setattr(generator.time, 'sleep', waits.append)
     monkeypatch.setattr(generator.random, 'uniform', lambda low, high: 0)
@@ -66,29 +68,22 @@ def test_max_tokens_rejected_even_with_valid_json_then_next_model(monkeypatch, c
     assert 'MAX_TOKENS' in capsys.readouterr().out
 
 
-def test_stage1_uses_all_three_defaults_and_handles_max_tokens(monkeypatch):
-    calls = install_post(monkeypatch, lambda model, count: response('{"selected_index": 1}', 'MAX_TOKENS') if count < 3 else response('{"selected_index": 1}'))
-    result = generator.select_best_candidate_with_flash('假憑證', DATA['candidates'], '假主題', [], '假地區', DATA['models'])
-    assert result == DATA['candidates'][1]
-    assert [call[0] for call in calls] == DEFAULT
-    assert all(call[2]['generationConfig']['maxOutputTokens'] == 32768 for call in calls)
+def test_stage1_max_tokens_falls_back_without_another_model(monkeypatch):
+    calls = install_post(monkeypatch, lambda *args: response(json.dumps(DATA['selection']), 'MAX_TOKENS'))
+    assert run_retry_stage('stage1') == fallback_selection()
+    assert [call[0] for call in calls] == DEFAULT[:1]
+    assert calls[0][2]['generationConfig']['maxOutputTokens'] == 32768
 
 
-def test_404_cached_across_regions_and_synthesis(monkeypatch):
-    def replies(model, count):
-        if model == DEFAULT[0]:
-            return response(status=404)
-        if count <= 3:
-            return response('{"selected_index": 1}')
-        return response()
-    calls = install_post(monkeypatch, replies)
-    for region in ['假區一', '假區二']:
-        assert generator.select_best_candidate_with_flash('假憑證', DATA['candidates'], '主題', [], region, DATA['models']) == DATA['candidates'][1]
+def test_404_cached_from_stage1_to_synthesis(monkeypatch):
+    calls = install_post(monkeypatch, lambda model, count: response(status=404) if model == DEFAULT[0] else response())
+    assert run_retry_stage('stage1') == fallback_selection()
     generator.call_gemini_synthesis('假憑證', '假提示', DATA['models'])
-    assert [call[0] for call in calls] == [DEFAULT[0], DEFAULT[1], DEFAULT[1], DEFAULT[1]]
+    assert [call[0] for call in calls] == DEFAULT[:2]
     with pytest.raises(generator.GeminiCallError, match='404'):
         generator._call_gemini_rest('假憑證', DEFAULT[0], '假提示')
-    assert len(calls) == 4
+    assert len(calls) == 2 and generator._GEMINI_REQUEST_COUNT == 2
+
 
 
 def test_no_available_allowed_models_does_not_call_api(monkeypatch):
@@ -282,23 +277,33 @@ def test_urllib_fallback_keeps_tls_verification_enabled(monkeypatch):
     assert contexts[1].verify_mode == ssl.CERT_REQUIRED
 
 
-def test_stage1_direct_fallback_also_skips_cached_404(monkeypatch):
-    posts = install_post(monkeypatch, lambda model, count: response(status=404) if model == DEFAULT[0] else response('{"selected_index": 1}'))
-    for region in ['假地區一', '假地區二']:
-        selected = generator.select_best_candidate_with_flash('假憑證', DATA['candidates'], '假主題', [], region, None)
-        assert selected == DATA['candidates'][1]
-    assert [call[0] for call in posts] == [DEFAULT[0], DEFAULT[1], DEFAULT[1]]
+def test_stage1_direct_fallback_skips_cached_404(monkeypatch):
+    generator._UNAVAILABLE_MODELS.add(DEFAULT[0])
+    calls = install_post(monkeypatch, lambda *args: retry_success('stage1'))
+    assert run_retry_stage('stage1', models=None) == selected_articles()
+    assert [call[0] for call in calls] == [DEFAULT[1]]
+
+
+def pools():
+    return {region: DATA['candidates'] for region in ['intl', 'tw', 'jp']}
+
+
+def fallback_selection():
+    return {region: candidates[0] for region, candidates in pools().items()}
+
+
+def selected_articles():
+    return {region: candidates[DATA['selection'][region]] for region, candidates in pools().items()}
 
 
 def retry_success(stage):
-    return response('{"selected_index": 1}') if stage == 'stage1' else response()
+    return response(json.dumps(DATA['selection'])) if stage == 'stage1' else response()
 
 
-def run_retry_stage(stage, budget=None, models=None):
-    models = DEFAULT if models is None else models
+def run_retry_stage(stage, budget=None, models=DATA['models']):
     if stage == 'stage1':
-        return generator.select_best_candidate_with_flash(
-            '假憑證', DATA['candidates'], '假主題', [], '假地區', models, retry_budget=budget)
+        return generator.select_best_candidates_with_flash(
+            '假憑證', pools(), '假主題', [], models, retry_budget=budget)
     return generator.call_gemini_synthesis('假憑證', '假提示', models, retry_budget=budget)
 
 
@@ -326,7 +331,7 @@ def test_transient_errors_then_success_same_model(monkeypatch, clean_routing, ca
     if failure == 429:
         assert '額度不足' in capsys.readouterr().out
     if stage == 'stage1':
-        assert result == DATA['candidates'][1]
+        assert result == selected_articles()
     else:
         assert json.loads(result) == DATA['report']
 
@@ -335,7 +340,7 @@ def test_transient_errors_then_success_same_model(monkeypatch, clean_routing, ca
 def test_503_exhausts_stage_retries_before_next_model(monkeypatch, clean_routing, stage):
     calls = install_post(monkeypatch, lambda model, count: response(status=503) if model == DEFAULT[0] else retry_success(stage))
     run_retry_stage(stage)
-    assert [call[0] for call in calls] == [DEFAULT[0]] * (2 if stage == 'stage1' else 4) + [DEFAULT[1]]
+    assert [call[0] for call in calls] == ([DEFAULT[0]] * 2 if stage == 'stage1' else [DEFAULT[0]] * 4 + [DEFAULT[1]])
     assert clean_routing == ([20] if stage == 'stage1' else [20, 60, 120])
 
 
@@ -348,7 +353,7 @@ def test_permanent_failures_do_not_retry_or_wait(monkeypatch, clean_routing, sta
         return retry_success(stage)
     calls = install_post(monkeypatch, replies)
     run_retry_stage(stage)
-    assert [call[0] for call in calls] == DEFAULT[:2]
+    assert [call[0] for call in calls] == (DEFAULT[:1] if stage == 'stage1' else DEFAULT[:2])
     assert clean_routing == []
 
 
@@ -389,10 +394,11 @@ def test_all_models_error_lists_each_final_status_and_attempts(monkeypatch, clea
 
 def test_stage1_fallback_logs_all_last_statuses(monkeypatch, capsys):
     install_post(monkeypatch, lambda *args: response(status=503))
-    assert run_retry_stage('stage1') == DATA['candidates'][0]
+    assert run_retry_stage('stage1') == fallback_selection()
     log = capsys.readouterr().out
-    for model in DEFAULT:
-        assert f'{model}:503×2' in log
+    assert f'{DEFAULT[0]}:503×2' in log
+    assert f'{DEFAULT[1]}:未嘗試' in log
+    assert f'{DEFAULT[2]}:未嘗試' in log
 
 
 class FakeClock:
@@ -408,25 +414,21 @@ class FakeClock:
         self.elapsed += seconds
 
 
-def test_stage1_exhaustion_preserves_synthesis_retries(monkeypatch):
+def test_single_stage1_exhaustion_preserves_synthesis_retries(monkeypatch):
     clock = FakeClock()
     deadline = generator.GeminiDeadline(clock=clock)
     selection = generator.GeminiRetryBudget(stage='stage1', deadline=deadline, sleep=clock.sleep)
     synthesis = generator.GeminiRetryBudget(deadline=deadline, sleep=clock.sleep)
-    calls = install_post(monkeypatch, lambda *args: response(status=503, headers={'Retry-After': '60'}))
-    for region in ['假地區一', '假地區二', '假地區三']:
-        assert generator.select_best_candidate_with_flash(
-            '假憑證', DATA['candidates'], '假主題', [], region, DEFAULT,
-            retry_budget=selection) == DATA['candidates'][0]
-    assert selection.waited == 180 and clock.waits == [60] * 3
-    assert [call[0] for call in calls] == [model for model in DEFAULT for _ in range(2)]
-    assert selection.disabled_models == set(DEFAULT)
-    assert synthesis.waited == 0 and not synthesis.disabled_models
+    calls = install_post(monkeypatch, lambda *args: response(status=503, headers={'Retry-After': '180'}))
+    assert run_retry_stage('stage1', selection) == fallback_selection()
+    assert selection.waited == 180 and clock.waits == [180]
+    assert [call[0] for call in calls] == [DEFAULT[0]] * 2
+    assert synthesis.waited == 0
     posts = install_post(monkeypatch, lambda *args: response(status=503))
     with pytest.raises(RuntimeError) as error:
         run_retry_stage('synthesis', synthesis)
     assert [call[0] for call in posts] == [model for model in DEFAULT for _ in range(4)]
-    assert synthesis.waited == 600 and clock.waits[3:] == [20, 60, 120] * 3
+    assert synthesis.waited == 600 and clock.waits[1:] == [20, 60, 120] * 3
     assert all(f'{model}:503×4' in str(error.value) for model in DEFAULT)
 
 
@@ -454,7 +456,7 @@ def test_urllib_retry_after_uses_same_policy(monkeypatch, clean_routing):
 
 
 def test_failure_summary_includes_stage1_cached_404(monkeypatch):
-    calls = install_post(monkeypatch, lambda model, count: response(status=404) if model == DEFAULT[0] else response('{"selected_index": 1}'))
+    calls = install_post(monkeypatch, lambda model, count: response(status=404) if model == DEFAULT[0] else retry_success('stage1'))
     deadline = generator.GeminiDeadline()
     run_retry_stage('stage1', generator.GeminiRetryBudget(stage='stage1', deadline=deadline))
     install_post(monkeypatch, lambda *args: response(status=503))
@@ -555,7 +557,7 @@ def test_daily_quota_never_retries_even_with_retry_hints(monkeypatch, clean_rout
     calls = install_post(monkeypatch, lambda model, count: response(status=429, message=message,
         headers={'Retry-After': '60'}, details=[{'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '27s'}]) if model == DEFAULT[0] else retry_success(stage))
     run_retry_stage(stage)
-    assert [call[0] for call in calls] == DEFAULT[:2]
+    assert [call[0] for call in calls] == (DEFAULT[:1] if stage == 'stage1' else DEFAULT[:2])
     assert clean_routing == []
 
 
@@ -604,7 +606,7 @@ def test_stage1_and_synthesis_share_wall_clock_not_wait_budget(monkeypatch):
         clock.elapsed += 25
         return response(status=503) if count == 1 else retry_success('stage1')
     calls = install_post(monkeypatch, replies)
-    assert run_retry_stage('stage1', selection) == DATA['candidates'][1]
+    assert run_retry_stage('stage1', selection) == selected_articles()
     assert clock.elapsed == 1500 and selection.waited == 20 and synthesis.waited == 0
     with pytest.raises(generator.GeminiDeadlineExceeded) as error:
         run_retry_stage('synthesis', synthesis)
