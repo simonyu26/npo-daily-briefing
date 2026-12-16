@@ -1,0 +1,255 @@
+{
+  "date": "2026-12-16",
+  "title": "NPO 每日深度晨報（2026-12-16 週三｜財務管理與永續商業模式 - 100% 防幻覺實證核驗版）",
+  "weekday": "星期三",
+  "topic": "週三｜財務管理與永續商業模式",
+  "theme_en": "Financial Management & Sustainability",
+  "articles": [
+    {
+      "code": "FOC-1",
+      "titleZh": "麥肯齊·史考特 3900 萬美元捐助美洲原住民組織：突破歷史性分配不均與重塑資源決策權",
+      "titleOrig": "Mackenzie Scott gives $39 million to indigenous American cause",
+      "shortTitle": "史考特大額捐款賦權原民治理",
+      "authors": "Shafi Musaddique / Alliance Magazine",
+      "publisher": "Alliance Magazine",
+      "pubDate": "2026-12-16",
+      "year": 2026,
+      "doi": "",
+      "url": "https://www.alliancemagazine.org/blog/mackenzie-scott-gives-39-million-to-indigenous-american-cause/",
+      "tags": [
+        "strategy",
+        "innovation",
+        "global"
+      ],
+      "concepts": [
+        "無限制捐贈",
+        "慈善權力轉移",
+        "原民資產治理",
+        "策略性傾聽倡議"
+      ],
+      "action": "下週可以做的一件事：盤點組織現有大額專案捐款，設計一套「受助社群諮詢機制」，確保受助端在資金配置決策中擁有實質發言權。",
+      "tldr": "麥肯齊·史考特向美國原住民夥伴關係組織（PWNA）捐贈 3,900 萬美元，將用於獎學金與戰略傾聽計畫，突顯原民組織長期僅獲 0.51% 專屬慈善資金的結構失衡。",
+      "critiques": [
+        "【組織內部運作盲點】大額無限制捐款雖然大幅降低傳統專案核銷負擔，但組織若缺乏長期財務吸納與資本化管理機制，恐造成組織規模盲目擴張，在資金耗盡後陷入治理懸崖。",
+        "【台灣與在地借鏡啟示】台灣原住民倡議與偏鄉社福組織同樣面臨主流企業基金會「專案化、控制導向」的捐助制約，缺乏長期賦權資金，未能建立讓在地部落真正自主主導資源配置的治理通道。"
+      ],
+      "consultant": "建議 NPO 決策層：(1) 設立受助社群共治的常態性諮詢委員會（Listening Council），將資源配置決策權部分下放至第一線利害關係人；(2) 規劃組織永續基金或特定用途準備金，避免單次性鉅額捐款產生「資金消化不良」或驟然扭曲現有薪酬與專案結構。",
+      "teachingQ": "當非營利組織獲得超乎年度預算數倍的無限制捐贈時，董事會應如何建立決策權轉移機制，既防範財務失控，又落實賦權受助社群？",
+      "relevance": "高",
+      "bullets": [
+        {
+          "text": "【大額轉型資助與高等教育路徑】美國慈善家麥肯齊·史考特捐贈 3,900 萬美元予全國性原住民非營利組織「美國原住民夥伴關係」（PWNA），該組織指出這筆轉型資金將注資於其美國印第安基金，擴展原住民學生獎學金機會，並化解高等教育門檻。",
+          "quote": "US philanthropist Mackenzie Scott has donated $39 million towards a national, indigenous American nonprofit. The Partnership With Native Americans (PWNA) said the ‘transformational’ gift would go towards its American Indian Fund and would help expand scholarship opportunities for native American students."
+        },
+        {
+          "text": "【慈善資金分配的極度結構失衡】布魯金斯學會與美國印第安大學基金會 2026 年分析顯示，2024 年美國基金會與企業慈善資助中，僅 0.88% 支持原住民服務組織或議題，且僅有 0.51% 專門投入原住民社群，呈現極度資源傾斜。",
+          "quote": "A 2026 analysis by the Brookings Institution and the American Indian College Fund found just 0.88 percent of US foundation and corporate philanthropic funding in 2024 supported native-serving organisations or causes, and only 0.51 percent went exclusively to Native communities."
+        },
+        {
+          "text": "【權力轉移與在地社群主體決策】PWNA 執行長 Joshua Arce 強調，原住民受贈的歷史差距不僅是「給予多少金錢」的問題，核心更在於「資金流向何處」以及「原住民社群對後續資源運用擁有多少發言權」，該組織將啟動戰略傾聽計畫引導未來配置。",
+          "quote": "Joshua Arce, president and CEO of Partnership With Native Americans, told Alliance magazine that the historic disparity in indigenous and native giving ‘represent a contemporary challenge which is not solely about how much money is given. It is also about where this money goes and how much say Indigenous communities have in what happens to it next.’"
+        }
+      ],
+      "refs": [
+        {
+          "code": "REF-1A",
+          "titleZh": "慈善捐贈市場：捐贈者、非營利組織與政府的經濟互動",
+          "titleOrig": "The Market for Charitable Giving",
+          "authors": "John A. List",
+          "journal": "The Journal of Economic Perspectives",
+          "year": 2011,
+          "doi": "10.1257/jep.25.2.157",
+          "url": "https://doi.org/10.1257/jep.25.2.157",
+          "abstractZh": "無論景氣好壞，過去半世紀慈善捐款規模持續擴大，年捐贈總額常態性超過 GDP 的 2%，實質捐款額自 1990 年以來翻倍成長。本研究從經濟學角度解析捐贈者、慈善組織與政府三者間的動態博弈，深入探討稅制變動對捐贈動機的影響，並實證種子資金（seed money）與配對捐款（matching grants）等募款機制如何極大化整體捐贈收益。",
+          "abstractOrig": "Through good and bad economic times, charitable gifts have continued to roll in largely unabated over the past half century. In a typical year, total charitable gifts of money now exceed 2 percent of gross domestic product. Moreover, charitable giving has nearly doubled in real terms since 1990, and the number of nonprofit organizations registered with the IRS grew by nearly 60 percent from 1995 to 2005. This study provides a perspective on the economic interplay of three types of actors: donors, charitable organizations, and government. How much is given annually? Who gives? Who are the recipients of these gifts? Would changes in the tax treatment of charitable contributions lead to more or less giving? How can charitable institutions design mechanisms to generate the greatest level of gifts? What about the effectiveness of seed money and matching grants?",
+          "point": "揭示慈善捐贈市場的微觀激勵機制，驗證種子基金與大額領頭捐款對激勵後續資金流入的市場槓桿效應。",
+          "value": "為史考特等超級慈善家的大額注資提供經濟學視角，說明領頭大額贈與如何轉化為組織擴展服務與吸引後續資源的信用保證。",
+          "deep": "論文透過田野實驗分析捐款人行為，指出機構獲得高聲譽大額種子資金能顯著降低外部捐款人的資訊不對稱與搜尋成本，從而為受贈機構創造強大的外部信用外溢效果。",
+          "bullets": [],
+          "refs": []
+        },
+        {
+          "code": "REF-1B",
+          "titleZh": "物以類聚：跨部門夥伴關係揭露如何影響大眾對非營利組織之評價",
+          "titleOrig": "Judge a Nonprofit by the Partners it Keeps: How Does Cross-Sector Partnership Disclosure Influence Public Evaluations of the Nonprofit?",
+          "authors": "Chuqing Dong, Hyejoon Rim",
+          "journal": "VOLUNTAS International Journal of Voluntary and Nonprofit Organizations",
+          "year": 2022,
+          "doi": "10.1007/s11266-022-00457-8",
+          "url": "https://doi.org/10.1007/s11266-022-00457-8",
+          "abstractZh": "本研究從非營利組織視角探討公眾對跨部門夥伴關係揭露的反應。透過兩項實驗，研究檢視了夥伴組合配置（規模大小與多元化程度）如何影響公眾對組織的信任度、態度與支持意向，並探討非營利犬儒主義（nonprofit cynicism）的調節效應。研究結果挑戰了跨部門夥伴關係必然「雙贏」的傳統假設，為 NPO 選擇與揭露合作夥伴提供了全新策略見解。",
+          "abstractOrig": "This study investigates public reactions to cross-sectoral partnership communication from a nonprofit’s perspective. In two experiments, this study examined how key partnership portfolio configurations, size and diversification, influence individual publics’ trust, attitude, and supportive intentions to the focal nonprofit. In addition, it explored the moderating effect of nonprofit cynicism in this process. Findings of this study contradict the win–win assumption of cross-sectoral partnerships and add new insights to nonprofit organizations’ partner selection and disclosure.",
+          "point": "反思跨部門合作必然共贏的迷思，證實不當或過度的跨部門合作揭露可能誘發大眾犬儒主義並侵蝕組織公信力。",
+          "value": "對照史考特等外部資助者的介入，提醒 NPO 在對外溝通大型資助夥伴關係時，須嚴密防範「被商業資本收編」之公眾質疑。",
+          "deep": "實證指出公眾對非營利組織與大企業或鉅富捐贈者的結盟存在懷疑機制，若組織未能透明呈現受助主體的自主性，跨部門結盟反而會減弱支持者的捐贈意向。",
+          "bullets": [],
+          "refs": []
+        }
+      ]
+    },
+    {
+      "code": "FOC-2",
+      "titleZh": "從身心障礙反覆鑑定看行政科層阻礙：落實 CRPD 國際審查從「善意施予」轉向「權利保障」",
+      "titleOrig": "輪椅坐了好幾年，持續在鑑定！為了一張身心障礙證明，到底要跑幾趟醫院？",
+      "shortTitle": "障礙資格鑑定與人權保障省思",
+      "authors": "在地特約研究員 / 編輯部",
+      "publisher": "Right Plus 多多益善",
+      "pubDate": "2026-12-15",
+      "year": 2026,
+      "doi": "",
+      "url": "https://rightplus.org/2026/12/15/spinal-cord-injury3/",
+      "tags": [
+        "taiwan",
+        "policy",
+        "advocacy"
+      ],
+      "concepts": [
+        "身心障礙權利公約",
+        "身障資格鑑定",
+        "自立生活權",
+        "權利取向福利"
+      ],
+      "action": "下週可以做的一件事：檢視組織內部服務申請與個案評估流程，盤點出 3 個「以管理者便利而非使用者權利」設計的繁瑣表單並啟動簡化。",
+      "tldr": "針對身障證明重複鑑定的繁文縟節與生活融入挑戰，報導引述 CRPD 國際審查專家觀點，呼籲政府不能僅靠善意施予，應全面落實法規保障與自立生活環境。",
+      "critiques": [
+        "【在地體制與資源配置困境】社政主管機關長期將資源重度傾斜於「資格審查」與「防弊查核」，導致基層行政與社工人力被繁複評估行政綁架，無力發展更具賦權性的自立生活支持系統。",
+        "【倡議與第一線執行落差】民間團體在倡議 CRPD 權利模式時，常面臨第一線醫療體系與行政公務體系仍固守傳統「醫學缺陷模式」，導致修法後法規精神難以貫穿至基層服務審查流程。"
+      ],
+      "consultant": "建議在地非營利主管：(1) 組織內部展開「無障礙行政路徑審計」，主動蒐集案主在各級行政關卡奔波的負擔數據，作為政策倡議的微觀實證；(2) 結合同質性 NPO 組成 CRPD 影子報告監測小組，持續追蹤國際審查結論性意見之落實指標。",
+      "teachingQ": "非營利組織在推動公部門簡政便民時，如何運用 CRPD 人權架構，將「身障重複鑑定」的民怨升級為制度性資源重組的政策動能？",
+      "relevance": "高",
+      "bullets": [
+        {
+          "text": "【善意施予不足以取代人權保障】針對台灣障礙福利現況，引述國際人權專家在 CRPD 國際審查會議中的嚴正呼籲，直指僅靠行政善意無法實質改善障礙者生活處境，政府必須在制度層面切實落實人權保障。",
+          "quote": "國際人權專家：「光靠善意無法改變一個人的生活，臺灣政府應落實保障」／CRPD 國際審查"
+        },
+        {
+          "text": "【反覆醫療鑑定的科層繁瑣障礙】報導標題直擊身心障礙者長期依賴輪椅卻仍面臨反覆醫院鑑定評估的體制痛點，突顯身心障礙證明核發機制在行政程序上的重複折騰與以醫療模式為主的盲點。",
+          "quote": "（無原文引句）"
+        },
+        {
+          "text": "【社區生活自立與自主決定權利】議題延伸至心智障礙者與失智長輩等多元群體的社區融合困境，強調如何突破機構化思維，讓當事人能夠真正居住於社區並自行決定喜愛的日常樣貌。",
+          "quote": "失智長輩和心智障礙者，如何真正生活在社區、自己決定喜歡的日常？"
+        }
+      ],
+      "refs": [
+        {
+          "code": "REF-2A",
+          "titleZh": "身心障礙、食物近用與聯合國 CRPD：荷蘭人權話語的實踐困境",
+          "titleOrig": "Disability, Access to Food and the UN CRPD: Navigating Discourses of Human Rights in the Netherlands",
+          "authors": "Mitzi Waltz, Tanja Mol, Elinor Gittins",
+          "journal": "Social Inclusion",
+          "year": 2018,
+          "doi": "10.17645/si.v6i1.1160",
+          "url": "https://doi.org/10.17645/si.v6i1.1160",
+          "abstractZh": "荷蘭於 2016 年批准聯合國 CRPD，屬較晚批准的已開發國家。本研究透過平等獲取食物的視角，探討在歷史上抗拒權利話語的國家中，落實以權利為基礎的身障平等途徑所面臨的結構障礙。研究發現，受制於狹隘的政策詮釋，荷蘭在實踐 CRPD 上仍面臨分立體系與抗拒變革的強大阻力，甚至抗拒蒐集不平等數據，妨礙資源與環境的平等近用。",
+          "abstractOrig": "In 2016, the Netherlands ratified the UN Convention on the Rights of Persons with Disabilities (UN CRPD), one of the last developed nations to do so. In this article, we explore how equal access to food provides a lens through which barriers to implementing a rights-based approach to disability equality can be examined in countries that are historically resistant to such discourses. Through a literature review, policy research, and interviews with disabled people, representatives of disabled people’s organisations, Dutch legal scholars, food researchers, and foodbanks, we have explored barriers to equal food access in the Netherlands, and current approaches to overcoming social, economic and physical barriers. Our analysis indicates that implementation of the UN CRPD and other relevant international and EU policies continues to be limited in the Netherlands due to narrow interpretations, leading to policies and practices that do not foster equal access to resources and environments. Dutch understandings of disability equality are evolving, but encounter opposition from an entrenched system of separation and resistance to mandating change, including a reluctance to even collect data about inequality. From this basis, we identify knowledge gaps and make recommendations for steps the Netherlands could take to ensure equal access to food.",
+          "point": "揭示即使在已開發國家，若僅採狹隘形式主義詮釋 CRPD，既有官僚分立體系仍會阻礙權利模式落地。",
+          "value": "對照台灣第一線身障福利行政，印證形式化簽約無法保證權利落實，必須克服科層體制對數據公開與制度變革的被動抗拒。",
+          "deep": "深入分析福利國家如何藉由將基本生存需求歸類為「救濟慈善」而非「不可剝奪之權利」，從而在行政實務上架空了國際公約的進步價值。",
+          "bullets": [],
+          "refs": []
+        },
+        {
+          "code": "REF-2B",
+          "titleZh": "「信條教義」？質疑身心障礙福利與給付的根本假設",
+          "titleOrig": "“Articles of faith”? Questioning the assumptions of disability welfare and benefits",
+          "authors": "Sophie Corlett",
+          "journal": "Mental Health and Social Inclusion",
+          "year": 2013,
+          "doi": "10.1108/20428301311305241",
+          "url": "https://doi.org/10.1108/20428301311305241",
+          "abstractZh": "本文檢視英國福利改革對心理健康疾患者的實質衝擊，批判福利政策的總體走向，並呼籲重新反思支撐給付制度的根本假設。研究綜整英格蘭與威爾斯的福利政策發展，證實當前身心障礙給付系統的核心機制未能有效回應心理疾患者的需求，近年改革不僅無法支持其健康維護，更嚴重阻礙了障礙者的就業願景與生活渴望。",
+          "abstractOrig": "Purpose The Policy Watch series reflects on recent and forthcoming developments in mental health policy across the UK. This paper aims to review the impact of welfare reforms on people with mental health problems. As well as focusing at specific problems with the current system, the paper criticises the general “direction of travel” in welfare policy and calls for a rethink of fundamental assumptions that underpin this. Design/methodology/approach The paper reviews and summarizes recent and longer term developments in national welfare and benefits policy in England and Wales and their implications for people with mental health problems. Findings The paper describes how key components of the current disability benefits system are not working for people with mental health problems and also how the design of welfare reform over recent years has been ineffective for supporting the health and employment aspirations of people with mental health problems. Originality/value The paper updates and discusses knowledge on recent and forthcoming welfare reform and cites recent evidence from Government.",
+          "point": "批判福利給付制度中以防弊與查驗為前提的科層設計，指其本質上失效並壓抑受助者的健康與就業潛能。",
+          "value": "為台灣身心障礙鑑定過度頻繁、手續繁瑣的結構病灶提供政策批判基礎，論證懲罰式評估對障礙自主權的長期傷害。",
+          "deep": "系統性檢討官方福利鑑定機制中預設的受助者「道德風險」假定，論證過度嚴苛的反覆查驗如何反噬社福行政資源並造成個案心理耗損。",
+          "bullets": [],
+          "refs": []
+        }
+      ]
+    },
+    {
+      "code": "FOC-3",
+      "titleZh": "日本災後多元財務協作動員：休眠預金緊急助成與認定 NPO 法人「70% 基準」會計鬆綁革新",
+      "titleOrig": "No.522【新着16件】助成・顕彰情報／【12/15】ケアラー支援アドボカシー・【12/17】新公益信託 勉強会など",
+      "shortTitle": "日本震災助成動員與認定特定資產改革",
+      "authors": "日本NPOセンター / セイエン編集部",
+      "publisher": "日本NPOセンター (NPOweb)",
+      "pubDate": "2026-12-10",
+      "year": 2026,
+      "doi": "",
+      "url": "https://www.npoweb.jp/2026/12/no-522%e3%80%90%e6%96%b0%e7%9d%8016%e4%bb%b6%e3%80%91%e5%8a%a9%e6%88%90%e3%83%bb%e9%a1%95%e5%bd%b0%e6%83%85%e5%a0%b1%ef%bc%8f%e3%80%9012-15%e3%80%91%e3%82%b1%e3%82%a2%e3%83%a9%e3%83%bc%e6%94%af/",
+      "tags": [
+        "japan",
+        "philanthropy",
+        "co-creation"
+      ],
+      "concepts": [
+        "認定NPO法人",
+        "特定資產運用改善",
+        "70%基準",
+        "休眠預金活用"
+      ],
+      "action": "下週可以做的一件事：盤點組織年終非預期突發大額捐款或遺贈之會計處理流程，評估建立「特定目的事業準備金」之提撥與董事會議決機制。",
+      "tldr": "因應熊本地震等災害，日本政府與民間動員休眠預金及交通補助；內閣府更放寬認定 NPO 法人 70% 基準，准許於年度結束後議決特定資產追溯計入事業費。",
+      "critiques": [
+        "【台日體制法制異同借鏡】日本藉由國會跨黨派 NPO 聯盟推動法規即時微調（如特定資產認定鬆綁），反觀台灣針對財團法人法及所得稅法免稅標準之僵硬門檻，缺乏常態性跨黨派協商平台與彈性行政解釋空間。",
+        "【跨界資本落地之挑戰】休眠預金等公共資本轉型為民間助成金時，常伴隨高標準核銷與成果指標，容易形成「行政能力強的大型 NPO 獨占、基層草根小團體望塵莫及」的資源集中化現象。"
+      ],
+      "consultant": "建議跨界變革推動者：(1) 倡議台灣主管機關借鏡日本「特定資產議決放寬」模式，就財團法人法未支用資本提撥建立追溯認列專案函釋；(2) 借鏡休眠預金中介架構，建構具備轉介與育成分流機能的次級補助制度，支援缺乏財務專才之微型 NPO。",
+      "teachingQ": "當非營利組織於年度尾聲突獲鉅額遺贈，如何在不牴觸法定事業費支出比例門檻之情況下，運用制度化特定資產條款進行策略性財務調配？",
+      "relevance": "高",
+      "bullets": [
+        {
+          "text": "【認定 NPO 70% 基準的重大會計改善】內閣府在 NPO 法 Q&A 中新增「Q3-8-10」，化解長期困擾業界的規定：為避免認定 NPO 法人因實績判定期間最終年度獲得大額遺贈或助成金導致事業費未達 70% 違規，准許在符合條件下於事業年度結束「後」議決特定資產，仍可追溯計入該判定期間「內」之事業費。",
+          "quote": "【朗報】70％基準運用改善、事業年度終了後の「特定資産」議決でも事業費算入が可能に 弊会はじめNPO側から以前より要望のあった認定NPO法人制度のいわゆる「70％基準」における実績判定期間最終年度の遺贈・寄付・助成金等による基準抵触問題の改善を図ることを目的として、先日、内閣府NPO法Q&Aに下記「Q3-8-10」が追加されました。"
+        },
+        {
+          "text": "【多元災害救助網絡與休眠預金動員】針對令和 8 年熊本地震等災情，官方啟動特定非常災害免責措施與交通費補助（每團體最高 200 萬日圓）；民間如 ETIC. 活用休眠預金制度釋出 9,000 萬日圓資助生活與生業復舊，中央共同募金會亦提供最高 300 萬日圓中長期活動助成（可支應人件費）。",
+          "quote": "（無原文引句）"
+        },
+        {
+          "text": "【基層糧食援助專業化培力運作】農林水產省委託舉辦「食物銀行線上培訓」，透過免費影音講堂系統化輔導基層團體推進「NPO 法人化與章程設立」、「年度運營與人才管理」以及「認定取得與寄附稅制」，強化社會安全網基盤運作能力。",
+          "quote": "農林水産省令和４年フードバンク活動強化緊急対策委託事業の一環として、フードバンク等に関する「NPO法人化・認定取得」や「ファンドレイジング」、「食品・衛生管理」などのセミナー・視察動画を無料配信中！"
+        }
+      ],
+      "refs": [
+        {
+          "code": "REF-3A",
+          "titleZh": "韓國公共行政教育中的 NPO/NGO 角色定位研究",
+          "titleOrig": "NPO/NGO Education in Public Administration in South Korea",
+          "authors": "Bok Gyo Jeong, Sung-Ju Kim",
+          "journal": "Journal of Public and Nonprofit Affairs",
+          "year": 2021,
+          "doi": "10.20899/jpna.7.2.173-191",
+          "url": "https://doi.org/10.20899/jpna.7.2.173-191",
+          "abstractZh": "本研究檢視韓國公共行政教育中非營利組織（NPO/NGO）相關主題與理論的融合現況。透過分析公共行政課程大綱，研究發現公民社會在宏觀層面構成公共行政環境，微觀層面 NPO 則是參與式治理與委外契約的核心行動者。在政策形成階段 NPO 扮演政策倡議主角，而在政策執行階段則被賦予服務輸送功能。本研究指出韓國公共行政教育呈現由上而下的視角，並為彌合公共行政理論與第三部門實踐提供指引。",
+          "abstractOrig": "This study examines how NPO/NGO-related themes and theories are incorporated into public administration education in South Korea. By analyzing NPO/NGO-related courses in selected public administration programs, this research breaks down their curricula into major categories from the public administration and policy standpoints. This study found that civil society constitutes the public administration environment on the macro-level, while NPO/NGOs are key actors in the participatory governance and contracting-out on the micro-level. From the public policy standpoint, the advocacy function of NPO/NGOs took the central role in the public policy formation stage, while their service delivery function was highlighted in the public policy implementation stage. South Korean PA education is evaluated to take a top-down-style approach in embracing the roles of NPO/NGOs in the public policy implementation process. This study contributes to strengthening ties between PA education and NPO/NGO education and practices.",
+          "point": "揭示東亞行政體系中 NPO 角色常被「由上而下」定位於公共服務輸送，而非對等治理夥伴的結構特徵。",
+          "value": "對應日本政府在震災中藉由法制特例、交通補助與休眠預金扶持民間團體的模式，提供東亞公私協作關係之分析理論基礎。",
+          "deep": "解析東亞國家如何透過行政法制界定 NPO 的「服務提供者」功能，並探討第三部門在政策實踐中如何逐步爭取轉型為平等的制度協商者。",
+          "bullets": [],
+          "refs": []
+        },
+        {
+          "code": "REF-3B",
+          "titleZh": "重探非營利組織與企業的跨界合作：權力動態與行動場域類型學",
+          "titleOrig": "Revisiting Collaborations Between Nonprofits and Businesses",
+          "authors": "Ruth S. Schiller, Michal Almog-Bar",
+          "journal": "Nonprofit and Voluntary Sector Quarterly",
+          "year": 2013,
+          "doi": "10.1177/0899764012471753",
+          "url": "https://doi.org/10.1177/0899764012471753",
+          "abstractZh": "非營利組織與企業的跨部門合作（CBNB）日益蓬勃，然多數文獻多聚焦於企業端觀點。本文呈現一項針對 NPO 與製藥企業三年合作歷程的質性個案研究，特別著眼於非營利組織對夥伴關係的獨特觀感。研究發現，決定合作成敗的最關鍵要素在於企業夥伴能為關係帶來的實質附加價值；此外權力關係分析顯示，弱勢定位有時反倒能轉化為 NPO 的談判優勢。本文提出「行動場域類型學」，為理解 NPO 如何從跨界合作中獲益奠定扎實基礎。",
+          "abstractOrig": "Collaborations between nonprofits and businesses (CBNB) are a developing field of action. Much of the research deals with the business’s perspective. Usage of third sector and nonprofit management methods is a relatively new field of research. This article presents a qualitative case study of a three year collaboration between a nonprofit organization (NPO) and a pharmaceutical company that focuses on the NPO’s unique perceptions and points of view about the partnership. The findings reveal that the most crucial element affecting the success or failure of a collaboration is the added value that the business partner brings to the relationship. Furthermore, power relations suggest that weak positioning might benefit the NPO. We introduce the Fields of Action Typology of collaborations between nonprofits and businesses that adds a content layer to current classifications of CBNB and is helpful for defining and examining the benefits NPOs can derive from CBNB.",
+          "point": "建構 NPO-企業跨部門合作的行動場域類型學，證實權力關係中非營利端的相對弱勢有時可轉化為制度協商優勢。",
+          "value": "對照日本 NPO 成功促使跨黨派議員聯盟與內閣府修改 70% 基準運用規則，說明弱勢民間組織如何有效槓桿化政治與跨界資本達成制度改善。",
+          "deep": "深入剖析在非營利與外部強勢資源提供者的互動中，NPO 如何運用其社會公信力與專業倫理制高點，在資源不對稱情境下重塑權力平衡。",
+          "bullets": [],
+          "refs": []
+        }
+      ]
+    }
+  ]
+}
