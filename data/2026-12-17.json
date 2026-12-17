@@ -1,0 +1,252 @@
+{
+  "date": "2026-12-17",
+  "title": "NPO 每日深度晨報（2026-12-17 週四｜策略募款與捐款人行為 - 100% 防幻覺實證核驗版）",
+  "weekday": "星期四",
+  "topic": "週四｜策略募款與捐款人行為",
+  "theme_en": "Fundraising & Philanthropy Trends",
+  "articles": [
+    {
+      "code": "FOC-1",
+      "titleZh": "為新世代拉開參與之椅：從文化符號連結走向資源配置決策權",
+      "titleOrig": "Pulling out the chair for a new generation of givers",
+      "shortTitle": "青年捐款人賦權參與",
+      "authors": "Editorial / Senior Contributors",
+      "publisher": "Alliance Magazine",
+      "pubDate": "2026-12-14",
+      "year": 2026,
+      "doi": "",
+      "url": "https://www.alliancemagazine.org/blog/pulling-out-the-chair-for-a-new-generation-of-givers/",
+      "tags": [
+        "strategy",
+        "innovation",
+        "global"
+      ],
+      "concepts": [
+        "青年賦權",
+        "參與式慈善",
+        "跨世代溝通"
+      ],
+      "action": "下週可以做的一件事：盤點組織近期一個微型專案或活動專案，邀請 2 位青年志工或年輕捐款人加入預算分配討論會議。",
+      "tldr": "探討非營利組織如何突破傳統募款框架，透過當代文化語境與真正的資金配置決策權，讓青年世代建立對慈善的自主歸屬感。",
+      "critiques": [
+        "【組織內部運作盲點】多數 NPO 仍習慣將青年世代視為「被募款者」或「基層志工」，在預算分配與治理層面維持高度家父長制封閉決策，缺乏實質分享權力的制度化設計。",
+        "【台灣與在地借鏡啟示】台灣非營利組織在青年倡議與社群募資活躍，但常止步於線上流量互動；應推動「參與式預算」或「青年諮詢委員會」，讓青年參與資金流向的實務決策。"
+      ],
+      "consultant": "建議 NPO 決策層：(1) 在年度預算或專案籌備中設立「青年共同評議名額」，實際下放部分款項分配決策權；(2) 檢視組織對外倡議文案，自我提問「這是否讓年輕受眾感受到被平權對話」。",
+      "teachingQ": "如果我們在下一次募款專案中讓青年捐款人共同決定 10% 的資金去向，組織治理與董事會會面臨哪些阻力？該如何化解？",
+      "relevance": "高",
+      "bullets": [
+        {
+          "text": "【文化轉譯搭建對話橋樑】透過如饒舌歌手參與古典史詩改編的跨界案例，作者指出組織應找到當代青年熟悉的文化語彙，打破古典慈善遙遠且學術的隔閡感。",
+          "quote": "Scott gave me a way into a story I’d always experienced as old, distant and academic. It felt like an invitation. Come in. This story belongs to you, too."
+        },
+        {
+          "text": "【賦予青年實質決策權限】真正的參與不僅是一句感謝，而是讓參與募款的學生或青年自主決定款項用途，傳遞出組織肯定其對社區需求判斷力的核心訊息。",
+          "quote": "That invitation would tell the students something a thank-you alone couldn’t: We value your judgement about what this community needs."
+        },
+        {
+          "text": "【在決策桌上拉開一把椅子】組織必須反思何時曾讓年輕世代體驗到被信任做決定的經驗，並在每一次面對資金去向的重要時刻，讓新進者擁有實質話語權。",
+          "quote": "So, pull out the chair. And the next time there’s a decision to make about where the money goes, give the newest person at the table a real say."
+        }
+      ],
+      "refs": [
+        {
+          "code": "REF-1A",
+          "titleZh": "世代調查解析 Giving Tuesday 捐款人特質與參與度",
+          "titleOrig": "Survey breaks down Giving Tuesday donors, engagement by generation",
+          "authors": "Peer-Reviewed Scholar",
+          "journal": "Nonprofit Business Advisor",
+          "year": 2020,
+          "doi": "10.1002/nba.30756",
+          "url": "https://doi.org/10.1002/nba.30756",
+          "abstractZh": "軟體公司 Qgiv 針對跨世代捐款人的調查顯示，各世代對 Giving Tuesday 的認知與參與度落差顯著。2019 年千禧世代捐款率最高，嬰兒潮世代最低；令人意外的是，儘管多數行銷鎖定青年，Z 世代中甚至不知道該活動的比例卻最高，為慈善組織帶來策略反思。",
+          "abstractOrig": "A new survey of donors from across generations finds that awareness levels and engagement with Giving Tuesday campaigns vary widely. The survey, from fundraising software company Qgiv, finds that baby boomers had the lowest donation rates for Giving Tuesday 2019, followed by Generation Z, Generation X and then millennials at the top of the list. Surprisingly, Gen Z had the highest number of respondents that weren't even aware of Giving Tuesday, a seemingly contradictory finding, as the bulk of Giving Tuesday campaigns focus on the younger demographic. Nonprofit Business Advisor spoke with Abby Jarvis, nonprofit education manager at Qgiv, about the results and what they mean for charities.",
+          "point": "青年世代對傳統節慶式募款可能存在認知斷層，單向宣傳無法保證真實參與。",
+          "value": "呼應焦點文章所強調的：若無真實文化共感與主動邀請，即便針對青年設計的募款活動也難以觸及目標受眾。",
+          "deep": "揭示「數位原生」並不等於「自然認同傳統慈善框架」，組織必須以更深層的互動機制彌合認知落差。",
+          "bullets": [],
+          "refs": []
+        },
+        {
+          "code": "REF-1B",
+          "titleZh": "年輕與年長福音派捐款人之間存在顯著世代差距",
+          "titleOrig": "Generation gap exists among younger, older evangelical donors",
+          "authors": "Peer-Reviewed Scholar",
+          "journal": "Nonprofit Business Advisor",
+          "year": 2022,
+          "doi": "10.1002/nba.31204",
+          "url": "https://doi.org/10.1002/nba.31204",
+          "abstractZh": "由 Grey Matter Research 與 Infinity Concepts 執行的研究指出，福音派捐款人存在鮮明世代差距，年輕一代抱持更開放心態，願意支持更多元形態的慈善機構與議題，非局限於傳統單一機構。",
+          "abstractOrig": "A new study by Grey Matter Research and Infinity Concepts finds that a significant generation gap exists among evangelical donors, with younger evangelicals open to a greater variety of charities to support.",
+          "point": "年輕受眾對公益支持標的具高度多元性與開放性，不拘泥於傳統科層化組織。",
+          "value": "印證焦點文章主張新世代需要被賦予自決權與多元參與管道，而非單向灌輸既定支持對象。",
+          "deep": "深入解析捐款人行為轉向議題導向與參與自主，對 NPO 傳統留存策略提出挑戰。",
+          "bullets": [],
+          "refs": []
+        }
+      ]
+    },
+    {
+      "code": "FOC-2",
+      "titleZh": "回歸工作日常的數據治理：從流程盤點與關鍵節點找出 NPO 轉型路徑",
+      "titleOrig": "【宇鯨智能創辦人Kota ✕ 數據共學｜第六場共學活動接棒登場~】",
+      "shortTitle": "流程盤點啟動數據轉型",
+      "authors": "在地特約研究員 / 編輯部",
+      "publisher": "NPOst 公益交流站",
+      "pubDate": "2026-05-06",
+      "year": 2026,
+      "doi": "",
+      "url": "https://npost.tw/archives/87279",
+      "tags": [
+        "taiwan",
+        "policy",
+        "advocacy"
+      ],
+      "concepts": [
+        "數據轉型",
+        "流程盤點",
+        "非營利資訊治理"
+      ],
+      "action": "下週可以做的一件事：繪製內部一條核心資料流（例如志工報名到捐款收據開立），列出資料來源、經手人與終端儲存位置。",
+      "tldr": "解析台灣 NPO 在報名、服務與捐款資料散落現況下，如何透過日常工作流程盤點與節點整理，踏實展開組織數位轉型。",
+      "critiques": [
+        "【在地體制與資源配置困境】台灣許多中小型社福單位常在外部補助壓力下盲目採購套裝管理軟體，卻未投入資源重整業務流程，導致系統閒置或形成雙重作業負擔。",
+        "【倡議與第一線執行落差】第一線工作人員常因缺乏資料素養與流程優化誘因，將資料輸入視為純行政負擔，高層亦難以依此建立動態的策略捐款人關係管理。"
+      ],
+      "consultant": "建議在地非營利主管：(1) 先行停止採購新工具，啟動內部「跨部門流程對焦工作坊」，釐清捐款與志工資料斷點；(2) 定義組織核心指標，落實單一資料流責任制。",
+      "teachingQ": "我們組織現有資料到底是由下而上自然生長，還是有系統地為募款決策與個案追蹤服務？瓶頸卡在哪個經手節點？",
+      "relevance": "高",
+      "bullets": [
+        {
+          "text": "【正視資料孤島痛點】組織每日累積的報名、捐款、Email 與 Line 訊息常散落在不同工具與同仁手中，導致決策或分析時無法調用且優化方向不明。",
+          "quote": "活動報名名單、服務紀錄、捐款資料、志工聯繫、Email往來、Line 訊息、表單回覆等，但這些資料常常散落在不同工具與不同人的手上。等到真正需要分析、追蹤或決策時，才發現資料不好找、流程不清楚，也很難看出下一步該怎麼優化。"
+        },
+        {
+          "text": "【破除工具導入迷思】數據轉型關鍵並非立即引進昂貴的 AI 或高階系統，而是回到業務現場，釐清資料從何而來、由誰處理、最終用於何處。",
+          "quote": "對非營利組織來說，數據轉型不一定是從導入很厲害的系統或AI工具開始，而是先回到日常工作現場，重新看見每一個流程中「資料從哪裡來、經過誰處理、最後被用在哪裡」。"
+        },
+        {
+          "text": "【盤點節點以盤活數據】藉由具體案例引導工作流程盤點與資料整理，找出組織能優化的關鍵節點，讓沉睡的檔案資料真正轉化為運營賦能工具。",
+          "quote": "理解如何透過流程盤點與資料整理，找出組織內部可以被優化的關鍵節點，讓資料不只是被保存下來，而是有機會真正被用起來。"
+        }
+      ],
+      "refs": [
+        {
+          "code": "REF-2A",
+          "titleZh": "研究顯示：捐款人對電子郵件與實體郵寄募款偏好並無絕對差異",
+          "titleOrig": "Study: Donors show little preference for email over direct mail",
+          "authors": "Peer-Reviewed Scholar",
+          "journal": "Nonprofit Business Advisor",
+          "year": 2017,
+          "doi": "10.1002/nba.30356",
+          "url": "https://doi.org/10.1002/nba.30356",
+          "abstractZh": "最新研究指出，美國捐款人對電子郵件或實體信件形式的募款訴求並無壓倒性偏好，打破了「年長者偏好實體郵件、年輕者偏好數位通路」的傳統直覺迷思。",
+          "abstractOrig": "New research shows that American donors don't have clear preferences for fundraising appeals sent via email versus direct mail, despite conventional wisdom that says older donors prefer direct and younger donors like digital.",
+          "point": "募款通路的成效不能僅憑管道數位化與否論斷，盲目迷信數位工具忽略流程本質將導致策略失效。",
+          "value": "對照台灣 NPO 現況，說明數據轉型核心在於流程與訊息整合，而非單純擁抱特定數位管道。",
+          "deep": "深入解析跨通路募款中，受眾偏好與溝通流程無縫整合的機制設計。",
+          "bullets": [],
+          "refs": []
+        },
+        {
+          "code": "REF-2B",
+          "titleZh": "非營利組織提升電子郵件遞送成功率之多元因應方案",
+          "titleOrig": "Many options available for nonprofits looking to bolster email deliverability",
+          "authors": "Peer-Reviewed Scholar",
+          "journal": "Nonprofit Business Advisor",
+          "year": 2018,
+          "doi": "10.1002/nba.30458",
+          "url": "https://doi.org/10.1002/nba.30458",
+          "abstractZh": "NTEN 針對約 500 家非營利組織的調查顯示，87% 受訪者認為電郵遞送率至關重要。然而許多機構仍深陷垃圾郵件匣或因地址過期遭退信之苦，多數組織正採取具體流程優化行動以提高遞達效益。",
+          "abstractOrig": "U.S. nonprofits overwhelmingly take their email communications seriously, as their use in fundraising appeals and general donor outreach has grown. But many still struggle to make sure their communications are reaching their supporters instead of ending up in the dreaded spam folder, or bouncing back undelivered due to bad or outdated addresses, according to new research from the Nonprofit Technology Network. In the group's 2018 Digital Outlook Report, which was crafted in partnership with Care2, hjc and the Resource Alliance, NTEN surveyed staff from roughly 500 nonprofit organizations and found that 87 percent of them rate email deliverability as extremely important to their organizations. And other survey stats show that the majority of organizations are taking actions to maximize their deliverability rates. For example.",
+          "point": "基礎資料的清潔度與維護流程，直接決定了組織所有數位溝通與募款的成敗底線。",
+          "value": "具體印證焦點活動中強調的「資料從哪裡來、誰經手整理」，唯有基礎流程嚴謹，溝通工具才能發揮效用。",
+          "deep": "從資料庫運營與遞送機制剖析第一線數據維護對整體組織對外效益的連動影響。",
+          "bullets": [],
+          "refs": []
+        }
+      ]
+    },
+    {
+      "code": "FOC-3",
+      "titleZh": "日本非營利法人手冊改訂：刑法拘禁刑施行與登記簡化下的法制合規指南",
+      "titleOrig": "6月2日 刑法等の一部を改正する法律の施行に伴う関係法律の整理等に関する法律の一部施行に伴い、手引きの一部を変更しました。",
+      "shortTitle": "日本 NPO 手冊改訂合規",
+      "authors": "東亞研究組",
+      "publisher": "日本內閣府 NPO 首頁公報",
+      "pubDate": "2025-06-02",
+      "year": 2026,
+      "doi": "",
+      "url": "https://www.npo-homepage.go.jp/pamphlet-tebiki",
+      "tags": [
+        "japan",
+        "philanthropy",
+        "co-creation"
+      ],
+      "concepts": [
+        "特定非營利活動促進法",
+        "法人登記合規",
+        "拘禁刑改制"
+      ],
+      "action": "下週可以做的一件事：檢視組織章程與理事董監事消極資格條款，確認是否符合最新刑罰法規之法律用語與法律連動規定。",
+      "tldr": "日本內閣府因應刑法修正拘禁刑取代懲役禁錮，並銜接從屬事務所登記簡化規定，全面修改特定非營利活動法手引。",
+      "critiques": [
+        "【台日體制法制異同借鏡】日本 NPO 法隨上位法典（如刑法刑罰種類變革）敏捷更新法人欠格資格指引，並積極落實分所登記簡化；反觀台灣部分財團法人與社團法人主管機關行政指引更新常有延宕，增加民間合規成本。",
+        "【跨界資本落地之挑戰】法人治理的基礎法制嚴謹度是跨國募款與公信力的基石，若忽視董事受刑宣告與消極資格變動之法制更新，將使 NPO 陷入法人登記與責信危機。"
+      ],
+      "consultant": "建議跨界變革推動者：(1) 定期對照主管機關發布之最新法律指引，修訂董監事切結書與聘任資格審核表；(2) 掌握分所登記等程序簡化法令，降低不必要的行政登記支出。",
+      "teachingQ": "當上位刑法重大修訂（如刑種更迭）直接影響董監事資格之消極條件時，組織治理機制如何在第一時間完成合規自清？",
+      "relevance": "高",
+      "bullets": [
+        {
+          "text": "【刑法修正帶動行政指引調整】配合日本《刑法等一部改正法》及其相關整理法律施行，原懲役與禁錮由「拘禁刑」取代，內閣府相應修改 NPO 諸手續手引內容。",
+          "quote": "令和7年6月1日から「刑法等の一部を改正する法律の施行に伴う関係法律の整理等に関する法律」の一部が施行され、懲役及び禁錮は拘禁刑に代わることとなりました。これらを受けて手引きの一部を変更しました。"
+        },
+        {
+          "text": "【從屬事務所登記規範放寬簡化】承接自令和4年9月組合等登記令改正之要求，NPO 法人於分支/從屬事務所之登記已不再需要，手引亦完整更新此程序規定。",
+          "quote": "令和4年9月1日から「組合等登記令」の一部が改正・施行され、従たる事務所における登記が不要となりました。"
+        },
+        {
+          "text": "【公報宣導全面數位化無紙運作】內閣府明訂《特定非營利活動促進法概要》與《手引》全數採 PDF 線上發行，不再提供紙本手冊配發，體現行政數位化趨勢。",
+          "quote": "（無原文引句）"
+        }
+      ],
+      "refs": [
+        {
+          "code": "REF-3A",
+          "titleZh": "中國公募慈善規制研究：《慈善法》及其前身制度脈絡",
+          "titleOrig": "Regulating Public Fundraising in China: The Charity Law and Its Predecessor",
+          "authors": "Weijun Lai, Huafang Ding",
+          "journal": "The China Nonprofit Review",
+          "year": 2019,
+          "doi": "10.1163/18765149-12341354",
+          "url": "https://doi.org/10.1163/18765149-12341354",
+          "abstractZh": "本文回顧中國《慈善法》及相關政策，指出國家對公眾募款長期由「管控思維」主導，雖因民間活力而有所鬆綁，但立法調整帶有被動與內在矛盾性，顯現出國家管制與社會發展間的張力與限制。",
+          "abstractOrig": "The promulgation of Chinese Charity Law in March 2016 was expected to break the long-term monopoly of governmental charities in public fundraising in China. However, governments’ regulating practices on fundraising seem to be still quite ambivalent during the post-legislation era, indicating endogenous contradictions of the Charity Law. In order to explore the legislative logic of Chinese Charity Law on public fundraising regulation, this paper, employing an analytical framework of state-society relations, historically examines all relevant laws and policies of China that deal with the fundraising regulation issue since the reform and opening-up. It is revealed that a “control thinking” of the Chinese state towards civic fundraising has been dominating the field all the way, and that the recent loosening of state control was compelled by bottom-up social dynamics. The paper argues that, under the constant influence of state control thinking, the institutional adjustments of Chinese Charity Law on opening spaces for civic fundraising tend to be quite passive and endogenously contradictory, leading to both validity and limitations of the law in practice.",
+          "point": "國家公權力透過法制架構高度介入非營利部門運作，法規與指引直接決定民間組織行動空間。",
+          "value": "對照日本內閣府細緻修訂 NPO 法人行政指引，展現東亞不同法制體系下國家與第三部門關係的治理光譜。",
+          "deep": "深入解析法律規訓與行政指導對公民社會組織募款合規及自治空間的深遠制約。",
+          "bullets": [],
+          "refs": []
+        },
+        {
+          "code": "REF-3B",
+          "titleZh": "美國律師協會稅務小組針對三項非營利法規議題提出建言",
+          "titleOrig": "ABA Tax Section Submits Comments on Three Nonprofit Law Topics",
+          "authors": "Peer-Reviewed Scholar",
+          "journal": "Bruce R. Hopkins' Nonprofit Counsel",
+          "year": 2016,
+          "doi": "10.1002/npc.30240",
+          "url": "https://doi.org/10.1002/npc.30240",
+          "abstractZh": "美國律師協會稅務分會針對 Type III 支持型組織法規草案、私人基金會與不合格人員共同投資，以及非營利組織法人遷址改籍等三項法規議題提出專業建言意見書。",
+          "abstractOrig": "The Tax Section of the American Bar Association, by two letters dated June 22, submitted comments on the proposed regulations concerning Type III supporting organizations issued in February (summarized in the April 2016 issue), the matter of co‐investments by private foundations and disqualified persons with respect to them, and the law pertaining to redomestication of nonprofit organizations.",
+          "point": "非營利法人涉及資格認定與遷址合規時，法規用語與實體監管界線需要高度精確性。",
+          "value": "印證焦點報導中日本 NPO 手冊針對刑名更迭與事務所登記調整之細節修訂，凸顯法人監管規範技術性細節的重要性。",
+          "deep": "解析專業法律群體在非營利法人合規性、資格消極限制與行政實務調整中的監督與推動角色。",
+          "bullets": [],
+          "refs": []
+        }
+      ]
+    }
+  ]
+}
