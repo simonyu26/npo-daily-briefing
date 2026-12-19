@@ -16,6 +16,11 @@ import urllib.request
 
 import yaml
 
+try:
+    from .zotero_pdf import attach_pdf, REASONS as PDF_REASONS
+except ImportError:
+    from zotero_pdf import attach_pdf, REASONS as PDF_REASONS
+
 SOURCE_REPO = 'simonyu26/npo-daily-briefing'
 VAULT_REPO = 'simonyu26/Obsidian-Vault'
 BRANCH = 'briefing/pending'
@@ -101,7 +106,7 @@ def scalar(value):
     return json.dumps(str(value or ''), ensure_ascii=False)
 
 
-def markdown(item, main, date, key):
+def markdown(item, main, date, key, zotero_pdf=False):
     """沿用網頁 buildZettelkastenMarkdown 四個 callout 與反思區。"""
     title = item.get('titleZh') or item['code']
     original = item.get('titleOrig') or title
@@ -118,7 +123,7 @@ def markdown(item, main, date, key):
               'url': item.get('url'), 'doi': item.get('doi')}
     lines = ['---', *(f'{name}: {scalar(value)}' for name, value in fields.items()),
              f'year: {year}', 'zotero_key: ' + (scalar(key) if key else 'null'),
-             'published: null', 'source_checked: "未核對"', 'tags:',
+             'zotero_pdf: ' + str(bool(zotero_pdf)).lower(), 'published: null', 'source_checked: "未核對"', 'tags:',
              *(f'  - {scalar(tag)}' for tag in tags)]
     if concepts:
         lines += ['concepts:', *(f'  - {scalar(c)}' for c in concepts)]
@@ -286,11 +291,15 @@ def eligible_issue(issue):
 
 
 class Zotero:
-    def __init__(self, key, user_id, collection=''):
+    def __init__(self, key, user_id, collection='', contact_email=''):
         if not key or not re.fullmatch(r'[0-9]+', user_id or ''):
             raise ArchiveError('Zotero 尚未設定')
         self.collection = collection
+        self.contact_email = contact_email
         self.api = JSONAPI('https://api.zotero.org/users/' + user_id, key, {'Zotero-API-Key': key, 'Zotero-API-Version': '3'})
+
+    def attach_pdf(self, item, key):
+        return attach_pdf(self.api, item, key, self.contact_email)
 
     def find(self, item):
         for query in dict.fromkeys(q for q in [doi(item.get('doi')), item.get('url')] if q):
@@ -433,7 +442,7 @@ class GitVault:
                 raise ArchiveError('典藏分支含非新增筆記變更，未處理')
         return changes
 
-    def add(self, date, item, main, key):
+    def add(self, date, item, main, key, zotero_pdf=False):
         relative = FOLDER + '/' + filename(date, item)
         path = safe_path(self.root, relative)
         if path.exists():
@@ -463,7 +472,7 @@ class GitVault:
             entry = f'{prefix}[[{path.stem}|{label}]]（{date}）'
         after = append_catalog(before, entry)
         catalog_additions(before, after)
-        path.write_text(markdown(item, main, date, key), encoding='utf-8')
+        path.write_text(markdown(item, main, date, key, zotero_pdf), encoding='utf-8')
         moc_path.write_text(after, encoding='utf-8', newline='')
         self.git('add', '--', relative, self.moc)
         staged = self.git('diff', '--cached', '--name-only', '-z').stdout.split('\0')
@@ -505,17 +514,25 @@ def archive(title, body, root, entries, vault_factory, zotero_factory):
             return '已排除，未處理'
         reused = bool(key)
         key = key or zotero.create(item, main)
-        zotero_ok = True
+        zotero_ok = bool(key)
     except (ArchiveError, OSError, ValueError, TypeError, KeyError):
         # Key-only exclusions cannot be checked if Zotero is unavailable: fail closed.
         if any(e.get('zotero_key') and not e.get('url') and not e.get('doi') for e in entries):
             return '排除清單無法完整核對，未處理'
+    pdf_ok, pdf_reason = False, '無開放 PDF'
+    if zotero_ok and key and not main:
+        try:
+            pdf_ok, pdf_reason = zotero.attach_pdf(item, key)
+            if type(pdf_ok) is not bool or pdf_reason not in PDF_REASONS:
+                pdf_ok, pdf_reason = False, 'Zotero 上傳失敗'
+        except Exception:
+            pdf_ok, pdf_reason = False, 'Zotero 上傳失敗'
     messages = []
     if vault:
-        vault.add(date, item, main, key)
+        vault.add(date, item, main, key, pdf_ok)
         number = vault.publish()
         messages.append(f'已加入 PR #{int(number)}')
-    messages.append(('Zotero 已存在，沿用原項目' if reused else 'Zotero 已建立') if zotero_ok else 'Zotero 暫時無法建立')
+    messages.append((('Zotero 已存在，沿用原項目' if reused else 'Zotero 已建立') + '（PDF：' + pdf_reason + '）') if zotero_ok else 'Zotero 暫時無法建立')
     return '；'.join(messages)
 
 
@@ -542,7 +559,7 @@ def process_issue(issue, env, vault_factory=None, zotero_factory=None):
                     raise ArchiveError('筆記庫連線失敗，未處理')
                 return GitVault(target, GitHub(token, VAULT_REPO), env=git_env)
             message = archive(issue.get('title', ''), issue.get('body') or '', Path.cwd(), entries, vault_factory or create_vault,
-                              zotero_factory or (lambda: Zotero(env.get('ZOTERO_API_KEY'), env.get('ZOTERO_USER_ID'), env.get('ZOTERO_COLLECTION_KEY', ''))))
+                              zotero_factory or (lambda: Zotero(env.get('ZOTERO_API_KEY'), env.get('ZOTERO_USER_ID'), env.get('ZOTERO_COLLECTION_KEY', ''), env.get('CONTACT_EMAIL', ''))))
     except ArchiveError as error:
         message = str(error)
     except Exception:
