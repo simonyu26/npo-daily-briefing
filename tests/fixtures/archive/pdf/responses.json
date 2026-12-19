@@ -1,0 +1,7 @@
+{
+ "work":{"open_access":{"is_oa":true},"best_oa_location":{"is_oa":true,"pdf_url":"https://publisher.invalid/open.pdf","license":"cc-by"},"locations":[{"is_oa":true,"pdf_url":"https://repository.invalid/author.pdf","license":"cc-by-nc"}]},
+ "authorization":{"url":"https://storage.invalid/upload","prefix":"fixture-prefix","suffix":"fixture-suffix","contentType":"multipart/form-data; boundary=fixture","uploadKey":"fixture-upload"},
+ "created":{"successful":{"0":{"key":"PDF12345","version":7}}},
+ "pdf":"%PDF-1.7\nFICTIONAL TEST BYTES ONLY\n%%EOF",
+ "item":{"code":"REF-1A","titleOrig":"Fictional article","authors":"Testing, Author; Other, Author","year":2025,"doi":"10.1234/fake","url":"https://doi.org/10.1234/fake"}
+}

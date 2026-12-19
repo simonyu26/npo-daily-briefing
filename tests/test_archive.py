@@ -60,6 +60,9 @@ class FakeZotero:
         self.created = 0
         self.fail = False
 
+    def attach_pdf(self, item, key):
+        return False, '無開放 PDF'
+
     def find(self, item):
         if self.fail:
             raise a.ArchiveError('Zotero 暫時無法建立')
@@ -111,7 +114,7 @@ def setup(tmp_path):
 def test_normal_only_two_changes_and_rollup(setup):
     s = setup
     before = (s.seed / a.FOLDER / '總導覽.md').read_bytes()
-    assert s.archive() == '已加入 PR #1；Zotero 已建立'
+    assert s.archive() == '已加入 PR #1；Zotero 已建立（PDF：無開放 PDF）'
     files = git(s.worker, '-c', 'core.quotepath=false', 'diff', '--name-only', 'origin/main...HEAD').splitlines()
     assert set(files) == {a.FOLDER + '/2026-12-10_FOC-1_人才市場.md', a.FOLDER + '/總導覽.md'}
     text = (s.worker / a.FOLDER / '2026-12-10_FOC-1_人才市場.md').read_text()
@@ -426,9 +429,9 @@ def test_exclusions_require_explicit_secret_and_do_not_log(capsys):
 
 def test_zotero_only_does_not_need_or_write_vault(setup):
     s = setup
-    assert s.archive(target='zotero') == 'Zotero 已建立'
+    assert s.archive(target='zotero') == 'Zotero 已建立（PDF：無開放 PDF）'
     assert s.api.pr is None and s.commands == []
-    assert s.archive(target='zotero') == 'Zotero 已存在，沿用原項目'
+    assert s.archive(target='zotero') == 'Zotero 已存在，沿用原項目（PDF：無開放 PDF）'
     assert s.zotero.created == 1
 
 
