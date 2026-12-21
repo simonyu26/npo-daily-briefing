@@ -1,0 +1,4 @@
+#!/bin/sh
+[ "$TZ" = Asia/Taipei ] || exit 9
+[ "$1" = +%Y-%m-%d ] || exit 10
+printf '%s\n' '2026-12-21'

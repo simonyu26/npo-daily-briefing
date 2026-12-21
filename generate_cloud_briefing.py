@@ -3,6 +3,7 @@ from scripts.public_archive_data import archive_report
 from scripts.gemini_status import DAILY_QUOTA_NOTICE
 from validate_report_grounding import validate_report, public_report, footer, check_html
 import sys
+import traceback
 import json
 import re
 import html
@@ -1637,7 +1638,7 @@ def select_best_candidates_with_flash(api_key, regional_candidates, day_topic, t
     try:
         raw = _call_gemini_with_retries(api_key, model, prompt, retry_budget,
             temperature=0.1, max_output_tokens=32768, timeout=25)
-        parsed = json.loads(raw)
+        parsed = _extract_json_payload(raw)
         valid = isinstance(parsed, dict) and set(parsed) == {*regions, "reasons"}
         valid = valid and isinstance(parsed["reasons"], dict) and set(parsed["reasons"]) == set(regions)
         valid = valid and all(type(parsed[region]) is int and 0 <= parsed[region] < len(pools[region])
@@ -2572,6 +2573,8 @@ def main():
     except Exception as error:
         detail = str(error) if isinstance(error, (GeminiCallError, GeminiSynthesisError, GeminiDeadlineExceeded)) else gemini_failure(error, os.environ.get("GEMINI_API_KEY", ""))
         print(f"❌ {detail}", flush=True)
+        if not isinstance(error, (GeminiCallError, GeminiSynthesisError, GeminiDeadlineExceeded)):
+            traceback.print_exc()
         raise
     finally:
         output = os.environ.get("GITHUB_OUTPUT")
