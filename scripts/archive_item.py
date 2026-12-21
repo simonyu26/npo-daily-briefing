@@ -532,7 +532,13 @@ def archive(title, body, root, entries, vault_factory, zotero_factory):
         vault.add(date, item, main, key, pdf_ok)
         number = vault.publish()
         messages.append(f'已加入 PR #{int(number)}')
-    messages.append((('Zotero 已存在，沿用原項目' if reused else 'Zotero 已建立') + '（PDF：' + pdf_reason + '）') if zotero_ok else 'Zotero 暫時無法建立')
+    if zotero_ok:
+        message = 'Zotero 已存在，沿用原項目' if reused else 'Zotero 已建立'
+        if not main:
+            message += '（PDF：' + pdf_reason + '）'
+        messages.append(message)
+    else:
+        messages.append('Zotero 暫時無法建立')
     return '；'.join(messages)
 
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import html
+import http.client as http_client
 import json
 import re
 import time
@@ -128,7 +129,7 @@ def download(http, url, deadline, clock):
                 if not data.startswith(b'%PDF-'):
                     raise PDFError('下載被拒（非 PDF）')
                 return bytes(data), url
-        except (TimeoutError, urllib.error.URLError):
+        except (TimeoutError, OSError, http_client.HTTPException):
             raise PDFError('下載逾時') from None
 
 
@@ -208,10 +209,14 @@ def attach_pdf(api, item, key, contact_email='', *, http=None, clean_http=None, 
             return False, '無開放 PDF'
         headers = {'Accept': 'application/json', 'User-Agent': 'NPO-Briefing-Harvester/2.0' + (f' (mailto:{contact_email})' if contact_email else '')}
         endpoint = 'https://api.openalex.org/works/https://doi.org/' + urllib.parse.quote(doi, safe='/')
-        with http.request('GET', endpoint, headers=headers) as response:
-            if response.status != 200:
-                return False, '無開放 PDF'
-            candidates = locations(json_response(response))
+        try:
+            with http.request('GET', endpoint, headers=headers) as response:
+                if response.status != 200:
+                    return False, '無開放 PDF'
+                candidates = locations(json_response(response))
+        except (TimeoutError, OSError, http_client.HTTPException,
+                json.JSONDecodeError, UnicodeDecodeError, PDFError):
+            return False, '無開放 PDF'
         if not candidates:
             return False, '無開放 PDF'
         deadline = clock() + 90

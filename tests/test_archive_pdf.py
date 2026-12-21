@@ -1,9 +1,11 @@
 """所有服務與時鐘皆為假實作；PDF bytes 從不寫檔。"""
 import builtins
 import copy
+import http.client
 import io
 import json
 from pathlib import Path
+import urllib.error
 import urllib.parse
 
 import pytest
@@ -183,6 +185,52 @@ def test_timeout_fixed_reason():
     assert attach(http=http) == (False, '下載逾時')
 
 
+def test_connection_reset_while_reading_tries_next_location():
+    def interrupted():
+        raise ConnectionResetError('https://private.invalid/secret.pdf')
+    response = Response(tick=interrupted)
+    url = FIX['work']['best_oa_location']['pdf_url']
+    next_url = FIX['work']['locations'][0]['pdf_url']
+    http, api = HTTP(downloads={url: response}), API()
+    assert attach(api, http) == (True, '已附上')
+    assert response.closed
+    assert [row[1] for row in http.log if row[0] == 'GET'][1:] == [url, next_url]
+    assert next_url in api.log[1][2][0]['note']
+
+
+def test_incomplete_read_with_no_fallback_is_download_timeout():
+    def interrupted():
+        raise http.client.IncompleteRead(b'%PDF-fixture')
+    response = Response(tick=interrupted)
+    url = FIX['work']['best_oa_location']['pdf_url']
+    api, clean = API(), HTTP()
+    assert attach(api, HTTP(single_location(), {url: response}), clean) == (False, '下載逾時')
+    assert response.closed
+    assert [row[0] for row in api.log] == ['GET']
+    assert clean.log == []
+
+
+@pytest.mark.parametrize('failure', [urllib.error.URLError('private'), TimeoutError('private'),
+                                     ConnectionResetError('private'), http.client.IncompleteRead(b'private'),
+                                     b'not JSON', b'\xff'])
+def test_openalex_failure_is_no_open_pdf(failure, monkeypatch, capsys):
+    api, http, clean = API(), HTTP(), HTTP()
+    calls = []
+    def request(method, url, **kwargs):
+        calls.append((method, url))
+        assert method == 'GET' and 'api.openalex.org' in url
+        if isinstance(failure, Exception):
+            raise failure
+        return Response(failure)
+    monkeypatch.setattr(http, 'request', request)
+    assert attach(api, http, clean) == (False, '無開放 PDF')
+    assert len(calls) == 1
+    assert [row[0] for row in api.log] == ['GET']
+    assert clean.log == []
+    captured = capsys.readouterr()
+    assert captured.out == captured.err == ''
+
+
 @pytest.mark.parametrize('extra', [{'links': {'enclosure': {'href': 'https://private.invalid/file'}}}, {'data': {'md5': 'fixture-md5'}}])
 def test_real_pdf_child_prevents_any_download(extra):
     child = {'data': {'itemType': 'attachment', 'contentType': 'application/pdf'}, 'links': {}}
@@ -339,7 +387,8 @@ def test_no_key_and_news_never_attempt_pdf(setup):
         called.append(args)
         raise AssertionError('不應處理 PDF')
     s.zotero.attach_pdf = forbidden
-    assert 'Zotero 已建立' in s.archive()
+    assert s.archive() == '已加入 PR #1；Zotero 已建立'
+    assert s.archive(target='zotero') == 'Zotero 已存在，沿用原項目'
     s.zotero.fail = True
     assert 'Zotero 暫時無法建立' in s.archive(code='REF-1A')
     note = next((s.worker / a.FOLDER).glob('*REF-1A*'))
