@@ -690,6 +690,7 @@
     flex-wrap: wrap;
     margin-bottom: 10px;
   }
+  .backfill-note { margin: 8px 0 12px; color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
   .kicker-badge {
     background: var(--accent-bg);
     color: var(--accent);
@@ -3047,7 +3048,7 @@ function renderDrawer() {
       const todayCards = (ARTICLES || []).map((art, idx) => `
         <button type="button" class="drawer-card-btn" onclick="jumpToFullReader(${idx})" style="margin-bottom:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">
-            <span style="font-size:0.72rem;font-weight:800;color:var(--accent);">★ 今日 FOCUS 0${idx + 1} · ${escapeHtml((art.region || "").split(" ")[0])}</span>
+            <span style="font-size:0.72rem;font-weight:800;color:var(--accent);">★ 今日 ${escapeHtml(art.focusLabel || `FOCUS 0${idx + 1} · ${(art.region || "").split(" ")[0]}`)}</span>
             <span style="font-size:0.72rem;color:var(--muted);">直達長文 ↓</span>
           </div>
           <div style="font-size:0.83rem;font-weight:800;color:var(--ink);line-height:1.38;">${escapeHtml(art.titleZh)}</div>
@@ -3768,7 +3769,7 @@ function renderAll() {
   document.getElementById("art-nav").innerHTML = ARTICLES.map((it, i) => `
     <button type="button" class="story-tab ${i === curArtIdx ? "active" : ""}" onclick="selectStory(${i}, false)">
       <div class="story-tab-num">
-        <span>FOCUS 0${i + 1} ・ ${escapeHtml((it.region || "").split(" ")[0])}</span>
+        <span>${escapeHtml(it.focusLabel || `FOCUS 0${i + 1} ・ ${(it.region || "").split(" ")[0]}`)}</span>
         <span class="${it.relevance === "高" ? "badge-rel-high" : (it.relevance === "中" ? "badge-rel-mid" : "badge-rel-low")}">關聯度：${escapeHtml(it.relevance || "中")}</span>
       </div>
       <div class="story-tab-title">${escapeHtml((it.titleZh || "").replace(/^【[^】]+】\s*/, ""))}</div>
@@ -3847,7 +3848,7 @@ function renderAll() {
         ${rSugHtml}
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px dashed var(--border);">
           ${buildSaveButtonsHtml(rWithTags, false)}
-          <button type="button" class="btn-save-sub" style="color:#4f46e5;border-color:#c7d2fe;background:#eef2ff;" onclick="document.getElementById('${dId}').classList.toggle('show')">🔍 展開方法論與台日實務探討</button>
+          <button type="button" class="btn-save-sub" style="color:#4f46e5;border-color:#c7d2fe;background:#eef2ff;" onclick="document.getElementById('${dId}').classList.toggle('show')">🔍 展開方法論與${art.backfillNote ? "國際" : "台日"}實務探討</button>
         </div>
         <div class="ref-drawer" id="${dId}">
           <strong>🔬 深度方法論與實務啟示：</strong><br/>${escapeHtml(r.deep || "（參見上方論文核心摘錄與對照分析）")}
@@ -3889,7 +3890,7 @@ function renderAll() {
 
   document.getElementById("art-card").innerHTML = `
     <div class="kicker-row">
-      <span class="kicker-badge">${escapeHtml(art.region)}</span>
+      <span class="kicker-badge">${escapeHtml(art.focusLabel || art.region)}</span>
       ${verifyBadgeHtml}
       ${groundingBadgeHtml}
       <span class="${art.relevance === "高" ? "badge-rel-high" : (art.relevance === "中" ? "badge-rel-mid" : "badge-rel-low")}">台灣 NPO 關聯度：${escapeHtml(art.relevance || "中")}</span>
@@ -3897,6 +3898,7 @@ function renderAll() {
       <a class="source-link" href="${escapeHtml(art.url)}" target="_blank" rel="noopener">閱讀原始文本 →</a>
     </div>
 
+    ${art.backfillNote ? `<p class="backfill-note">${escapeHtml(art.backfillNote)}</p>` : ""}
     <h2 class="headline">${escapeHtml(art.titleZh)}</h2>
     <div class="subheadline">原文標題：${escapeHtml(art.titleOrig)}</div>
 

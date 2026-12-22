@@ -1,7 +1,7 @@
 import os
 from scripts.public_archive_data import archive_report
 from scripts.gemini_status import DAILY_QUOTA_NOTICE
-from validate_report_grounding import validate_report, public_report, footer, check_html
+from validate_report_grounding import validate_report, public_report, footer, check_html, identity
 import sys
 import traceback
 import json
@@ -18,6 +18,7 @@ import random
 import time
 import xml.etree.ElementTree as ET
 from collections import defaultdict
+from contextlib import contextmanager
 from html.parser import HTMLParser
 
 try:
@@ -299,7 +300,7 @@ def _call_gemini_with_retries(api_key, model, prompt, retry_budget, **kwargs):
         retry_budget.deadline.ensure_attempt(timeout)
         retry_budget.attempts[model] = attempt
         try:
-            result = _call_gemini_rest(api_key, model, prompt, **kwargs)
+            result = _call_gemini_rest(api_key, model, prompt, log_synthesis=retry_budget.stage == "synthesis", **kwargs)
             retry_budget.last_status[model] = ("200", attempt)
             return result
         except Exception as error:
@@ -631,8 +632,8 @@ def fetch_article_full_text(url, fallback_summary="", max_chars=3500):
 
         clean_text = _truncate_at_sentence(clean_text, max_chars=max_chars)
         return clean_text, f"全文實證擷取 ({len(clean_text):,} 字元)"
-    except Exception as e:
-        print(f"  ⚠️ 全文擷取降級為 RSS 摘要 ({url}): {e}", flush=True)
+    except Exception:
+        print("  ⚠️ 全文擷取降級為 RSS 摘要", flush=True)
         return fallback, "RSS 摘要實證"
 
 
@@ -743,8 +744,8 @@ def fetch_rss_feed(feed_url, source_name):
                     "pub_date": pub_date,
                     "summary": desc_clean,
                 })
-    except Exception as e:
-        print(f"  ⚠️ {source_name} 讀取異常: {e}", flush=True)
+    except Exception:
+        print(f"  ⚠️ {source_name} 讀取異常", flush=True)
     return items
 
 
@@ -823,16 +824,19 @@ def score_candidate_relevance(item, theme_keywords=None, target_date=None):
     return round(score, 2)
 
 
-def _select_verified_pool(raw_items, past_urls, past_titles, theme_keywords, target_date=None, max_valid=8, max_probes=20):
+def _select_verified_pool(raw_items, past_urls, past_titles, theme_keywords, target_date=None, max_valid=8, max_probes=20, prior_keys=None):
     """Deduplicate against past_records, pre-rank by heuristic score, probe HTTP 200 up to max_valid."""
     seen_urls = set()
     fresh = []
+    prior_keys = set(prior_keys or ())
+    prior_keys.update(identity_set([{"url": url} for url in past_urls]))
+    prior_keys.update(identity_set([{"titleOrig": title} for title in past_titles]))
     for item in raw_items:
         u = (item.get("url") or "").strip()
         t = (item.get("title") or "").strip()
         if not u or not t:
             continue
-        if u in past_urls or t in past_titles or u in seen_urls:
+        if candidate_identity(item) & prior_keys or u in seen_urls:
             continue
         seen_urls.add(u)
         copy_item = dict(item)
@@ -853,6 +857,76 @@ def _select_verified_pool(raw_items, past_urls, past_titles, theme_keywords, tar
     return valid
 
 
+REGION_NAMES = {"intl": "國際", "tw": "台灣", "jp": "日本"}
+REGION_LABELS = {"intl": "🇺🇸 國際智庫與前沿管理", "tw": "🇹🇼 台灣在地實踐與法規責信",
+                 "jp": "🇯🇵 日本與東亞生態變革"}
+ACADEMIC_REGIONS = {"intl": "intl", "tw": "taiwan", "jp": "japan"}
+
+
+def candidate_identity(item):
+    # Harvest uses title; the publishing gate uses titleOrig/title_orig.
+    return identity({**item, "titleOrig": item.get("titleOrig") or item.get("title")})
+
+
+def identity_set(items):
+    keys = set()
+    for item in items:
+        keys.update(candidate_identity(item))
+    return keys
+
+
+def fill_region_slots(slots, pools, selected):
+    """Reserve Stage-1 selections, then fill empty slots only from the verified international pool.
+
+    Each result has slot_region (requested seat) and source_region (actual origin).
+    selected may contain a single article or a list for each region. Input pools must
+    already be verified and filtered by the caller; never invent a candidate.
+    """
+    filled = {region: [] for region in slots}
+    used = set()
+
+    def add(region, source, item):
+        keys = candidate_identity(item)
+        if not item.get("url") or not item.get("title") or keys & used:
+            return False
+        used.update(keys)
+        filled[region].append({**item, "slot_region": region, "source_region": source})
+        return True
+
+    # Reserve all valid Stage-1 picks before allowing any region to borrow others.
+    for region, count in slots.items():
+        choices = selected.get(region) or []
+        if isinstance(choices, dict):
+            choices = [choices]
+        for item in choices:
+            if len(filled[region]) >= count:
+                break
+            if item in pools.get(region, []):
+                add(region, region, item)
+
+    intl_ranked = sorted(pools.get("intl", []), key=lambda item: item.get("relevance_score", 0), reverse=True)
+    for region, count in slots.items():
+        while len(filled[region]) < count:
+            for rank, item in enumerate(intl_ranked, 1):
+                if add(region, "intl", item):
+                    if region != "intl":
+                        print(f"{REGION_NAMES[region]}區無新候選，由國際第 {rank} 名補位", flush=True)
+                    break
+            else:
+                raise ValueError("國際候選池不足，無法補滿今日名額；停止合成")
+
+    return [item for region in slots for item in filled[region]]
+
+
+@contextmanager
+def stage_timer(name):
+    started = time.monotonic()
+    try:
+        yield
+    finally:
+        print(f"{name}耗時：{time.monotonic() - started:.2f} 秒", flush=True)
+
+
 def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
     """
     Harvest candidates from full spectrum of NPO intelligence:
@@ -863,6 +937,7 @@ def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
     """
     past_urls = {r.get("url", "") for r in past_records if r.get("url")}
     past_titles = {r.get("title_orig", "") for r in past_records if r.get("title_orig")}
+    prior_keys = identity_set(past_records)
 
     print("🌐 [1/3] 正在檢索國際非營利智庫前沿情報 (SSIR / NPQ / Alliance)...", flush=True)
     intl_raw = []
@@ -870,7 +945,7 @@ def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
     intl_raw.extend(fetch_rss_feed("https://nonprofitquarterly.org/feed/", "Nonprofit Quarterly (NPQ)"))
     intl_raw.extend(fetch_rss_feed("https://www.alliancemagazine.org/feed/", "Alliance Magazine"))
 
-    intl_candidates = _select_verified_pool(intl_raw, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=8)
+    intl_candidates = _select_verified_pool(intl_raw, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=8, prior_keys=prior_keys)
     print(f"  ✅ 國際智庫通過 200 OK 驗證候選篇數: {len(intl_candidates)}", flush=True)
 
     print("🇹🇼 [2/3] 正在檢索台灣在地倡議、自律與政策法規 (多多益善 / 報導者 / NPOst)...", flush=True)
@@ -879,7 +954,7 @@ def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
     tw_raw.extend(fetch_rss_feed("https://www.twreporter.org/a/rss2.xml", "報導者 The Reporter"))
     tw_raw.extend(fetch_rss_feed("https://npost.tw/feed", "NPOst 公益交流站"))
 
-    tw_candidates = _select_verified_pool(tw_raw, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=8)
+    tw_candidates = _select_verified_pool(tw_raw, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=8, prior_keys=prior_keys)
     print(f"  ✅ 台灣在地通過 200 OK 驗證候選篇數: {len(tw_candidates)}", flush=True)
 
     print("🇯🇵 [3/3] 正在檢索日本與東亞公益創新與制度改革 (内閣府 / NPOweb / 自治體)...", flush=True)
@@ -887,7 +962,7 @@ def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
     jp_raw.extend(fetch_rss_feed("https://www.npo-homepage.go.jp/npo_news/feed/rdf", "日本內閣府 NPO 首頁公報"))
     jp_raw.extend(fetch_rss_feed("https://www.npoweb.jp/feed/", "日本NPOセンター (NPOweb)"))
 
-    jp_candidates = _select_verified_pool(jp_raw, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=8)
+    jp_candidates = _select_verified_pool(jp_raw, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=8, prior_keys=prior_keys)
 
     if not jp_candidates:
         EAST_ASIA_FALLBACK_POOL = [
@@ -927,7 +1002,7 @@ def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
                 "summary": "日本神奈川縣推動之 NPO 應援指定寄附制度，透過故鄉納稅與地方自治體平台串聯在地非營利組織。",
             },
         ]
-        jp_candidates = _select_verified_pool(EAST_ASIA_FALLBACK_POOL, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=5)
+        jp_candidates = _select_verified_pool(EAST_ASIA_FALLBACK_POOL, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=5, prior_keys=prior_keys)
 
     print(f"  ✅ 日本東亞通過 200 OK 驗證候選篇數: {len(jp_candidates)}", flush=True)
     return intl_candidates, tw_candidates, jp_candidates
@@ -1194,8 +1269,8 @@ def query_openalex_papers(query_text, exclude_dois, exclude_titles, per_page=6):
             }))
     except urllib.error.HTTPError as e:
         print(f"  ℹ️ OpenAlex HTTP {e.code}，自動切換備援學術來源", flush=True)
-    except Exception as e:
-        print(f"  ℹ️ OpenAlex 查詢略過: {e}", flush=True)
+    except Exception:
+        print("  ℹ️ OpenAlex 查詢略過", flush=True)
     return results
 
 
@@ -1253,8 +1328,8 @@ def query_crossref_papers(query_text, exclude_dois, exclude_titles, rows=10):
                 }))
             if results:
                 break
-        except Exception as e:
-            print(f"  ⚠️ Crossref 查詢異常: {e}", flush=True)
+        except Exception:
+            print("  ⚠️ Crossref 查詢異常", flush=True)
     return results
 
 
@@ -1315,8 +1390,8 @@ def _load_curated_library_candidates(repo_root, exclude_dois, exclude_titles, ke
             total_sc, topic_sc = _compute_academic_scores(item, keywords, region=region)
             scored.append((total_sc, topic_sc, item))
         scored.sort(key=lambda triple: (triple[1], triple[0]), reverse=True)
-    except Exception as e:
-        print(f"  ⚠️ 讀取 verified_refs_library.json 異常: {e}", flush=True)
+    except Exception:
+        print("  ⚠️ 讀取 verified_refs_library.json 異常", flush=True)
     return scored
 
 
@@ -1359,8 +1434,20 @@ def fetch_academic_reference(
     and queries OpenAlex / Crossref / Semantic Scholar APIs when needed or preferred.
     """
     ex_dois, ex_titles = _build_exclusion_sets(past_records, exclude_titles=exclude_titles, exclude_dois=exclude_dois)
+    blocked = identity_set(past_records)
+    blocked.update(identity_set([{"doi": doi} for doi in ex_dois]))
+    blocked.update(identity_set([{"titleOrig": title} for title in ex_titles]))
+
+    def is_fresh(item):
+        keys = candidate_identity(item)
+        return bool(keys and not keys & blocked)
+
+    def fresh_refs(items):
+        return [item for item in items if is_fresh(item)]
+
     keywords = _extract_search_keywords(topic_keywords, article_summary, theme_keywords, region=region)
-    scored_lib = _load_curated_library_candidates(repo_root, ex_dois, ex_titles, keywords, region)
+    scored_lib = [entry for entry in _load_curated_library_candidates(repo_root, ex_dois, ex_titles, keywords, region)
+                  if is_fresh(entry[2])]
 
     api_query = _build_crisp_api_query(keywords, region=region)
     best_lib_total, best_lib_topic, best_lib_item = scored_lib[0] if scored_lib else (-999.0, -1.0, None)
@@ -1368,11 +1455,11 @@ def fetch_academic_reference(
     # Query live APIs if preferred OR curated library lacks a genuine topical match (topic_score < 15.0)
     if prefer_live_api or best_lib_topic < 15.0:
         live_pool = []
-        live_pool.extend(query_openalex_papers(api_query, ex_dois, ex_titles, per_page=6))
+        live_pool.extend(fresh_refs(query_openalex_papers(api_query, ex_dois, ex_titles, per_page=6)))
         if len(live_pool) < 4:
-            live_pool.extend(query_crossref_papers(api_query, ex_dois, ex_titles, rows=10))
+            live_pool.extend(fresh_refs(query_crossref_papers(api_query, ex_dois, ex_titles, rows=10)))
         if not live_pool:
-            live_pool.extend(query_semantic_scholar_papers(api_query, ex_dois, ex_titles, limit=6))
+            live_pool.extend(fresh_refs(query_semantic_scholar_papers(api_query, ex_dois, ex_titles, limit=6)))
 
         if live_pool:
             live_scored = sorted(
@@ -1388,11 +1475,11 @@ def fetch_academic_reference(
         return enrich_ref_abstract(best_lib_item)
 
     # Live API fallback if library had zero unused entries
-    live_pool = query_openalex_papers(api_query, ex_dois, ex_titles, per_page=6)
+    live_pool = fresh_refs(query_openalex_papers(api_query, ex_dois, ex_titles, per_page=6))
     if not live_pool:
-        live_pool = query_crossref_papers(api_query, ex_dois, ex_titles, rows=10)
+        live_pool = fresh_refs(query_crossref_papers(api_query, ex_dois, ex_titles, rows=10))
     if not live_pool:
-        live_pool = query_semantic_scholar_papers(api_query, ex_dois, ex_titles, limit=6)
+        live_pool = fresh_refs(query_semantic_scholar_papers(api_query, ex_dois, ex_titles, limit=6))
     if live_pool:
         return enrich_ref_abstract(live_pool[0])
 
@@ -1420,10 +1507,9 @@ def fetch_academic_reference(
             "year": 2013,
         },
     ]
-    for b in STATIC_BACKUPS:
-        if _normalize_doi(b["doi"]).lower() not in ex_dois and b["titleOrig"].lower() not in ex_titles:
-            return enrich_ref_abstract(b)
-    return enrich_ref_abstract(STATIC_BACKUPS[0])
+    for b in fresh_refs(STATIC_BACKUPS):
+        return enrich_ref_abstract(b)
+    raise ValueError("無可用的不重複延伸文獻；停止合成")
 
 
 def fetch_academic_references_pair(
@@ -1465,7 +1551,7 @@ def fetch_academic_references_pair(
     ref_b = fetch_academic_reference(
         title,
         region,
-        past_records,
+        [*past_records, ref_a],
         repo_root,
         exclude_titles=ex_titles,
         exclude_dois=ex_dois,
@@ -1532,7 +1618,7 @@ def select_gemini_models(available_models, stage="synthesis", include_unavailabl
     return ordered
 
 
-def _call_gemini_rest(api_key, model, prompt, temperature=0.2, max_output_tokens=32768, timeout=110):
+def _call_gemini_rest(api_key, model, prompt, temperature=0.2, max_output_tokens=32768, timeout=110, log_synthesis=False):
     global _GEMINI_REQUEST_COUNT
     if model in _UNAVAILABLE_MODELS:
         raise GeminiCallError(404, "本次執行已收到 404，略過模型")
@@ -1548,35 +1634,53 @@ def _call_gemini_rest(api_key, model, prompt, temperature=0.2, max_output_tokens
     raw_body = json.dumps(payload).encode("utf-8")
     req_headers = {"Content-Type": "application/json", "User-Agent": "NPO-Briefing-Cloud/2.0", "x-goog-api-key": api_key}
 
-    if requests is not None:
-        _GEMINI_REQUEST_COUNT += 1
-        resp = requests.post(url, data=raw_body, headers=req_headers, timeout=timeout)
-        if resp.status_code != 200:
-            retry_after = (getattr(resp, "headers", None) or {}).get("Retry-After")
-            raise gemini_http_error(resp.status_code, resp.text, model, api_key, retry_after=retry_after) from None
-        res_json = resp.json()
-    else:
-        ctx = ssl.create_default_context()
-        req = urllib.request.Request(url, data=raw_body, headers=req_headers, method="POST")
-        try:
+    started = time.monotonic()
+    res_json = {}
+    try:
+        if requests is not None:
             _GEMINI_REQUEST_COUNT += 1
-            with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:
-                res_json = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as e_http:
-            err_body = e_http.read().decode("utf-8", errors="ignore")
-            retry_after = (e_http.headers or {}).get("Retry-After")
-            raise gemini_http_error(e_http.code, err_body, model, api_key, retry_after=retry_after) from None
+            resp = requests.post(url, data=raw_body, headers=req_headers, timeout=timeout)
+            if resp.status_code != 200:
+                retry_after = (getattr(resp, "headers", None) or {}).get("Retry-After")
+                raise gemini_http_error(resp.status_code, resp.text, model, api_key, retry_after=retry_after) from None
+            res_json = resp.json()
+        else:
+            ctx = ssl.create_default_context()
+            req = urllib.request.Request(url, data=raw_body, headers=req_headers, method="POST")
+            try:
+                _GEMINI_REQUEST_COUNT += 1
+                with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:
+                    res_json = json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as e_http:
+                err_body = e_http.read().decode("utf-8", errors="ignore")
+                retry_after = (e_http.headers or {}).get("Retry-After")
+                raise gemini_http_error(e_http.code, err_body, model, api_key, retry_after=retry_after) from None
 
-    candidates = res_json.get("candidates", [])
-    if not candidates:
-        raise GeminiCallError("EMPTY_RESPONSE", "模型沒有回傳候選內容")
-    if candidates[0].get("finishReason") == "MAX_TOKENS":
-        raise GeminiCallError("MAX_TOKENS", "輸出達到上限，內容可能截斷，切換下一個模型")
-    parts = candidates[0].get("content", {}).get("parts", [])
-    text = "".join(p.get("text", "") for p in parts).strip()
-    if not text:
-        raise GeminiCallError("EMPTY_RESPONSE", "模型沒有回傳文字")
-    return text
+        candidates = res_json.get("candidates", [])
+        if not candidates:
+            raise GeminiCallError("EMPTY_RESPONSE", "模型沒有回傳候選內容")
+        if candidates[0].get("finishReason") == "MAX_TOKENS":
+            raise GeminiCallError("MAX_TOKENS", "輸出達到上限，內容可能截斷，切換下一個模型")
+        parts = candidates[0].get("content", {}).get("parts", [])
+        text = "".join(p.get("text", "") for p in parts).strip()
+        if not text:
+            raise GeminiCallError("EMPTY_RESPONSE", "模型沒有回傳文字")
+        return text
+    finally:
+        if log_synthesis:
+            usage = res_json.get("usageMetadata", {}) if isinstance(res_json, dict) else {}
+            usage = usage if isinstance(usage, dict) else {}
+            candidates = res_json.get("candidates", []) if isinstance(res_json, dict) else []
+            finish = candidates[0].get("finishReason") if isinstance(candidates, list) and candidates and isinstance(candidates[0], dict) else None
+            finish = finish if finish in ("STOP", "MAX_TOKENS", "SAFETY", "RECITATION", "OTHER", "BLOCKLIST",
+                                          "PROHIBITED_CONTENT", "SPII", "MALFORMED_FUNCTION_CALL", "LANGUAGE",
+                                          "FINISH_REASON_UNSPECIFIED", "UNEXPECTED_TOOL_CALL", "NO_IMAGE") else "未提供"
+            def token_count(field):
+                count = usage.get(field)
+                return count if type(count) is int and count >= 0 else "未提供"
+            print(f"Gemini 合成 {model} 耗時：{time.monotonic() - started:.2f} 秒；"
+                  f"candidatesTokenCount={token_count('candidatesTokenCount')}；"
+                  f"thoughtsTokenCount={token_count('thoughtsTokenCount')}；finishReason={finish}", flush=True)
 
 
 def _extract_json_payload(raw_reply):
@@ -1647,7 +1751,7 @@ def select_best_candidates_with_flash(api_key, regional_candidates, day_topic, t
             raise GeminiCallError("INVALID_SELECTION", "三區選文 JSON 的索引或理由格式不合法")
         selected = {region: pools[region][parsed[region]] for region in regions}
         for region in regions:
-            print(f"  Stage-1 ({model}) [{region}] #{parsed[region]}：{safe_gemini_message(parsed['reasons'][region], api_key)}", flush=True)
+            print(f"  Stage-1 ({model}) [{region}] #{parsed[region]}", flush=True)
         return selected
     except GeminiDeadlineExceeded as error:
         raise GeminiDeadlineExceeded(f"{error}；各模型最後狀態：{retry_budget.summary(models)}") from None
@@ -1751,6 +1855,10 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, intl_item, tw_item,
     tw_pub = _format_item_date_iso(tw_item, date_str)
     jp_pub = _format_item_date_iso(jp_item, date_str)
     year_int = int(date_str[:4])
+    tw_backfill = tw_item.get("source_region") == "intl"
+    jp_backfill = jp_item.get("source_region") == "intl"
+    tw_region = "國際（補位）" if tw_backfill else REGION_LABELS["tw"]
+    jp_region = "國際（補位）" if jp_backfill else REGION_LABELS["jp"]
 
     prompt = f"""你是一名專精於非營利組織（NPO/NGO）管理、策略、治理、財務、募款與法規的頂級戰略顧問兼智庫資深研究員（使用者精通繁體中文、英文與日文）。
 以下是我們即時從全球非營利多元情報源檢索並通過 HTTP 200 實證檢驗、且擷取原文實證文本的 3 篇真實焦點報導，以及從 SSCI/Crossref/OpenAlex 資料庫配對的 6 篇真實延伸參考文獻（每篇主文章配對 2 篇互補文獻 REF-xA 與 REF-xB）。
@@ -1772,7 +1880,7 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, intl_item, tw_item,
 {_format_ref_block(r1a, "REF-1A")}
 {_format_ref_block(r1b, "REF-1B")}
 
-【焦點 02・台灣在地實踐與法規（實證狀態：{tw_ground}）】
+【焦點 02・{tw_region}（實證狀態：{tw_ground}）】
 - 媒體來源：{tw_item['source']}
 - 發布日期：{tw_pub}
 - 原文標題：{tw_item['title']}
@@ -1785,7 +1893,7 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, intl_item, tw_item,
 {_format_ref_block(r2a, "REF-2A")}
 {_format_ref_block(r2b, "REF-2B")}
 
-【焦點 03・日本與東亞共創（實證狀態：{jp_ground}）】
+【焦點 03・{jp_region}（實證狀態：{jp_ground}）】
 - 媒體來源：{jp_item['source']}
 - 發布日期：{jp_pub}
 - 原文標題：{jp_item['title']}
@@ -1799,6 +1907,7 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, intl_item, tw_item,
 {_format_ref_block(r3b, "REF-3B")}
 
 【零幻覺鐵律與品質標準】
+- 標為「國際（補位）」的焦點必須只依該國際來源與配對文獻分析，不得因焦點序號套用台灣或日本／東亞觀點或來源標籤。
 1. **絕對零捏造（Zero Hallucination）**：所有 `bullets` 中的論點與 `quote` 原文引句，**必須 100% 直接出自上方提供的「原文實證內文」**；`quote` 必須逐字摘錄原文關鍵句子（英文/繁中/日文原句），嚴禁憑空編造統計數字、人名或不存在的引句！
 2. **保留實證書目欄位**：嚴格保留上方提供的真實 URL、DOI、標題、作者、期刊與年份，絕不改動或捏造！
 3. **深度顧問級解讀與新欄位要求**：
@@ -1895,13 +2004,13 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, intl_item, tw_item,
     }},
     {{
       "code": "FOC-2",
-      "region": "🇹🇼 台灣在地實踐與法規責信",
+      "region": {json.dumps(tw_region, ensure_ascii=False)},
       "timestamp": "{tw_pub}",
       "publisher": {json.dumps(tw_item['source'], ensure_ascii=False)},
-      "authors": "在地特約研究員 / 編輯部",
+      "authors": "{'Editorial / Contributors' if tw_backfill else '在地特約研究員 / 編輯部'}",
       "pubDate": "{tw_pub}",
       "year": {year_int},
-      "tags": ["taiwan", "policy", "advocacy"],
+      "tags": {json.dumps(["global", "policy", "advocacy"] if tw_backfill else ["taiwan", "policy", "advocacy"])},
       "concepts": ["[核心概念1]", "[核心概念2]", "[核心概念3]"],
       "shortTitle": "[8-14字精煉短標題]",
       "titleZh": "[深度繁中標題]",
@@ -1919,12 +2028,12 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, intl_item, tw_item,
         {{"text": "【論點 3】[深入解析]", "quote": "[摘自上方原文實證內文之核心關鍵句]"}}
       ],
       "critiques": [
-        "【在地體制與資源配置困境】[批判評析]",
+        "【{'國際制度與資源配置困境' if tw_backfill else '在地體制與資源配置困境'}】[批判評析]",
         "【倡議與第一線執行落差】[批判評析]"
       ],
-      "consultant": "建議在地非營利主管：(1) [具體建議一]；(2) [具體建議二]。",
+      "consultant": "建議{'非營利主管' if tw_backfill else '在地非營利主管'}：(1) [具體建議一]；(2) [具體建議二]。",
       "teachingQ": "[研討室或組織內部提問]？",
-      "suggestedTags": [{{"tag": "taiwan", "reason": "在地倡議"}}],
+      "suggestedTags": [{{"tag": "{'global' if tw_backfill else 'taiwan'}", "reason": "{'國際倡議' if tw_backfill else '在地倡議'}"}}],
       "refs": [
         {{
           "code": "REF-2A",
@@ -1938,7 +2047,7 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, intl_item, tw_item,
           "abstractOrig": {json.dumps(r2a.get('abstract', ''), ensure_ascii=False)},
           "abstractZh": "[REF-2A 真實摘要繁中濃縮翻譯，無摘要時嚴格依書目脈絡說明]",
           "point": "[論文核心理論與發現]",
-          "value": "[對台灣現場的理論詮釋價值]",
+          "value": "[{'對國際議題的理論詮釋價值' if tw_backfill else '對台灣現場的理論詮釋價值'}]",
           "deep": "[深入機制剖析]",
           "suggestedTags": [{{"tag": "advocacy", "reason": "倡議理論"}}]
         }},
@@ -1954,7 +2063,7 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, intl_item, tw_item,
           "abstractOrig": {json.dumps(r2b.get('abstract', ''), ensure_ascii=False)},
           "abstractZh": "[REF-2B 真實摘要繁中濃縮翻譯，無摘要時嚴格依書目脈絡說明]",
           "point": "[互補理論或政策對照觀點]",
-          "value": "[與台灣法制／社福脈絡之對話價值]",
+          "value": "[{'與國際制度脈絡之對話價值' if tw_backfill else '與台灣法制／社福脈絡之對話價值'}]",
           "deep": "[深入機制剖析]",
           "suggestedTags": [{{"tag": "policy", "reason": "政策比較視野"}}]
         }}
@@ -1962,13 +2071,13 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, intl_item, tw_item,
     }},
     {{
       "code": "FOC-3",
-      "region": "🇯🇵 日本與東亞生態變革",
+      "region": {json.dumps(jp_region, ensure_ascii=False)},
       "timestamp": "{jp_pub}",
       "publisher": {json.dumps(jp_item['source'], ensure_ascii=False)},
-      "authors": "東亞研究組",
+      "authors": "{'Editorial / Contributors' if jp_backfill else '東亞研究組'}",
       "pubDate": "{jp_pub}",
       "year": {year_int},
-      "tags": ["japan", "philanthropy", "co-creation"],
+      "tags": {json.dumps(["global", "philanthropy", "co-creation"] if jp_backfill else ["japan", "philanthropy", "co-creation"])},
       "concepts": ["[核心概念1]", "[核心概念2]", "[核心概念3]"],
       "shortTitle": "[8-14字精煉短標題]",
       "titleZh": "[深度繁中標題]",
@@ -1981,17 +2090,17 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, intl_item, tw_item,
       "doi": "",
       "url": {json.dumps(jp_item['url'], ensure_ascii=False)},
       "bullets": [
-        {{"text": "【論點 1】[深入解析]", "quote": "[摘自上方原文實證內文之日文／原文關鍵句]"}},
-        {{"text": "【論點 2】[深入解析]", "quote": "[摘自上方原文實證內文之日文／原文關鍵句]"}},
-        {{"text": "【論點 3】[深入解析]", "quote": "[摘自上方原文實證內文之日文／原文關鍵句]"}}
+        {{"text": "【論點 1】[深入解析]", "quote": "[摘自上方原文實證內文之{'原文' if jp_backfill else '日文／原文'}關鍵句]"}},
+        {{"text": "【論點 2】[深入解析]", "quote": "[摘自上方原文實證內文之{'原文' if jp_backfill else '日文／原文'}關鍵句]"}},
+        {{"text": "【論點 3】[深入解析]", "quote": "[摘自上方原文實證內文之{'原文' if jp_backfill else '日文／原文'}關鍵句]"}}
       ],
       "critiques": [
-        "【台日體制法制異同借鏡】[批判評析]",
+        "【{'國際制度異同與借鏡' if jp_backfill else '台日體制法制異同借鏡'}】[批判評析]",
         "【跨界資本落地之挑戰】[批判評析]"
       ],
       "consultant": "建議跨界變革推動者：(1) [具體建議一]；(2) [具體建議二]。",
       "teachingQ": "[研討室思辨提問]？",
-      "suggestedTags": [{{"tag": "japan", "reason": "東亞經驗"}}],
+      "suggestedTags": [{{"tag": "{'global' if jp_backfill else 'japan'}", "reason": "{'國際經驗' if jp_backfill else '東亞經驗'}"}}],
       "refs": [
         {{
           "code": "REF-3A",
@@ -2005,9 +2114,9 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, intl_item, tw_item,
           "abstractOrig": {json.dumps(r3a.get('abstract', ''), ensure_ascii=False)},
           "abstractZh": "[REF-3A 真實摘要繁中濃縮翻譯，無摘要時嚴格依書目脈絡說明]",
           "point": "[論文核心理論與發現]",
-          "value": "[對東亞第三部門生態之理論貢獻]",
+          "value": "[{'對國際第三部門生態之理論貢獻' if jp_backfill else '對東亞第三部門生態之理論貢獻'}]",
           "deep": "[深入機制剖析]",
-          "suggestedTags": [{{"tag": "governance", "reason": "東亞治理模式"}}]
+          "suggestedTags": [{{"tag": "governance", "reason": "{'國際治理模式' if jp_backfill else '東亞治理模式'}"}}]
         }},
         {{
           "code": "REF-3B",
@@ -2021,9 +2130,9 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, intl_item, tw_item,
           "abstractOrig": {json.dumps(r3b.get('abstract', ''), ensure_ascii=False)},
           "abstractZh": "[REF-3B 真實摘要繁中濃縮翻譯，無摘要時嚴格依書目脈絡說明]",
           "point": "[互補理論或比較制度發現]",
-          "value": "[與 REF-3A 互補之東亞改革視野]",
+          "value": "[與 REF-3A 互補之{'國際' if jp_backfill else '東亞'}改革視野]",
           "deep": "[深入機制剖析]",
-          "suggestedTags": [{{"tag": "east-asia", "reason": "東亞比較研究"}}]
+          "suggestedTags": [{{"tag": "{'global' if jp_backfill else 'east-asia'}", "reason": "{'國際比較研究' if jp_backfill else '東亞比較研究'}"}}]
         }}
       ]
     }}
@@ -2056,6 +2165,18 @@ def enforce_grounding_and_sanitize(report_data, selected_items, ref_pairs, date_
         art["url"] = selected["url"]
         art["titleOrig"] = selected["title"]
         art["publisher"] = selected["source"]
+        art["doi"] = selected.get("doi", "")
+        if selected.get("source_region") in REGION_LABELS:
+            source = selected["source_region"]
+            slot = selected["slot_region"]
+            if source != slot:
+                art["region"] = "國際（補位）"
+                art["focusLabel"] = f"FOCUS {idx + 1:02d} 國際（補位）"
+                art["backfillNote"] = f"今日{REGION_NAMES[slot]}來源無新文章，由國際補位"
+            else:
+                art["region"] = REGION_LABELS[source]
+                art.pop("focusLabel", None)
+                art.pop("backfillNote", None)
         ground_info = selected.get("grounding_info", "RSS 摘要實證")
         art["groundingNote"] = ground_info
         art["verify"] = ground_info
@@ -2626,74 +2747,48 @@ def _generate_briefing(gemini_deadline):
     if not intl_candidates or not tw_candidates or not jp_candidates:
         print("⚠️ 警告：部分來源候選池不足，將進行彈性補齊...", flush=True)
 
-    selected = select_best_candidates_with_flash(
-        api_key, {"intl": intl_candidates, "tw": tw_candidates, "jp": jp_candidates},
-        day_topic, theme_keywords, available_models=available_models, retry_budget=stage1_budget)
+    slots = {"intl": 1, "tw": 1, "jp": 1}
+    prior_keys = identity_set(prior_records)
+    pools = {region: [item for item in entries if not candidate_identity(item) & prior_keys]
+             for region, entries in zip(slots, (intl_candidates, tw_candidates, jp_candidates))}
+    with stage_timer("Stage-1"):
+        selected = select_best_candidates_with_flash(
+            api_key, pools, day_topic, theme_keywords,
+            available_models=available_models, retry_budget=stage1_budget)
+        selected_items = fill_region_slots(slots, pools, selected)
 
-    intl_selected = selected["intl"] or {
-        "source": "Stanford Social Innovation Review (SSIR)",
-        "title": "Reimagining Our Civic Data Systems",
-        "url": "https://ssir.org/articles/entry/reimagining-our-civic-data-systems",
-        "pub_date": date_str,
-        "summary": "Building equitable data infrastructure for non-profit organizations and civic accountability.",
-    }
+    # 2. Extract only the selected, verified candidates; never log source text.
+    with stage_timer("全文擷取"):
+        for item in selected_items:
+            ft, g_info = fetch_article_full_text(item["url"], item.get("summary", ""))
+            item["full_text"] = ft
+            item["grounding_info"] = g_info
 
-    tw_selected = selected["tw"] or {
-        "source": "Right Plus 多多益善",
-        "title": "2026 地方大選：你想住在什麼樣的城市？",
-        "url": "https://rightplus.org/2026/11/18/election2026-city-we-want/",
-        "pub_date": date_str,
-        "summary": "探討台灣在地非營利社福體系與城市治理的新政策藍圖。",
-    }
+    # 3. Reference selection uses the real region and its keywords, and excludes
+    # all past identities, today's main articles and previously assigned references.
+    with stage_timer("延伸文獻"):
+        blocked = [*prior_records, *selected_items]
+        used_ref_titles = set()
+        used_ref_dois = set()
+        ref_pairs = []
+        used_keys = identity_set(blocked)
+        for item in selected_items:
+            pair, used_ref_titles, used_ref_dois = fetch_academic_references_pair(
+                item, ACADEMIC_REGIONS[item["source_region"]], blocked, repo_root,
+                theme_keywords=theme_keywords, exclude_titles=used_ref_titles, exclude_dois=used_ref_dois)
+            for ref in pair:
+                keys = candidate_identity(ref)
+                if not keys or keys & used_keys:
+                    raise ValueError("延伸文獻重複或缺少識別資料；停止合成")
+                used_keys.update(keys)
+                blocked.append(ref)
+            ref_pairs.append(pair)
 
-    jp_selected = selected["jp"] or {
-        "source": "日本內閣府 NPO 政策局",
-        "title": "2026年度（令和８年度）特定非営利活動法人に関する実態調査 - 内閣府",
-        "url": "https://www.npo-homepage.go.jp/news/2026npohoujin-chousa-close",
-        "pub_date": date_str,
-        "summary": "日本內閣府發布最新全國特定非營利活動法人實態調查，盤點組織財務結構、政府委辦與事業收益現況。",
-    }
-
-    # 2. Full-Text Article Grounding (up to ~3,500 chars clean body text)
-    print("\n🔎 正在執行原文全文實證擷取（Zero-Hallucination Full-Text Grounding）...", flush=True)
-    for label, item in (("FOCUS 01 國際", intl_selected), ("FOCUS 02 台灣", tw_selected), ("FOCUS 03 日本", jp_selected)):
-        ft, g_info = fetch_article_full_text(item["url"], item.get("summary", ""))
-        item["full_text"] = ft
-        item["grounding_info"] = g_info
-        print(f"  [{label}] {item['source']}: {item['title']} -> {g_info}", flush=True)
-        print(f"    URL: {item['url']}", flush=True)
-
-    # 3. Fetch 2 distinct enriched academic references (refA + refB) per focus article
-    print("\n📚 正在檢索 SSCI / OpenAlex / Crossref 權威文獻與真實論文摘要（每篇配對 2 篇延伸文獻）...", flush=True)
-    used_ref_titles = set()
-    used_ref_dois = set()
-
-    intl_refs, used_ref_titles, used_ref_dois = fetch_academic_references_pair(
-        intl_selected, "intl", prior_records, repo_root, theme_keywords=theme_keywords,
-        exclude_titles=used_ref_titles, exclude_dois=used_ref_dois,
-    )
-    tw_refs, used_ref_titles, used_ref_dois = fetch_academic_references_pair(
-        tw_selected, "taiwan", prior_records, repo_root, theme_keywords=theme_keywords,
-        exclude_titles=used_ref_titles, exclude_dois=used_ref_dois,
-    )
-    jp_refs, used_ref_titles, used_ref_dois = fetch_academic_references_pair(
-        jp_selected, "japan", prior_records, repo_root, theme_keywords=theme_keywords,
-        exclude_titles=used_ref_titles, exclude_dois=used_ref_dois,
-    )
-
-    for tag, pair in (("REF-1", intl_refs), ("REF-2", tw_refs), ("REF-3", jp_refs)):
-        for sub_idx, r in enumerate(pair):
-            letter = "A" if sub_idx == 0 else "B"
-            abs_badge = f"含摘要 {len(r.get('abstract', ''))} 字元" if r.get("abstract") else "書目核驗"
-            print(f"  [{tag}{letter}] {r['titleOrig']} ({r.get('doi') or r.get('url', 'N/A')}｜{abs_badge})", flush=True)
-
-    # 4. Stage-2 Gemini Deep Consultant Synthesis
-    prompt = build_synthesis_prompt(
-        date_str, weekday_str, day_topic,
-        intl_selected, tw_selected, jp_selected,
-        intl_refs, tw_refs, jp_refs,
-    )
-    raw_reply = call_gemini_synthesis(api_key, prompt, available_models=available_models, retry_budget=synthesis_budget)
+    # 4. Stage-2 schema is unchanged: exactly three focuses until specification 21.
+    with stage_timer("合成"):
+        prompt = build_synthesis_prompt(
+            date_str, weekday_str, day_topic, *selected_items, *ref_pairs)
+        raw_reply = call_gemini_synthesis(api_key, prompt, available_models=available_models, retry_budget=synthesis_budget)
 
     try:
         report_data = _extract_json_payload(raw_reply)
@@ -2710,8 +2805,8 @@ def _generate_briefing(gemini_deadline):
 
     report_data = enforce_grounding_and_sanitize(
         report_data,
-        [intl_selected, tw_selected, jp_selected],
-        [intl_refs, tw_refs, jp_refs],
+        selected_items,
+        ref_pairs,
         date_str,
     )
 
