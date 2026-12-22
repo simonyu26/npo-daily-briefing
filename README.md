@@ -33,4 +33,12 @@ Stage-1 將國際、台灣、日本與東亞三區候選放進同一份提示，
 
 典藏 job 使用並行群組 `archive-item` 與 `cancel-in-progress: false`。每次執行都從 GitHub API 補掃作者為 simonyu26、有「典藏」標籤且仍開啟的 issue，按建立時間由舊到新逐則套用相同解析與防護、留言並關閉。即使中間等待的 workflow 被取消，未處理 issue 仍保持開啟，會由執行中的工作或下一次工作補上；已處理關閉的觸發 issue 不重複典藏。Zotero API v3 依[官方讀取](https://www.zotero.org/support/dev/web_api/v3/basics)與[寫入文件](https://www.zotero.org/support/dev/web_api/v3/write_requests)實作；webpage 的 DOI 放在 `extra`，journalArticle 使用 `DOI` 欄位。
 
+### 典藏開放取用 PDF（規格 20）
+
+延伸文獻的 Zotero 書目確定後（新建或沿用），先查真正有檔案的 PDF 附件；沒有才用 OpenAlex 找開放版本，依最佳位置與其他開放位置嘗試。新聞主文章不抓 PDF。`CONTACT_EMAIL` 由 `archive_item.yml` 的 `secrets.CONTACT_EMAIL` 傳入，沿用學術查詢的 User-Agent，不印出內容。
+
+PDF 只在記憶體串流，逐跳要求 HTTPS、最多五次轉址、上限 20 MB、單次讀取 30 秒與整段下載 90 秒。上傳使用 Zotero Web API v3 的建附件、申請上傳、乾淨連線傳檔、登記上傳四步；儲存站連線不帶任何 Zotero 標頭。中途失敗會依附件版本嘗試清除空附件。
+
+PDF 找不到或失敗仍保存書目與筆記；新增筆記的 `zotero_pdf` 反映是否已有或已附上檔案。公開結果只使用固定原因，不回傳來源網址、檔名、DOI、HTTP 本文或例外。不產生 PDF 檔案、不放 artifact，也不替已在筆記庫典藏的舊項目補傳。合併後由 PM 挑開放／非開放文獻各一篇，交 Simon 實測並目視確認公開紀錄。
+
 離線驗證：`python -m pip install -r requirements-dev.txt && python -m pytest`。測試使用假 issue、假晨報、假 GitHub／Zotero API 與 tests 內假筆記庫；git 整合測試僅操作暫存目錄中的本機 bare repo，不連網、不呼叫真的 gh。不應在首次雲端典藏成功前停用現有本機同步；停用與開機自動啟動由 Simon／PM 依規格執行。

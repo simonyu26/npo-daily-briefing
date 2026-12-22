@@ -60,6 +60,9 @@ class FakeZotero:
         self.created = 0
         self.fail = False
 
+    def attach_pdf(self, item, key):
+        return False, '無開放 PDF'
+
     def find(self, item):
         if self.fail:
             raise a.ArchiveError('Zotero 暫時無法建立')
