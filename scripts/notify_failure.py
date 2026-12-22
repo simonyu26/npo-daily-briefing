@@ -29,7 +29,7 @@ def notify(env=None, run=subprocess.run, now=None):
         failed = [name for name, step in steps.items() if isinstance(step, dict) and step.get('outcome') == 'failure']
     except (ValueError, AttributeError):
         failed = []
-    labels = {'checkout': '檢出程式碼庫', 'python': '設定 Python 環境', 'dependencies': '安裝必要依賴套件',
+    labels = {'schedule_check': '檢查今日晨報是否已在 main', 'checkout': '檢出程式碼庫', 'python': '設定 Python 環境', 'dependencies': '安裝必要依賴套件',
               'generate': '生成今日晨報', 'validate': '驗證發布閘門', 'publish': '提交並發布至 GitHub Pages'}
     names = '、'.join(labels.get(name, name) for name in failed) or '請查閱執行紀錄'
     body = f'失敗步驟：{names}\n\n執行連結：{url}'

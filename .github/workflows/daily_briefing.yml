@@ -2,8 +2,10 @@ name: 📰 NPO Daily Briefing Cloud Automation
 
 on:
   schedule:
-    # 台灣時間 (UTC+8) 週一至週五 每天早上 05:17 排程（GitHub 不保證準時）
+    # 台北週一至週五 05:17、07:17、09:17；已有晨報則備援排程略過（GitHub 不保證準時）
     - cron: '17 21 * * 0-4'
+    - cron: '17 23 * * 0-4'
+    - cron: '17 1 * * 1-5'
   workflow_dispatch: # 支援在 GitHub 網頁 Actions 頁籤隨時手動一鍵觸發
     inputs:
       target_date:
@@ -32,7 +34,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      - id: schedule_check
+        name: 檢查今日晨報是否已在 main
+        run: bash scripts/check_daily_schedule.sh
+
       - id: python
+        if: steps.schedule_check.outputs.skip != 'true'
         name: 🐍 設定 Python 環境
         uses: actions/setup-python@v5
         with:
@@ -40,12 +47,14 @@ jobs:
           cache: 'pip'
 
       - id: dependencies
+        if: steps.schedule_check.outputs.skip != 'true'
         name: 📦 安裝必要依賴套件
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - id: generate
+        if: steps.schedule_check.outputs.skip != 'true'
         name: 🤖 呼叫 Google Gemini 雲端大腦生成今日晨報
         timeout-minutes: 30
         env:
@@ -58,6 +67,7 @@ jobs:
           python generate_cloud_briefing.py
 
       - id: validate
+        if: steps.schedule_check.outputs.skip != 'true'
         name: 驗證發布閘門
         env:
           TARGET_DATE: ${{ github.event.inputs.target_date }}
@@ -66,6 +76,7 @@ jobs:
           python validate_report_grounding.py --evidence ".grounding/$REPORT_DATE.json" index.html
 
       - id: publish
+        if: steps.schedule_check.outputs.skip != 'true'
         name: 🚀 自動提交並發布至 GitHub Pages
         run: |
           git config user.name "github-actions[bot]"
@@ -83,7 +94,7 @@ jobs:
           exit 1
 
       - name: 通知晨報產生失敗
-        if: failure()
+        if: failure() && steps.schedule_check.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}

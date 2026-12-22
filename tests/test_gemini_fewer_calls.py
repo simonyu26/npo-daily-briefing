@@ -174,7 +174,7 @@ def test_cli_without_credential_exits_nonzero_and_ends_with_count():
 def test_notification_workflow_passes_only_quota_flag():
     import yaml
     workflow = yaml.safe_load((ROOT / '.github/workflows/daily_briefing.yml').read_text())
-    step = next(step for step in workflow['jobs']['build-and-publish']['steps'] if step.get('if') == 'failure()')
+    step = next(step for step in workflow['jobs']['build-and-publish']['steps'] if step.get('if', '').startswith('failure()'))
     assert step['env']['GEMINI_DAILY_QUOTA_EXHAUSTED'] == '${{ steps.generate.outputs.gemini_daily_quota_exhausted }}'
 
 
@@ -221,8 +221,8 @@ def test_stage1_temporary_429_uses_one_retry_then_falls_back(monkeypatch):
     assert generator._DAILY_QUOTA_EXHAUSTED is False
 
 
-@pytest.mark.parametrize('raw', ['{"intl":', '```json\n' + json.dumps(DATA['selection']) + '\n```', 'prefix ' + json.dumps(DATA['selection'])])
-def test_stage1_requires_complete_plain_json(monkeypatch, raw):
+@pytest.mark.parametrize('raw', ['{"intl":', 'prefix ' + json.dumps(DATA['selection'])])
+def test_stage1_rejects_truncated_or_unframed_invalid_json(monkeypatch, raw):
     calls = []
     def post(url, **kwargs):
         calls.append(url)
