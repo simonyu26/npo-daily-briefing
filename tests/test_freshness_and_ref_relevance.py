@@ -109,14 +109,11 @@ def ref_selection(monkeypatch):
     monkeypatch.setattr(g, "_compute_academic_scores", score)
 
 
-@pytest.mark.parametrize("source", ["library", "query_openalex_papers", "query_crossref_papers", "query_semantic_scholar_papers"])
+@pytest.mark.parametrize("source", ["query_openalex_papers", "query_crossref_papers", "query_semantic_scholar_papers"])
 def test_skip_medical_reference_for_philanthropy(source, ref_selection, monkeypatch, tmp_path, capsys):
     medical, philanthropy = DATA["references"][:2]
     refs = [medical, philanthropy]
-    if source == "library":
-        (tmp_path / "verified_refs_library.json").write_text(json.dumps(refs))
-    else:
-        monkeypatch.setattr(g, source, lambda *args, **kw: refs)
+    monkeypatch.setattr(g, source, lambda *args, **kw: refs)
     result = g.fetch_academic_reference("Fixture", "intl", [], tmp_path)
     assert result["doi"] == philanthropy["doi"]
     log = capsys.readouterr().out
@@ -144,3 +141,46 @@ def test_all_rejected_candidates_continue_to_verified_backup(ref_selection, monk
     assert result["doi"] != medical["doi"]
     # Repeated query fallback does not count an identical rejection twice.
     assert "延伸文獻領域排除：1 篇" in capsys.readouterr().out
+
+
+
+@pytest.mark.parametrize("index", [0, 1])
+def test_curated_library_exempt_from_domain_but_still_deduplicated(index, ref_selection, tmp_path, capsys):
+    ref = DATA["review_library"][index]
+    other = DATA["review_library"][1 - index]
+    assert not g._is_nonprofit_reference(ref)
+    (tmp_path / "verified_refs_library.json").write_text(json.dumps([ref, other]))
+    selected = g.fetch_academic_reference("Fixture", "intl", [], tmp_path)
+    assert selected["doi"] == ref["doi"]
+    assert capsys.readouterr().out.strip() == "延伸文獻領域排除：0 篇"
+
+    # Manually verified items continue to obey the historical DOI exclusion.
+    selected = g.fetch_academic_reference("Fixture", "intl", [{"doi": ref["doi"]}], tmp_path)
+    assert selected["doi"] == other["doi"]
+    assert capsys.readouterr().out.strip() == "延伸文獻領域排除：0 篇"
+
+
+@pytest.mark.parametrize("case", DATA["review_live"], ids=[
+    "living-donor", "rett-foundation", "volunteer-foundations", "talent-philanthropy",
+    "repeated-weak", "weak-across-fields", "japanese-weak", "journal-not-counted",
+])
+def test_live_reference_strong_or_two_distinct_weak_terms(case, ref_selection, monkeypatch, tmp_path, capsys):
+    candidate = {key: value for key, value in case.items() if key != "expected"}
+    fallback = DATA["references"][1]
+    assert g._is_nonprofit_reference(candidate) is case["expected"]
+    monkeypatch.setattr(g, "query_openalex_papers", lambda *args, **kw: [candidate, fallback])
+    selected = g.fetch_academic_reference("Fixture", "intl", [], tmp_path)
+    assert selected["doi"] == (candidate if case["expected"] else fallback)["doi"]
+    assert capsys.readouterr().out.strip() == f"延伸文獻領域排除：{0 if case['expected'] else 1} 篇"
+
+
+def test_verified_static_backups_skip_domain_gate_but_still_deduplicate(ref_selection, monkeypatch, tmp_path, capsys):
+    def must_not_check(item):
+        pytest.fail("人工核驗的靜態備援不得經過領域檢查")
+    monkeypatch.setattr(g, "_is_nonprofit_reference", must_not_check)
+    first = g.fetch_academic_reference("Fixture", "intl", [], tmp_path)
+    second = g.fetch_academic_reference("Fixture", "intl", [{"doi": first["doi"]}], tmp_path)
+    assert first["doi"] and second["doi"] and first["doi"] != second["doi"]
+    assert capsys.readouterr().out.strip().splitlines() == [
+        "延伸文獻領域排除：0 篇", "  延伸文獻領域排除：0 篇",
+    ]

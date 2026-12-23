@@ -37,20 +37,30 @@ except ImportError:
 TAIWAN_TZ = datetime.timezone(datetime.timedelta(hours=8))
 MAX_ARTICLE_AGE_DAYS = 30
 
-NONPROFIT_REFERENCE_TERMS = (
+STRONG_NONPROFIT_REFERENCE_TERMS = (
     "nonprofit", "non-profit", "not-for-profit", "NGO", "NPO", "charity",
-    "charitable", "philanthrop", "civil society", "voluntary", "volunteer",
-    "third sector", "foundation", "social enterprise", "donor", "fundrais",
-    "非營利", "公益", "慈善", "志工", "基金會", "社會企業", "市民社会",
-    "特定非営利", "寄附", "助成",
+    "charitable", "philanthrop", "civil society", "third sector",
+    "social enterprise", "fundrais", "非營利", "公益", "慈善",
+    "市民社会", "特定非営利", "社會企業",
 )
-# English terms match at the start of a word (including inflected forms);
-# Chinese/Japanese terms need no whitespace or word boundary.
-_NONPROFIT_REFERENCE_PATTERN = re.compile(
-    "|".join(r"(?<![A-Za-z0-9])" + re.escape(term) if term.isascii() else re.escape(term)
-             for term in NONPROFIT_REFERENCE_TERMS),
-    re.IGNORECASE,
+WEAK_NONPROFIT_REFERENCE_TERMS = (
+    "donor", "foundation", "voluntary", "volunteer",
+    "寄附", "助成", "志工", "基金會",
 )
+
+
+def _compile_reference_terms(terms):
+    # English terms match at the start of a word; Chinese/Japanese terms
+    # need no whitespace or word boundary.
+    return re.compile(
+        "|".join(r"(?<![A-Za-z0-9])" + re.escape(term) if term.isascii() else re.escape(term)
+                 for term in terms),
+        re.IGNORECASE,
+    )
+
+
+_STRONG_NONPROFIT_REFERENCE_PATTERN = _compile_reference_terms(STRONG_NONPROFIT_REFERENCE_TERMS)
+_WEAK_NONPROFIT_REFERENCE_PATTERN = _compile_reference_terms(WEAK_NONPROFIT_REFERENCE_TERMS)
 
 DAY_THEMES = {
     0: ("週一", "週一｜策略與使命創新", "Strategy & Social Innovation", ["strategy", "innovation", "transformation", "ai", "digital"]),
@@ -1458,9 +1468,13 @@ def _build_crisp_api_query(keywords, region="intl"):
 
 
 def _is_nonprofit_reference(item):
-    """Require a domain term in available title or abstract, never journal alone."""
-    return any(_NONPROFIT_REFERENCE_PATTERN.search(item.get(field) or "")
-               for field in ("titleOrig", "abstract"))
+    """Live API domain gate: one strong term or two distinct weak terms."""
+    texts = (item.get("titleOrig") or "", item.get("abstract") or "")
+    if any(_STRONG_NONPROFIT_REFERENCE_PATTERN.search(text) for text in texts):
+        return True
+    weak_hits = {match.group().casefold() for text in texts
+                 for match in _WEAK_NONPROFIT_REFERENCE_PATTERN.finditer(text)}
+    return len(weak_hits) >= 2
 
 
 def fetch_academic_reference(
@@ -1486,17 +1500,20 @@ def fetch_academic_reference(
 
     excluded_domain = set()
 
-    def is_eligible(item):
+    def is_fresh(item):
         keys = candidate_identity(item)
-        if not keys or keys & blocked:
-            return False
-        if not _is_nonprofit_reference(item):
-            excluded_domain.add(frozenset(keys))
-            return False
-        return True
+        return bool(keys and not keys & blocked)
 
-    def fresh_refs(items):
-        return [item for item in items if is_eligible(item)]
+    def fresh_live_refs(items):
+        eligible = []
+        for item in items:
+            if not is_fresh(item):
+                continue
+            if _is_nonprofit_reference(item):
+                eligible.append(item)
+            else:
+                excluded_domain.add(frozenset(candidate_identity(item)))
+        return eligible
 
     def log_domain_exclusions():
         print(f"  延伸文獻領域排除：{len(excluded_domain)} 篇", flush=True)
@@ -1507,7 +1524,7 @@ def fetch_academic_reference(
 
     keywords = _extract_search_keywords(topic_keywords, article_summary, theme_keywords, region=region)
     scored_lib = [entry for entry in _load_curated_library_candidates(repo_root, ex_dois, ex_titles, keywords, region)
-                  if is_eligible(entry[2])]
+                  if is_fresh(entry[2])]
 
     api_query = _build_crisp_api_query(keywords, region=region)
     best_lib_total, best_lib_topic, best_lib_item = scored_lib[0] if scored_lib else (-999.0, -1.0, None)
@@ -1515,11 +1532,11 @@ def fetch_academic_reference(
     # Query live APIs if preferred OR curated library lacks a genuine topical match (topic_score < 15.0)
     if prefer_live_api or best_lib_topic < 15.0:
         live_pool = []
-        live_pool.extend(fresh_refs(query_openalex_papers(api_query, ex_dois, ex_titles, per_page=6)))
+        live_pool.extend(fresh_live_refs(query_openalex_papers(api_query, ex_dois, ex_titles, per_page=6)))
         if len(live_pool) < 4:
-            live_pool.extend(fresh_refs(query_crossref_papers(api_query, ex_dois, ex_titles, rows=10)))
+            live_pool.extend(fresh_live_refs(query_crossref_papers(api_query, ex_dois, ex_titles, rows=10)))
         if not live_pool:
-            live_pool.extend(fresh_refs(query_semantic_scholar_papers(api_query, ex_dois, ex_titles, limit=6)))
+            live_pool.extend(fresh_live_refs(query_semantic_scholar_papers(api_query, ex_dois, ex_titles, limit=6)))
 
         if live_pool:
             live_scored = sorted(
@@ -1535,11 +1552,11 @@ def fetch_academic_reference(
         return choose(best_lib_item)
 
     # Live API fallback if library had zero unused entries
-    live_pool = fresh_refs(query_openalex_papers(api_query, ex_dois, ex_titles, per_page=6))
+    live_pool = fresh_live_refs(query_openalex_papers(api_query, ex_dois, ex_titles, per_page=6))
     if not live_pool:
-        live_pool = fresh_refs(query_crossref_papers(api_query, ex_dois, ex_titles, rows=10))
+        live_pool = fresh_live_refs(query_crossref_papers(api_query, ex_dois, ex_titles, rows=10))
     if not live_pool:
-        live_pool = fresh_refs(query_semantic_scholar_papers(api_query, ex_dois, ex_titles, limit=6))
+        live_pool = fresh_live_refs(query_semantic_scholar_papers(api_query, ex_dois, ex_titles, limit=6))
     if live_pool:
         return choose(live_pool[0])
 
@@ -1567,8 +1584,9 @@ def fetch_academic_reference(
             "year": 2013,
         },
     ]
-    for b in fresh_refs(STATIC_BACKUPS):
-        return choose(b)
+    for b in STATIC_BACKUPS:
+        if is_fresh(b):
+            return choose(b)
     log_domain_exclusions()
     raise ValueError("無可用的不重複延伸文獻；停止合成")
 
