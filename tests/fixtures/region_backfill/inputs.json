@@ -1,0 +1,279 @@
+{
+  "pools": {
+    "intl": [
+      {
+        "source": "虛構 RSS",
+        "title": "Fixture nonprofit governance intl 1",
+        "url": "https://news.invalid/intl/1",
+        "summary": "PRIVATE_FIXTURE_FULL_TEXT_ONLY",
+        "pub_date": "2026-12-22",
+        "relevance_score": 99
+      },
+      {
+        "source": "虛構 RSS",
+        "title": "Fixture nonprofit governance intl 2",
+        "url": "https://news.invalid/intl/2",
+        "summary": "PRIVATE_FIXTURE_FULL_TEXT_ONLY",
+        "pub_date": "2026-12-22",
+        "relevance_score": 98
+      },
+      {
+        "source": "虛構 RSS",
+        "title": "Fixture nonprofit governance intl 3",
+        "url": "https://news.invalid/intl/3",
+        "summary": "PRIVATE_FIXTURE_FULL_TEXT_ONLY",
+        "pub_date": "2026-12-22",
+        "relevance_score": 97
+      }
+    ],
+    "tw": [
+      {
+        "source": "虛構 RSS",
+        "title": "Fixture nonprofit governance tw 1",
+        "url": "https://news.invalid/tw/1",
+        "summary": "PRIVATE_FIXTURE_FULL_TEXT_ONLY",
+        "pub_date": "2026-12-22",
+        "relevance_score": 89
+      },
+      {
+        "source": "虛構 RSS",
+        "title": "Fixture nonprofit governance tw 2",
+        "url": "https://news.invalid/tw/2",
+        "summary": "PRIVATE_FIXTURE_FULL_TEXT_ONLY",
+        "pub_date": "2026-12-22",
+        "relevance_score": 88
+      },
+      {
+        "source": "虛構 RSS",
+        "title": "Fixture nonprofit governance tw 3",
+        "url": "https://news.invalid/tw/3",
+        "summary": "PRIVATE_FIXTURE_FULL_TEXT_ONLY",
+        "pub_date": "2026-12-22",
+        "relevance_score": 87
+      }
+    ],
+    "jp": [
+      {
+        "source": "虛構 RSS",
+        "title": "Fixture nonprofit governance jp 1",
+        "url": "https://news.invalid/jp/1",
+        "summary": "PRIVATE_FIXTURE_FULL_TEXT_ONLY",
+        "pub_date": "2026-12-22",
+        "relevance_score": 79
+      },
+      {
+        "source": "虛構 RSS",
+        "title": "Fixture nonprofit governance jp 2",
+        "url": "https://news.invalid/jp/2",
+        "summary": "PRIVATE_FIXTURE_FULL_TEXT_ONLY",
+        "pub_date": "2026-12-22",
+        "relevance_score": 78
+      }
+    ]
+  },
+  "old_jp": {
+    "url": "https://www.npo-homepage.go.jp/news/2026npohoujin-chousa-close",
+    "title": "2026年度（令和８年度）特定非営利活動法人に関する実態調査 - 内閣府",
+    "source": "假 RSS",
+    "pub_date": "2026-11-25",
+    "summary": "假摘要",
+    "relevance_score": 100
+  },
+  "history": [
+    {
+      "date_reported": "2026-11-25",
+      "url": "https://www.npo-homepage.go.jp/news/2026npohoujin-chousa-close",
+      "title_orig": "2026年度（令和８年度）特定非営利活動法人に関する実態調査 - 内閣府"
+    },
+    {
+      "date_reported": "2026-11-25",
+      "url": "https://papers.invalid/old",
+      "title_orig": "Different old title"
+    },
+    {
+      "date_reported": "2026-11-25",
+      "url": "https://news.invalid/intl/existing",
+      "title_orig": "Previously Reported Main"
+    }
+  ],
+  "refs": [
+    {
+      "titleOrig": "Fixture governance reference 1",
+      "doi": "10.9999/fixture-1",
+      "url": "https://doi.org/10.9999/fixture-1",
+      "authors": "Fixture Author",
+      "journal": "Fixture Journal",
+      "year": 2025,
+      "abstract": "PRIVATE_FIXTURE_ABSTRACT_ONLY"
+    },
+    {
+      "titleOrig": "Fixture governance reference 2",
+      "doi": "10.9999/fixture-2",
+      "url": "https://doi.org/10.9999/fixture-2",
+      "authors": "Fixture Author",
+      "journal": "Fixture Journal",
+      "year": 2025,
+      "abstract": "PRIVATE_FIXTURE_ABSTRACT_ONLY"
+    },
+    {
+      "titleOrig": "Fixture governance reference 3",
+      "doi": "10.9999/fixture-3",
+      "url": "https://doi.org/10.9999/fixture-3",
+      "authors": "Fixture Author",
+      "journal": "Fixture Journal",
+      "year": 2025,
+      "abstract": "PRIVATE_FIXTURE_ABSTRACT_ONLY"
+    },
+    {
+      "titleOrig": "Fixture governance reference 4",
+      "doi": "10.9999/fixture-4",
+      "url": "https://doi.org/10.9999/fixture-4",
+      "authors": "Fixture Author",
+      "journal": "Fixture Journal",
+      "year": 2025,
+      "abstract": "PRIVATE_FIXTURE_ABSTRACT_ONLY"
+    },
+    {
+      "titleOrig": "Fixture governance reference 5",
+      "doi": "10.9999/fixture-5",
+      "url": "https://doi.org/10.9999/fixture-5",
+      "authors": "Fixture Author",
+      "journal": "Fixture Journal",
+      "year": 2025,
+      "abstract": "PRIVATE_FIXTURE_ABSTRACT_ONLY"
+    },
+    {
+      "titleOrig": "Fixture governance reference 6",
+      "doi": "10.9999/fixture-6",
+      "url": "https://doi.org/10.9999/fixture-6",
+      "authors": "Fixture Author",
+      "journal": "Fixture Journal",
+      "year": 2025,
+      "abstract": "PRIVATE_FIXTURE_ABSTRACT_ONLY"
+    },
+    {
+      "titleOrig": "Fixture governance reference 7",
+      "doi": "10.9999/fixture-7",
+      "url": "https://doi.org/10.9999/fixture-7",
+      "authors": "Fixture Author",
+      "journal": "Fixture Journal",
+      "year": 2025,
+      "abstract": "PRIVATE_FIXTURE_ABSTRACT_ONLY"
+    },
+    {
+      "titleOrig": "Fixture governance reference 8",
+      "doi": "10.9999/fixture-8",
+      "url": "https://doi.org/10.9999/fixture-8",
+      "authors": "Fixture Author",
+      "journal": "Fixture Journal",
+      "year": 2025,
+      "abstract": "PRIVATE_FIXTURE_ABSTRACT_ONLY"
+    },
+    {
+      "titleOrig": "Fixture governance reference 9",
+      "doi": "10.9999/fixture-9",
+      "url": "https://doi.org/10.9999/fixture-9",
+      "authors": "Fixture Author",
+      "journal": "Fixture Journal",
+      "year": 2025,
+      "abstract": "PRIVATE_FIXTURE_ABSTRACT_ONLY"
+    },
+    {
+      "titleOrig": "Fixture governance reference 10",
+      "doi": "10.9999/fixture-10",
+      "url": "https://doi.org/10.9999/fixture-10",
+      "authors": "Fixture Author",
+      "journal": "Fixture Journal",
+      "year": 2025,
+      "abstract": "PRIVATE_FIXTURE_ABSTRACT_ONLY"
+    },
+    {
+      "titleOrig": "Fixture governance reference 11",
+      "doi": "10.9999/fixture-11",
+      "url": "https://doi.org/10.9999/fixture-11",
+      "authors": "Fixture Author",
+      "journal": "Fixture Journal",
+      "year": 2025,
+      "abstract": "PRIVATE_FIXTURE_ABSTRACT_ONLY"
+    },
+    {
+      "titleOrig": "Fixture governance reference 12",
+      "doi": "10.9999/fixture-12",
+      "url": "https://doi.org/10.9999/fixture-12",
+      "authors": "Fixture Author",
+      "journal": "Fixture Journal",
+      "year": 2025,
+      "abstract": "PRIVATE_FIXTURE_ABSTRACT_ONLY"
+    }
+  ],
+  "old_ref": {
+    "titleOrig": "Fixture previously reported paper",
+    "url": "https://papers.invalid/old/",
+    "doi": "10.9999/previous",
+    "authors": "Fixture Author",
+    "journal": "Fixture Journal",
+    "year": 2025,
+    "abstract": "PRIVATE_FIXTURE_ABSTRACT_ONLY"
+  },
+  "model_report": {
+    "articles": [
+      {
+        "titleZh": "測試焦點 1",
+        "region": "模型錯誤區域",
+        "doi": "10.9999/previous",
+        "bullets": [
+          {
+            "text": "【假論點】測試",
+            "quote": "PRIVATE_FIXTURE_FULL_TEXT_ONLY"
+          }
+        ],
+        "refs": [
+          {
+            "titleOrig": "假文獻"
+          }
+        ]
+      },
+      {
+        "titleZh": "測試焦點 2",
+        "region": "模型錯誤區域",
+        "doi": "10.9999/previous",
+        "bullets": [
+          {
+            "text": "【假論點】測試",
+            "quote": "PRIVATE_FIXTURE_FULL_TEXT_ONLY"
+          }
+        ],
+        "refs": [
+          {
+            "titleOrig": "假文獻"
+          }
+        ]
+      },
+      {
+        "titleZh": "測試焦點 3",
+        "region": "模型錯誤區域",
+        "doi": "10.9999/previous",
+        "bullets": [
+          {
+            "text": "【假論點】測試",
+            "quote": "PRIVATE_FIXTURE_FULL_TEXT_ONLY"
+          }
+        ],
+        "refs": [
+          {
+            "titleOrig": "假文獻"
+          }
+        ]
+      }
+    ]
+  },
+  "usage": {
+    "candidatesTokenCount": 4321,
+    "thoughtsTokenCount": 123
+  },
+  "removed_fallback_slugs": [
+    "reimagining-our-civic-data-systems",
+    "rightplus.org/2026/11/18",
+    "2026npohoujin-chousa-close"
+  ]
+}

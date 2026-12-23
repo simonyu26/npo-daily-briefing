@@ -5,8 +5,9 @@ ITEM_FIELDS = ('code', 'titleZh', 'titleOrig', 'shortTitle', 'authors', 'publish
 
 
 def archive_report(report):
-    def item(value):
-        result = {key: value[key] for key in ITEM_FIELDS if key in value}
+    def item(value, main=False):
+        fields = ITEM_FIELDS + (('region', 'focusLabel', 'backfillNote') if main else ())
+        result = {key: value[key] for key in fields if key in value}
         # Nested unknown fields must not sneak a source全文 into public data either.
         for key in ('tags', 'concepts', 'critiques'):
             if key in result:
@@ -15,5 +16,5 @@ def archive_report(report):
         result['refs'] = [item(ref) for ref in value.get('refs', [])]
         return {key: val for key, val in result.items() if key in ('bullets', 'refs', 'tags', 'concepts', 'critiques') or isinstance(val, (str, int, float, bool)) or val is None}
     result = {k: report[k] for k in ('date', 'title', 'weekday', 'topic', 'theme_en') if k in report}
-    result['articles'] = [item(article) for article in report['articles']]
+    result['articles'] = [item(article, main=True) for article in report['articles']]
     return result

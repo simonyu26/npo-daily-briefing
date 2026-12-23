@@ -169,7 +169,9 @@ def test_pipeline_fake_rss_gemini_and_history(tmp_path, monkeypatch, inputs):
     source = {'url': report['articles'][0]['url'], 'title': 'Test article', 'source': '假 RSS', 'summary': report['articles'][0]['full_text']}
     def fake_harvest(records, **kwargs):
         assert all(r['date_reported'] < report['date'] for r in records)
-        return ([copy.deepcopy(source)], [copy.deepcopy(source)], [copy.deepcopy(source)])
+        return ([copy.deepcopy(source)],
+                [{**source, 'url': source['url'] + '-tw', 'title': source['title'] + ' TW'}],
+                [{**source, 'url': source['url'] + '-jp', 'title': source['title'] + ' JP'}])
     monkeypatch.setattr(generator, 'harvest_multi_sources', fake_harvest)
     budgets = []
     def fake_selection(key, candidates, *args, **kwargs):
@@ -187,7 +189,9 @@ def test_pipeline_fake_rss_gemini_and_history(tmp_path, monkeypatch, inputs):
         assert budgets[0].max_wait == 180 and budgets[0].delays == (20,)
         assert kwargs['retry_budget'].max_wait == 720
         assert all(budget.deadline is kwargs['retry_budget'].deadline for budget in budgets)
-        return json.dumps(report)
+        model_report = copy.deepcopy(report)
+        model_report['articles'] = [copy.deepcopy(report['articles'][0]) for _ in range(3)]
+        return json.dumps(model_report)
     monkeypatch.setattr(generator, 'call_gemini_synthesis', fake_synthesis)
     generator.main()
     artifact = tmp_path / 'index.html'
