@@ -35,6 +35,22 @@ except ImportError:
 
 # Timezone & Theme Config
 TAIWAN_TZ = datetime.timezone(datetime.timedelta(hours=8))
+MAX_ARTICLE_AGE_DAYS = 30
+
+NONPROFIT_REFERENCE_TERMS = (
+    "nonprofit", "non-profit", "not-for-profit", "NGO", "NPO", "charity",
+    "charitable", "philanthrop", "civil society", "voluntary", "volunteer",
+    "third sector", "foundation", "social enterprise", "donor", "fundrais",
+    "非營利", "公益", "慈善", "志工", "基金會", "社會企業", "市民社会",
+    "特定非営利", "寄附", "助成",
+)
+# English terms match at the start of a word (including inflected forms);
+# Chinese/Japanese terms need no whitespace or word boundary.
+_NONPROFIT_REFERENCE_PATTERN = re.compile(
+    "|".join(r"(?<![A-Za-z0-9])" + re.escape(term) if term.isascii() else re.escape(term)
+             for term in NONPROFIT_REFERENCE_TERMS),
+    re.IGNORECASE,
+)
 
 DAY_THEMES = {
     0: ("週一", "週一｜策略與使命創新", "Strategy & Social Innovation", ["strategy", "innovation", "transformation", "ai", "digital"]),
@@ -682,7 +698,7 @@ def _format_item_date_iso(item, default_date_str):
 
 
 def fetch_rss_feed(feed_url, source_name):
-    print(f"  📡 擷取 {source_name} ({feed_url})...", flush=True)
+    print(f"  📡 擷取 {source_name}...", flush=True)
     items = []
     try:
         code, _, _, xml_data = _http_get_bytes(feed_url, headers=HTTP_HEADERS, timeout=12)
@@ -705,7 +721,9 @@ def fetch_rss_feed(feed_url, source_name):
                 ns = "{http://www.w3.org/2005/Atom}"
                 title_elem = item.find(f"{ns}title")
                 link_elem = item.find(f"{ns}link")
-                pub_elem = item.find(f"{ns}published") or item.find(f"{ns}updated")
+                # Atom updated is not a publication date; do not admit older
+                # entries merely because they were recently modified.
+                pub_elem = item.find(f"{ns}published")
                 desc_elem = item.find(f"{ns}content") or item.find(f"{ns}summary")
                 title = (title_elem.text or "").strip() if title_elem is not None else ""
                 link = (link_elem.attrib.get("href", "") if link_elem is not None else "").strip()
@@ -788,7 +806,7 @@ def score_candidate_relevance(item, theme_keywords=None, target_date=None):
     if any(k in src for k in ("ssir", "npq", "alliance", "right plus", "npost", "內閣府", "npoweb", "janpia", "jfra")):
         score += 4.0
 
-    # 3. Recency scoring (prefer RULES.md 7-day window)
+    # 3. Recency scoring (prefer recent articles within the hard 30-day window)
     if target_date:
         try:
             ref_dt = datetime.datetime.strptime(target_date, "%Y-%m-%d").replace(tzinfo=TAIWAN_TZ) + datetime.timedelta(hours=23, minutes=59)
@@ -824,10 +842,14 @@ def score_candidate_relevance(item, theme_keywords=None, target_date=None):
     return round(score, 2)
 
 
-def _select_verified_pool(raw_items, past_urls, past_titles, theme_keywords, target_date=None, max_valid=8, max_probes=20, prior_keys=None):
-    """Deduplicate against past_records, pre-rank by heuristic score, probe HTTP 200 up to max_valid."""
+def _select_verified_pool(raw_items, past_urls, past_titles, theme_keywords, target_date=None, max_valid=8, max_probes=20, prior_keys=None, freshness_counts=None):
+    """Deduplicate, enforce publication date, rank, then probe HTTP 200 up to max_valid."""
     seen_urls = set()
     fresh = []
+    if freshness_counts is None:
+        freshness_counts = defaultdict(int)
+    target_day = (datetime.date.fromisoformat(target_date) if target_date
+                  else datetime.datetime.now(TAIWAN_TZ).date())
     prior_keys = set(prior_keys or ())
     prior_keys.update(identity_set([{"url": url} for url in past_urls]))
     prior_keys.update(identity_set([{"titleOrig": title} for title in past_titles]))
@@ -839,6 +861,15 @@ def _select_verified_pool(raw_items, past_urls, past_titles, theme_keywords, tar
         if candidate_identity(item) & prior_keys or u in seen_urls:
             continue
         seen_urls.add(u)
+        # Use the actual publication field, not an inferred date in a headline.
+        pub_dt = _parse_pub_date_to_dt(item.get("pub_date", ""))
+        if pub_dt is None or pub_dt.date() > target_day:
+            freshness_counts["unknown_or_future"] += 1
+            continue
+        # 30 calendar dates including the target date (age 0 through 29).
+        if (target_day - pub_dt.date()).days >= MAX_ARTICLE_AGE_DAYS:
+            freshness_counts["old"] += 1
+            continue
         copy_item = dict(item)
         copy_item["relevance_score"] = score_candidate_relevance(copy_item, theme_keywords, target_date=target_date)
         fresh.append(copy_item)
@@ -938,6 +969,12 @@ def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
     past_urls = {r.get("url", "") for r in past_records if r.get("url")}
     past_titles = {r.get("title_orig", "") for r in past_records if r.get("title_orig")}
     prior_keys = identity_set(past_records)
+    freshness_counts = {region: defaultdict(int) for region in REGION_NAMES}
+
+    def log_freshness(region):
+        counts = freshness_counts[region]
+        print(f"  {REGION_NAMES[region]}區新鮮度排除：過舊 {counts['old']} 篇；"
+              f"日期不明或未來 {counts['unknown_or_future']} 篇", flush=True)
 
     print("🌐 [1/3] 正在檢索國際非營利智庫前沿情報 (SSIR / NPQ / Alliance)...", flush=True)
     intl_raw = []
@@ -945,7 +982,8 @@ def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
     intl_raw.extend(fetch_rss_feed("https://nonprofitquarterly.org/feed/", "Nonprofit Quarterly (NPQ)"))
     intl_raw.extend(fetch_rss_feed("https://www.alliancemagazine.org/feed/", "Alliance Magazine"))
 
-    intl_candidates = _select_verified_pool(intl_raw, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=8, prior_keys=prior_keys)
+    intl_candidates = _select_verified_pool(intl_raw, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=8, prior_keys=prior_keys, freshness_counts=freshness_counts["intl"])
+    log_freshness("intl")
     print(f"  ✅ 國際智庫通過 200 OK 驗證候選篇數: {len(intl_candidates)}", flush=True)
 
     print("🇹🇼 [2/3] 正在檢索台灣在地倡議、自律與政策法規 (多多益善 / 報導者 / NPOst)...", flush=True)
@@ -954,7 +992,8 @@ def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
     tw_raw.extend(fetch_rss_feed("https://www.twreporter.org/a/rss2.xml", "報導者 The Reporter"))
     tw_raw.extend(fetch_rss_feed("https://npost.tw/feed", "NPOst 公益交流站"))
 
-    tw_candidates = _select_verified_pool(tw_raw, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=8, prior_keys=prior_keys)
+    tw_candidates = _select_verified_pool(tw_raw, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=8, prior_keys=prior_keys, freshness_counts=freshness_counts["tw"])
+    log_freshness("tw")
     print(f"  ✅ 台灣在地通過 200 OK 驗證候選篇數: {len(tw_candidates)}", flush=True)
 
     print("🇯🇵 [3/3] 正在檢索日本與東亞公益創新與制度改革 (内閣府 / NPOweb / 自治體)...", flush=True)
@@ -962,7 +1001,7 @@ def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
     jp_raw.extend(fetch_rss_feed("https://www.npo-homepage.go.jp/npo_news/feed/rdf", "日本內閣府 NPO 首頁公報"))
     jp_raw.extend(fetch_rss_feed("https://www.npoweb.jp/feed/", "日本NPOセンター (NPOweb)"))
 
-    jp_candidates = _select_verified_pool(jp_raw, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=8, prior_keys=prior_keys)
+    jp_candidates = _select_verified_pool(jp_raw, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=8, prior_keys=prior_keys, freshness_counts=freshness_counts["jp"])
 
     if not jp_candidates:
         EAST_ASIA_FALLBACK_POOL = [
@@ -1002,8 +1041,9 @@ def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
                 "summary": "日本神奈川縣推動之 NPO 應援指定寄附制度，透過故鄉納稅與地方自治體平台串聯在地非營利組織。",
             },
         ]
-        jp_candidates = _select_verified_pool(EAST_ASIA_FALLBACK_POOL, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=5, prior_keys=prior_keys)
+        jp_candidates = _select_verified_pool(EAST_ASIA_FALLBACK_POOL, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=5, prior_keys=prior_keys, freshness_counts=freshness_counts["jp"])
 
+    log_freshness("jp")
     print(f"  ✅ 日本東亞通過 200 OK 驗證候選篇數: {len(jp_candidates)}", flush=True)
     return intl_candidates, tw_candidates, jp_candidates
 
@@ -1417,6 +1457,12 @@ def _build_crisp_api_query(keywords, region="intl"):
     return " ".join(parts[:6])
 
 
+def _is_nonprofit_reference(item):
+    """Require a domain term in available title or abstract, never journal alone."""
+    return any(_NONPROFIT_REFERENCE_PATTERN.search(item.get(field) or "")
+               for field in ("titleOrig", "abstract"))
+
+
 def fetch_academic_reference(
     topic_keywords,
     region,
@@ -1438,16 +1484,30 @@ def fetch_academic_reference(
     blocked.update(identity_set([{"doi": doi} for doi in ex_dois]))
     blocked.update(identity_set([{"titleOrig": title} for title in ex_titles]))
 
-    def is_fresh(item):
+    excluded_domain = set()
+
+    def is_eligible(item):
         keys = candidate_identity(item)
-        return bool(keys and not keys & blocked)
+        if not keys or keys & blocked:
+            return False
+        if not _is_nonprofit_reference(item):
+            excluded_domain.add(frozenset(keys))
+            return False
+        return True
 
     def fresh_refs(items):
-        return [item for item in items if is_fresh(item)]
+        return [item for item in items if is_eligible(item)]
+
+    def log_domain_exclusions():
+        print(f"  延伸文獻領域排除：{len(excluded_domain)} 篇", flush=True)
+
+    def choose(item):
+        log_domain_exclusions()
+        return enrich_ref_abstract(item)
 
     keywords = _extract_search_keywords(topic_keywords, article_summary, theme_keywords, region=region)
     scored_lib = [entry for entry in _load_curated_library_candidates(repo_root, ex_dois, ex_titles, keywords, region)
-                  if is_fresh(entry[2])]
+                  if is_eligible(entry[2])]
 
     api_query = _build_crisp_api_query(keywords, region=region)
     best_lib_total, best_lib_topic, best_lib_item = scored_lib[0] if scored_lib else (-999.0, -1.0, None)
@@ -1469,10 +1529,10 @@ def fetch_academic_reference(
             )
             best_live_total, best_live_topic, best_live_item = live_scored[0]
             if best_live_topic > best_lib_topic or best_live_total >= best_lib_total or prefer_live_api:
-                return enrich_ref_abstract(best_live_item)
+                return choose(best_live_item)
 
     if best_lib_item is not None:
-        return enrich_ref_abstract(best_lib_item)
+        return choose(best_lib_item)
 
     # Live API fallback if library had zero unused entries
     live_pool = fresh_refs(query_openalex_papers(api_query, ex_dois, ex_titles, per_page=6))
@@ -1481,7 +1541,7 @@ def fetch_academic_reference(
     if not live_pool:
         live_pool = fresh_refs(query_semantic_scholar_papers(api_query, ex_dois, ex_titles, limit=6))
     if live_pool:
-        return enrich_ref_abstract(live_pool[0])
+        return choose(live_pool[0])
 
     # Last-resort verified static backups (filtered by exclusion sets)
     STATIC_BACKUPS = [
@@ -1508,7 +1568,8 @@ def fetch_academic_reference(
         },
     ]
     for b in fresh_refs(STATIC_BACKUPS):
-        return enrich_ref_abstract(b)
+        return choose(b)
+    log_domain_exclusions()
     raise ValueError("無可用的不重複延伸文獻；停止合成")
 
 
