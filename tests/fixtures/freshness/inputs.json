@@ -1,0 +1,35 @@
+{
+  "target_date": "2026-12-23",
+  "articles": [
+    {"title": "Fixture September weekly bulletin", "url": "https://news.invalid/old-september", "pub_date": "2026-09-15"},
+    {"title": "Fixture earliest accepted article", "url": "https://news.invalid/nov24", "pub_date": "2026-11-24"},
+    {"title": "Fixture just outside window", "url": "https://news.invalid/nov23", "pub_date": "2026-11-23"},
+    {"title": "Fixture missing date", "url": "https://news.invalid/no-date"},
+    {"title": "Fixture today's report", "url": "https://news.invalid/today", "pub_date": "2026-12-23"},
+    {"title": "Fixture future report", "url": "https://news.invalid/future", "pub_date": "2026-12-24"},
+    {"title": "Fixture invalid date 12月22日", "url": "https://news.invalid/bad-date", "pub_date": "not-a-date"},
+    {"title": "Fixture UTC at Taipei midnight", "url": "https://news.invalid/utc-in", "pub_date": "2026-11-23T16:00:00Z"},
+    {"title": "Fixture UTC just before Taipei midnight", "url": "https://news.invalid/utc-out", "pub_date": "2026-11-23T15:59:59Z"}
+  ],
+  "references": [
+    {"titleOrig": "Fixture plasma protein analysis", "doi": "10.9999/fixture-medicine", "journal": "Fixture Nonprofit Journal", "abstract": "Ongoing research measures blood plasma proteins."},
+    {"titleOrig": "Fixture trends in PHILANTHROPY", "doi": "10.9999/fixture-philanthropy", "abstract": "A study of organizational finance."},
+    {"titleOrig": "虛構組織研究", "doi": "10.9999/fixture-zh", "abstract": "本文探討非營利組織的財務管理。"},
+    {"titleOrig": "特定非営利活動法人の経営に関する架空の研究", "doi": "10.9999/fixture-ja", "abstract": ""},
+    {"titleOrig": "Fixture social enterprise governance", "doi": "10.9999/fixture-en", "abstract": ""}
+  ],
+  "review_library": [
+    {"titleOrig": "The Multiple Sources of Mission Drift", "doi": "10.9999/fixture-mission-drift", "url": "https://doi.org/10.9999/fixture-mission-drift", "abstract": ""},
+    {"titleOrig": "Deciding Together: Shifting Power and Resources Through Participatory Grantmaking", "doi": "10.9999/fixture-participatory-grantmaking", "url": "https://doi.org/10.9999/fixture-participatory-grantmaking", "abstract": ""}
+  ],
+  "review_live": [
+    {"titleOrig": "Living donor kidney transplantation outcomes", "doi": "10.9999/fixture-living-donor", "abstract": "", "expected": false},
+    {"titleOrig": "Comprehensive High-Depth Proteomic Analysis of Plasma Extracellular Vesicles Containing Preparations in Rett Syndrome", "doi": "10.9999/fixture-rett", "abstract": "funded by the Rett Syndrome Research Foundation", "expected": false},
+    {"titleOrig": "Volunteer motivation in community foundations", "doi": "10.9999/fixture-volunteer-foundations", "abstract": "", "expected": true},
+    {"titleOrig": "Talent Philanthropy: Investing in Nonprofit People", "doi": "10.9999/fixture-talent-philanthropy", "abstract": "", "expected": true},
+    {"titleOrig": "Donor study", "doi": "10.9999/fixture-repeat-donor", "abstract": "DONORS and donor outcomes", "expected": false},
+    {"titleOrig": "Volunteer motivation", "doi": "10.9999/fixture-split-weak", "abstract": "Community FOUNDATIONS", "expected": true},
+    {"titleOrig": "寄附の研究", "doi": "10.9999/fixture-jp-weak", "abstract": "助成の仕組みを調査する。", "expected": true},
+    {"titleOrig": "Foundation reporting", "doi": "10.9999/fixture-weak-journal", "journal": "Volunteer Research Journal", "abstract": "", "expected": false}
+  ]
+}
