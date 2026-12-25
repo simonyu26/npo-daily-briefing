@@ -139,12 +139,14 @@ def run_template(report, actions):
 const nodes = {}, opened = [];
 let checked = [];
 const document = {
+    activeElement: null,
     getElementById(id) {
         if (!nodes[id]) {
             const classes = new Set();
-            nodes[id] = {innerHTML:"",textContent:"",value:"",style:{},
+            nodes[id] = {id,innerHTML:"",textContent:"",value:"",style:{},isConnected:true,
+                focus:()=>{document.activeElement=nodes[id];},
                 classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),contains:x=>classes.has(x)},
-                addEventListener:(event, fn)=>{nodes[id][event]=fn;}};
+                addEventListener:(event, fn)=>{nodes[id][event]=()=>fn({currentTarget:nodes[id]});}};
         }
         return nodes[id];
     },
@@ -161,7 +163,7 @@ let activeMeta = {date:report.date}, ARTICLES=report.articles, curArtIdx=0;
         section('function splitHeadingAndBody(', 'function renderServerlessFallback('),
         section('function buildArchiveIssueUrl(', 'function renderAll() {'),
         section('function renderAll() {', 'function hitTest('),
-        section('document.getElementById("obs-modal-sync-btn").addEventListener("click", () => {', '\n\n  window.addEventListener'),
+        section('document.getElementById("obs-modal-sync-btn").addEventListener("click", event => {', '\n\n  window.addEventListener'),
         'renderAll();',
         actions,
     ])
@@ -255,3 +257,24 @@ console.log(JSON.stringify({results,opened}));
     assert all(result['results'])
     q = urllib.parse.parse_qs(urllib.parse.urlsplit(result['opened'][0]).query)
     assert a.parse_request(q['title'][0], q['body'][0])[-1] == ['same-tag']
+
+def test_modal_accessible_focus_and_local_invalid_tag(setup):
+    report = json.loads((setup.data / f'{DATE}.json').read_text())
+    result = run_template(report, '''
+const opener = document.getElementById("opener");
+opener.focus();
+handleSaveClick("reg_FOC-1", "both", "status", opener);
+const entered = document.activeElement.id === "tag-modal-title";
+const value = "<img src=x onerror=alert(1)>";
+nodes["modal-custom-tags"].value = value;
+confirmTagModal(true);
+const error = nodes["modal-tag-error"].textContent;
+const open = nodes["tag-modal"].classList.contains("show");
+let prevented=false, stopped=false;
+handleTagModalKeydown({key:"Escape",preventDefault(){prevented=true;},stopPropagation(){stopped=true;}});
+console.log(JSON.stringify({entered,open,error,opened,prevented,stopped,
+    restored:document.activeElement===opener && !nodes["tag-modal"].classList.contains("show")}));
+''')
+    assert result['entered'] and result['open'] and result['restored']
+    assert result['prevented'] and result['stopped'] and not result['opened']
+    assert '<img src=x onerror=alert(1)>' in result['error']

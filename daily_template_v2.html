@@ -1072,7 +1072,17 @@
   }
   .modal-backdrop.show { display: flex; }
   #tag-modal { z-index: 10000; }
-  #tag-modal .modal-box { max-height: 90vh; overflow-y: auto; }
+  #tag-modal .modal-box { min-width: 0; max-height: 90vh; overflow-y: auto; }
+  #modal-base-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  #modal-base-tags .tag-chip { max-width: 100%; overflow-wrap: anywhere; }
+  #tag-modal .btn-save-main,
+  #tag-modal .btn-save-sub,
+  #modal-custom-tags { min-height: 44px; max-width: 100%; }
+  #tag-modal .sug-item > div { min-width: 0; overflow-wrap: anywhere; }
+  #modal-tag-error { color: var(--ink); overflow-wrap: anywhere; }
+  @media (max-width: 480px) {
+    #tag-modal .modal-box { padding: 16px; }
+  }
   .modal-box {
     background: #fff;
     border-radius: 14px;
@@ -1382,14 +1392,14 @@
 <body>
 
 <!-- 儲存前確認新標籤 Modal -->
-<div class="modal-backdrop" id="tag-modal">
+<div class="modal-backdrop" id="tag-modal" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title" onkeydown="handleTagModalKeydown(event)">
   <div class="modal-box">
-    <div class="modal-title">🏷️ 典藏前確認標籤</div>
+    <div class="modal-title" id="tag-modal-title" tabindex="-1">🏷️ 典藏前確認標籤</div>
     <div style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;line-height:1.6;">
       標籤將隨典藏要求公開，請勿輸入個人資料或私人分類。
     </div>
     <div style="font-size:0.82rem;margin-bottom:10px;">
-      <strong>📌 原有標準標籤：</strong><span id="modal-base-tags"></span>
+      <strong>📌 原有標準標籤：</strong><div id="modal-base-tags"></div>
     </div>
     <div style="font-size:0.84rem;font-weight:700;color:#92400e;margin-bottom:6px;">💡 請勾選您同意新增的標籤：</div>
     <div id="modal-sug-list" style="margin-bottom:12px;"></div>
@@ -1397,11 +1407,11 @@
       <label for="modal-custom-tags" style="font-size:0.8rem;color:var(--muted);display:block;margin-bottom:4px;">✏️ 手動新增標籤（小寫英數及連字號，以逗號分隔，每個最多 40 字元，最多新增 10 個）：</label>
       <input type="text" id="modal-custom-tags" placeholder="例如：ai-governance, urban-planning, civic-tech" style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.86rem;font-family:monospace;" />
     </div>
-    <p id="modal-tag-error" role="alert" style="font-size:0.84rem;color:#b91c1c;margin:0 0 10px;"></p>
+    <p id="modal-tag-error" role="alert" style="font-size:0.84rem;margin:0 0 10px;"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
       <button class="btn-save-sub" onclick="closeTagModal()">取消</button>
-      <button class="btn-save-sub" onclick="confirmTagModal(false)">🛡️ 僅用標準標籤存入</button>
-      <button class="btn-save-main" onclick="confirmTagModal(true)">✅ 納入勾選新標籤並存入</button>
+      <button class="btn-save-sub" onclick="confirmTagModal(false)">只用標準標籤，前往 GitHub</button>
+      <button class="btn-save-main" onclick="confirmTagModal(true)">納入新增標籤，前往 GitHub</button>
     </div>
   </div>
 </div>
@@ -3548,11 +3558,11 @@ function registerSaveItem(itemObj, isMain, parent) {
   return key;
 }
 
-function handleSaveClick(regKey, target, statusId) {
+function handleSaveClick(regKey, target, statusId, opener) {
   const entry = window.__SAVE_REGISTRY[regKey];
   if (!entry) return;
   const payload = makePayload(entry.itemObj, entry.isMain, target, entry.parent);
-  openTagModal(payload, statusId);
+  openTagModal(payload, statusId, opener);
 }
 
 function openObsidianModalFromKey(regKey) {
@@ -3627,19 +3637,21 @@ function splitHeadingAndBody(raw) {
 
 let pendingSavePayload = null;
 let pendingStatusId = null;
+let tagModalOpener = null;
 
 function validArchiveTag(tag) {
   return typeof tag === "string" && tag.length <= 40 &&
     !/[^a-z0-9-]/.test(tag) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(tag);
 }
 
-function openTagModal(payload, statusId) {
+function openTagModal(payload, statusId, opener = document.activeElement) {
   // Capture the report identity while opening the dialog, not on confirmation.
   pendingSavePayload = { ...payload, tags: [...payload.tags] };
   pendingStatusId = statusId;
+  tagModalOpener = opener;
 
   document.getElementById("modal-base-tags").innerHTML = pendingSavePayload.tags
-    .map(t => `<span class="tag-chip" style="margin-right:4px;">${escapeHtml(t)}</span>`)
+    .map(t => `<span class="tag-chip">${escapeHtml(t)}</span>`)
     .join("");
 
   const suggestedTags = (payload.suggestedTags || []).filter(st =>
@@ -3662,12 +3674,36 @@ function openTagModal(payload, statusId) {
   document.getElementById("modal-custom-tags").value = "";
   document.getElementById("modal-tag-error").textContent = "";
   document.getElementById("tag-modal").classList.add("show");
+  // Focus the heading instead of raising the mobile keyboard on open.
+  document.getElementById("tag-modal-title").focus();
 }
 
 function closeTagModal() {
   document.getElementById("tag-modal").classList.remove("show");
   pendingSavePayload = null;
   pendingStatusId = null;
+  const opener = tagModalOpener;
+  tagModalOpener = null;
+  if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+}
+
+function handleTagModalKeydown(event) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    closeTagModal();
+  } else if (event.key === "Tab") {
+    const controls = document.getElementById("tag-modal").querySelectorAll("input, button");
+    const first = controls[0], last = controls[controls.length - 1];
+    const focused = document.activeElement;
+    if (event.shiftKey && (focused === first || focused.id === "tag-modal-title")) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && focused === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
 }
 
 function confirmTagModal(includeSuggested) {
@@ -3679,8 +3715,13 @@ function confirmTagModal(includeSuggested) {
     // Delimiter spaces are allowed; do not silently normalize the tags.
     if (customRaw !== "") chosen.push(...customRaw.split(",").map(tag => tag.replace(/^ +| +$/g, "")));
     const error = document.getElementById("modal-tag-error");
-    if (!chosen.every(validArchiveTag)) {
-      error.textContent = "標籤格式不符，請修正後再送出。";
+    const invalid = chosen.find(tag => !validArchiveTag(tag));
+    if (invalid !== undefined) {
+      // Show only in the local dialog; never include invalid input in an issue or log.
+      const label = invalid.length > 40 ? invalid.slice(0, 40) + "…" : invalid;
+      error.textContent = invalid
+        ? `標籤「${label}」格式不符，請修正後再送出。`
+        : "標籤不可為空，請修正後再送出。";
       return;
     }
     const base = new Set(pendingSavePayload.tags);
@@ -3767,8 +3808,8 @@ function buildSaveButtonsHtml(itemObj, isMain, parent) {
   const regKey = registerSaveItem(itemObj, isMain, parent);
   return `
     <div class="save-actions">
-      <button type="button" class="btn-save-main" onclick="handleSaveClick('${regKey}', 'both', '${statusId}')">📥 典藏（筆記庫＋Zotero）</button>
-      <button type="button" class="btn-save-sub" onclick="handleSaveClick('${regKey}', 'zotero', '${statusId}')">僅 Zotero</button>
+      <button type="button" class="btn-save-main" onclick="handleSaveClick('${regKey}', 'both', '${statusId}', this)">📥 典藏（筆記庫＋Zotero）</button>
+      <button type="button" class="btn-save-sub" onclick="handleSaveClick('${regKey}', 'zotero', '${statusId}', this)">僅 Zotero</button>
       <button type="button" class="btn-save-sub" onclick="openObsidianModalFromKey('${regKey}')">預覽／下載 .md／複製 Markdown</button>
       <span id="${statusId}"></span>
     </div>
@@ -4117,9 +4158,9 @@ function bindArchipelagoEvents() {
       document.getElementById("obs-modal-status").textContent = "⚠️ 複製失敗，請手動全選上方程式碼區塊。";
     }
   });
-  document.getElementById("obs-modal-sync-btn").addEventListener("click", () => {
+  document.getElementById("obs-modal-sync-btn").addEventListener("click", event => {
     if (!window.__OBS_MODAL_DATA || !window.__OBS_MODAL_DATA.itemPayload) return;
-    openTagModal(window.__OBS_MODAL_DATA.itemPayload, "obs-modal-status");
+    openTagModal(window.__OBS_MODAL_DATA.itemPayload, "obs-modal-status", event.currentTarget);
   });
 
   window.addEventListener("resize", resizeCanvas);
