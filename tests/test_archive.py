@@ -240,7 +240,7 @@ def test_public_issue_status_never_contains_private_path(setup, monkeypatch, cap
     s = setup
     monkeypatch.chdir(s.data.parent)
     monkeypatch.setattr(a, 'GitHub', lambda *args: s.api)
-    monkeypatch.setattr(a, 'archive', lambda *args: '已加入 PR #1；Zotero 已建立')
+    monkeypatch.setattr(a, '_archive_parsed', lambda *args: '已加入 PR #1；Zotero 已建立')
     env = {'GITHUB_REPOSITORY': a.SOURCE_REPO, 'GH_TOKEN': 'fake-test', 'ISSUE_NUMBER': '5',
            'ISSUE_AUTHOR': 'simonyu26', 'ISSUE_LABELS': '["典藏"]', 'ISSUE_TITLE': '典藏 2026-12-10 FOC-1', 'ISSUE_BODY': body(), 'EXCLUDED_ITEMS': '[]'}
     s.api.issues = [fake_issue(5, title=env['ISSUE_TITLE'], content=env['ISSUE_BODY'])]
@@ -384,7 +384,7 @@ def test_template_issue_buttons_execute_javascript_without_network():
         assert parsed.netloc == 'github.com' and parsed.path == '/simonyu26/npo-daily-briefing/issues/new'
         query = urllib.parse.parse_qs(parsed.query)
         assert query == {'labels': ['典藏'], 'title': ['典藏 2026-12-10 REF-1A'], 'body': [body(code='REF-1A', target=target)]}
-        assert a.parse_request(query['title'][0], query['body'][0]) == ('2026-12-10', 'REF-1A', target)
+        assert a.parse_request(query['title'][0], query['body'][0]) == ('2026-12-10', 'REF-1A', target, [])
 
 
 def test_unsafe_existing_pending_change_cannot_push(setup):
