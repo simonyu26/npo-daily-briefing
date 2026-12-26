@@ -48,8 +48,8 @@ def identity(item):
 def validate_report(report, history, library):
     data = copy.deepcopy(report)
     articles = data['articles']
-    if not articles or len(articles) > 3:
-        raise ValueError('主文章篇數必須為 1～3 篇')
+    if not articles or len(articles) > 4:
+        raise ValueError('主文章篇數必須為 1～4 篇')
     prior = set()
     for record in history:
         if record.get('date_reported', '') < data['date']:
@@ -94,7 +94,8 @@ def public_report(report):
 
 def footer(data):
     reasons = '；'.join(data.get('exclusions', []))
-    return f'<footer id="grounding-exclusions">今日已排除 {len(data.get("exclusions", []))} 筆{html.escape("：" + reasons) if reasons else ""}</footer>'
+    shortfall = f'<div id="grounding-shortfall">{html.escape(data["shortfall"])}</div>' if data.get("shortfall") else ""
+    return shortfall + f'<footer id="grounding-exclusions">今日已排除 {len(data.get("exclusions", []))} 筆{html.escape("：" + reasons) if reasons else ""}</footer>'
 
 
 def check_html(rendered):

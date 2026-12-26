@@ -15,6 +15,6 @@ def archive_report(report):
         result['bullets'] = [{k: b[k] for k in ('text', 'quote', 'quoteZh') if isinstance(b.get(k), str)} for b in value.get('bullets', []) if isinstance(b, dict)]
         result['refs'] = [item(ref) for ref in value.get('refs', [])]
         return {key: val for key, val in result.items() if key in ('bullets', 'refs', 'tags', 'concepts', 'critiques') or isinstance(val, (str, int, float, bool)) or val is None}
-    result = {k: report[k] for k in ('date', 'title', 'weekday', 'topic', 'theme_en') if k in report}
+    result = {k: report[k] for k in ('date', 'title', 'weekday', 'topic', 'theme_en', 'shortfall') if k in report}
     result['articles'] = [item(article, main=True) for article in report['articles']]
     return result
