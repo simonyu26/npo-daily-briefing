@@ -15,6 +15,7 @@ import urllib.error
 import ssl
 import email.utils
 import random
+import unicodedata
 import time
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -846,7 +847,7 @@ def score_candidate_relevance(item, theme_keywords=None, target_date=None):
 
     # Dedicated NPO source boost vs general investigative journalism
     src = (item.get("source") or "").lower()
-    if any(k in src for k in ("ssir", "npq", "alliance", "right plus", "npost", "內閣府", "npoweb", "janpia", "jfra")):
+    if any(k in src for k in ("ssir", "npq", "alliance", "right plus", "npost", "內閣府", "npoweb", "janpia", "jfra", "日本npoセンター", "janic")):
         score += 4.0
 
     # 3. Recency scoring (prefer recent articles within the hard 30-day window)
@@ -1063,11 +1064,22 @@ def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
 
     print("🇯🇵 [3/3] 正在檢索日本與東亞公益創新與制度改革...", flush=True)
     jp_raw = []
-    japan_sources = json.loads(JAPAN_SOURCES_PATH.read_text(encoding="utf-8"))
+    japan_config = json.loads(JAPAN_SOURCES_PATH.read_text(encoding="utf-8"))
+    japan_sources = japan_config["sources"]
+    # Use precise announcement phrases, not domain words such as 寄付.
+    excluded_terms = [unicodedata.normalize("NFKC", term).casefold()
+                      for term in japan_config["excluded_title_terms"] if term.strip()]
+    excluded_count = 0
     for source in japan_sources:
         items = fetch_rss_feed(source["url"], source["name"])
         print(f"  {source['name']}：讀取 {len(items)} 篇", flush=True)
-        jp_raw.extend(items)
+        for item in items:
+            title = unicodedata.normalize("NFKC", item.get("title") or "").casefold()
+            if any(term in title for term in excluded_terms):
+                excluded_count += 1
+            else:
+                jp_raw.append(item)
+    print(f"  日本區公告排除：{excluded_count} 篇", flush=True)
 
     jp_candidates = _select_verified_pool(
         jp_raw, past_urls, past_titles, theme_keywords, target_date=target_date,
