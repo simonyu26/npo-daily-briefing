@@ -48,8 +48,8 @@ def identity(item):
 def validate_report(report, history, library):
     data = copy.deepcopy(report)
     articles = data['articles']
-    if not articles or len(articles) > 3:
-        raise ValueError('主文章篇數必須為 1～3 篇')
+    if not articles or len(articles) > 4:
+        raise ValueError('主文章篇數必須為 1～4 篇')
     prior = set()
     for record in history:
         if record.get('date_reported', '') < data['date']:
@@ -60,14 +60,14 @@ def validate_report(report, history, library):
             if identity(item) & prior:
                 raise ValueError('主文章或延伸文獻與今天以前的歷史重複')
     excluded = list(data.get("exclusions", []))
+    missing_quotes = 0
+    quote_reason = '引句無法在來源文字找到'
     for article in articles:
         for bullet in article.get('bullets', []):
             if not valid_quote(bullet.get('quote'), article.get('full_text', '')):
-                was_missing = bullet.get('quote') == NO_QUOTE
+                missing_quotes += 1
                 bullet['quote'] = NO_QUOTE
                 bullet.pop('quoteZh', None)
-                if not was_missing or not report.get('exclusions'):
-                    excluded.append('引句無法在來源文字找到')
         refs = []
         for ref in article.get('refs', []):
             has_doi = re.match(r'^10\.\d{4,9}/\S+$', re.sub(r'^https?://doi.org/', '', str(ref.get('doi') or ''), flags=re.I))
@@ -77,6 +77,9 @@ def validate_report(report, history, library):
             else:
                 excluded.append('延伸文獻無 DOI 且不在已驗證文獻庫')
         article['refs'] = refs
+    # Count all missing quotes, including model-supplied placeholders. A second
+    # validation of the already-normalized report must not count them again.
+    excluded.extend([quote_reason] * max(0, missing_quotes - excluded.count(quote_reason)))
     data['exclusions'] = excluded
     return data
 
@@ -94,7 +97,8 @@ def public_report(report):
 
 def footer(data):
     reasons = '；'.join(data.get('exclusions', []))
-    return f'<footer id="grounding-exclusions">今日已排除 {len(data.get("exclusions", []))} 筆{html.escape("：" + reasons) if reasons else ""}</footer>'
+    shortfall = f'<div id="grounding-shortfall">{html.escape(data["shortfall"])}</div>' if data.get("shortfall") else ""
+    return shortfall + f'<footer id="grounding-exclusions">今日已排除 {len(data.get("exclusions", []))} 筆{html.escape("：" + reasons) if reasons else ""}</footer>'
 
 
 def check_html(rendered):
