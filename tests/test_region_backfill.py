@@ -72,10 +72,15 @@ def pipeline(tmp_path, monkeypatch):
 
     def post(url, **kwargs):
         payload = json.loads(kwargs['data'])
-        assert payload['generationConfig']['temperature'] == 0.2
         calls.append((url, payload))
+        if payload['generationConfig']['temperature'] == 0.1:
+            # Invalid selection deliberately exercises ranking fallback.
+            result = {}
+        else:
+            result = copy.deepcopy(fixture['model_report'])
+            result['articles'] = result['articles'][:len(lookup)]
         data = {'candidates': [{'finishReason': 'STOP', 'content': {'parts': [
-            {'text': json.dumps(fixture['model_report'])}]}}], 'usageMetadata': fixture['usage']}
+            {'text': json.dumps(result)}]}}], 'usageMetadata': fixture['usage']}
         return SimpleNamespace(status_code=200, headers={}, json=lambda: data)
     monkeypatch.setattr(g, 'requests', SimpleNamespace(post=post))
     return SimpleNamespace(root=tmp_path, fixture=fixture, pools=pools, history=history, probes=probes,
@@ -105,28 +110,28 @@ console.log(JSON.stringify(nodes));
     return json.loads(subprocess.run(['node', '-e', program], check=True, text=True, capture_output=True).stdout)
 
 
-@pytest.mark.parametrize('missing,idx,zh', [('jp', 2, '日本'), ('tw', 1, '台灣')])
+@pytest.mark.parametrize('missing,idx,zh', [('jp', 3, '日本'), ('tw', 2, '台灣')])
 def test_missing_region_real_pipeline_renders_card_and_uses_intl_refs(pipeline, missing, idx, zh, capsys):
     pipeline.pools[missing] = []
     g.main()
     evidence_file = pipeline.root / '.grounding' / f'{DAY}.json'
     evidence = json.loads(evidence_file.read_text())
     report = evidence['report']
-    assert len(report['articles']) == 3
+    assert len(report['articles']) == 4
     article = report['articles'][idx]
-    assert article['url'] == pipeline.fixture['pools']['intl'][1]['url']
+    assert article['url'] == pipeline.fixture['pools']['intl'][2]['url']
     assert article['region'] == '國際（補位）'
     assert article['focusLabel'] == f'FOCUS {idx + 1:02d} 國際（補位）'
     assert article['backfillNote'] == f'今日{zh}來源無新文章，由國際補位'
     assert article['doi'] == ''
     assert pipeline.lookup[idx] == (article['url'], 'intl')
-    assert len(pipeline.lookup) == len(pipeline.queries) == 3
+    assert len(pipeline.lookup) == len(pipeline.queries) == 4
     if missing == 'jp':
         assert 'japan' not in pipeline.queries[idx].lower()
-    assert len(pipeline.calls) == 1
-    prompt = pipeline.calls[0][1]['contents'][0]['parts'][0]['text']
+    assert len(pipeline.calls) == 2
+    prompt = pipeline.calls[-1][1]['contents'][0]['parts'][0]['text']
     assert f'【焦點 {idx + 1:02d}・國際（補位）' in prompt
-    assert ('【焦點 03・日本' if missing == 'jp' else '【焦點 02・台灣') not in prompt
+    assert ('【焦點 04・日本' if missing == 'jp' else '【焦點 03・台灣') not in prompt
     assert pipeline.probes.count(article['url']) == 1
     assert validate_report(report, evidence['history'], evidence['library']) == report
     artifact = pipeline.root / 'index.html'
@@ -146,7 +151,7 @@ def test_missing_region_real_pipeline_renders_card_and_uses_intl_refs(pipeline, 
         used.update(identity(item))
     assert all(len(art['refs']) == 2 for art in report['articles'])
     output = capsys.readouterr()
-    assert f'{zh}區無新候選，由國際第 2 名補位' in output.out
+    assert f'{zh}區無新候選，由國際第 3 名補位' in output.out
     assert re.search(r'Gemini 合成 gemini-3\.8-flash 耗時：\d+\.\d+ 秒；candidatesTokenCount=4321；thoughtsTokenCount=123；finishReason=STOP', output.out)
     for stage in ('Stage-1', '全文擷取', '延伸文獻', '合成'):
         assert re.search(stage + r'耗時：\d+\.\d+ 秒', output.out)
@@ -164,8 +169,8 @@ def test_dec22_previously_reported_cabinet_article_cannot_return(pipeline):
     evidence_file = pipeline.root / '.grounding' / f'{DAY}.json'
     evidence = json.loads(evidence_file.read_text())
     articles = evidence['report']['articles']
-    assert len(articles) == 3
-    assert articles[2]['url'] == pipeline.pools['intl'][2]['url']
+    assert len(articles) == 4
+    assert articles[3]['url'] == pipeline.pools['intl'][3]['url']
     assert all(art['url'] != pipeline.fixture['old_jp']['url'] for art in articles)
     assert all(art['url'] != old_intl['url'] for art in articles)
     assert old_intl['url'] not in pipeline.probes
@@ -174,11 +179,10 @@ def test_dec22_previously_reported_cabinet_article_cannot_return(pipeline):
     assert verify(['--evidence', str(evidence_file), str(pipeline.root / 'index.html')]) == 0
 
 
-def test_insufficient_international_candidates_stop_before_synthesis_and_notify(pipeline, capsys):
-    pipeline.pools['jp'] = []
-    pipeline.pools['intl'] = pipeline.pools['intl'][:1]
-    assert len(pipeline.pools['tw']) > 1
-    with pytest.raises(ValueError, match='國際候選池不足'):
+def test_all_regions_empty_stop_before_synthesis_and_notify(pipeline, capsys):
+    for region in pipeline.pools:
+        pipeline.pools[region] = []
+    with pytest.raises(ValueError, match='所有區域無新候選'):
         g.main()
     assert pipeline.calls == pipeline.lookup == []
     assert not (pipeline.root / 'index.html').exists()
@@ -279,3 +283,124 @@ def test_synthesis_logs_every_attempt_without_printing_model_payload(monkeypatch
     assert 'candidatesTokenCount=未提供；thoughtsTokenCount=未提供；finishReason=未提供' in lines[0]
     assert 'candidatesTokenCount=4321；thoughtsTokenCount=123；finishReason=STOP' in lines[1]
     assert all('PRIVATE_FIXTURE' not in line for line in lines)
+
+
+@pytest.mark.parametrize('counts,expected,missing', [
+    ((3,1,1),4,''),
+    ((3,0,0),3,'日本區'),
+    ((0,1,1),2,'國際區'),
+    ((0,0,1),1,'國際區、台灣區'),
+])
+def test_actual_counts_publish_with_contiguous_codes(pipeline, counts, expected, missing, capsys):
+    for region, count in zip(('intl','tw','jp'), counts):
+        pipeline.pools[region] = pipeline.pools[region][:count]
+    g.main()
+    evidence_file = pipeline.root / '.grounding' / f'{DAY}.json'
+    report = json.loads(evidence_file.read_text())['report']
+    assert [art['code'] for art in report['articles']] == [f'FOC-{i}' for i in range(1,expected+1)]
+    assert len(pipeline.calls) == 2
+    if missing:
+        assert report['shortfall'] == f'今日僅 {expected} 篇：{missing}無新文章，國際候選不足'
+    else:
+        assert 'shortfall' not in report
+    if counts == (3,0,0):
+        assert report['articles'][-1]['backfillNote'] == '今日台灣來源無新文章，由國際補位'
+    artifact = pipeline.root / 'index.html'
+    assert verify(['--evidence',str(evidence_file),str(artifact)]) == 0
+    assert f'今日 {expected} 個重點快覽' in render_card(artifact,expected-1)['briefing-box']['innerHTML']
+    history = json.loads((pipeline.root/'reported_history.json').read_text())
+    mains = [r for r in history if r['date_reported']==DAY and '(延伸文獻)' not in r['day_topic']]
+    assert len(mains)==expected and all(r.get('focusLabel') and r.get('region') for r in mains)
+    assert len(g.build_history_data(history,'2026-12-23')['recentDays'][0]['articles']) == expected
+    if expected == 4:
+        from scripts import archive_item
+        for code in ('FOC-4','REF-4A','REF-4B'):
+            assert archive_item.parse_request(f'典藏 {DAY} {code}',f'date: {DAY}\ncode: {code}\ntarget: both')[:2] == (DAY,code)
+            item, is_main = archive_item.load_item(pipeline.root,DAY,code)
+            assert item['code']==code and is_main==(code=='FOC-4')
+
+
+def test_actual_reference_counts_and_empty_card(pipeline, monkeypatch):
+    original_pair = g.fetch_academic_references_pair
+    counts = [0, 1, 2, 2]
+    def filtered(*args, **kwargs):
+        pair, titles, dois = original_pair(*args, **kwargs)
+        return pair[:counts[len(pipeline.lookup)-1]], titles, dois
+    monkeypatch.setattr(g,'fetch_academic_references_pair',filtered)
+    original_post = g.requests.post
+    def post(url, **kwargs):
+        response = original_post(url, **kwargs)
+        if json.loads(kwargs['data'])['generationConfig']['temperature'] == 0.2:
+            data = response.json()
+            report = json.loads(data['candidates'][0]['content']['parts'][0]['text'])
+            for art,count in zip(report['articles'],counts):
+                art['refs'] = art['refs'][:count]
+            data['candidates'][0]['content']['parts'][0]['text'] = json.dumps(report)
+            response.json = lambda: data
+        return response
+    monkeypatch.setattr(g.requests,'post',post)
+    g.main()
+    evidence_file = pipeline.root / '.grounding' / f'{DAY}.json'
+    report = json.loads(evidence_file.read_text())['report']
+    assert [len(art['refs']) for art in report['articles']] == counts
+    assert report['exclusions'].count('未找到合格延伸文獻') == 3
+    artifact = pipeline.root/'index.html'
+    card = render_card(artifact,0)['art-card']['innerHTML']
+    assert '本篇沒有延伸文獻' in card and 'class="ref-list"' not in card
+    assert verify(['--evidence',str(evidence_file),str(artifact)]) == 0
+
+
+@pytest.mark.parametrize('count',[0,1,2])
+def test_reference_pair_returns_only_actual_qualified_items(monkeypatch,tmp_path,count):
+    refs = copy.deepcopy(DATA['refs'][:count])
+    def fetch(*args, **kwargs):
+        if not refs:
+            raise g.NoQualifiedReference('無可用的不重複延伸文獻')
+        return refs.pop(0)
+    monkeypatch.setattr(g,'fetch_academic_reference',fetch)
+    actual,_,_ = g.fetch_academic_references_pair(DATA['pools']['intl'][0],'intl',[],tmp_path)
+    assert len(actual)==count
+    monkeypatch.setattr(g,'fetch_academic_reference',lambda *args,**kwargs: (_ for _ in ()).throw(ValueError('程式錯誤')))
+    with pytest.raises(ValueError,match='程式錯誤'):
+        g.fetch_academic_references_pair(DATA['pools']['intl'][0],'intl',[],tmp_path)
+
+
+def test_cross_region_duplicate_uses_own_remaining_before_international():
+    pools = copy.deepcopy(DATA['pools'])
+    shared = pools['intl'][0]
+    own = pools['tw'][0]
+    pools['tw'] = [shared,own]
+    selected = {'intl':pools['intl'][:2], 'tw':shared, 'jp':pools['jp'][0]}
+    result = g.fill_region_slots(g.REGION_SLOTS,pools,selected)
+    assert result[2]['url']==own['url'] and result[2]['source_region']=='tw'
+
+
+@pytest.mark.parametrize('missing', [None, 'tw', 'jp'])
+def test_synthesis_prompt_tags_follow_real_source(missing):
+    pools = copy.deepcopy(DATA['pools'])
+    if missing:
+        pools[missing] = []
+    selected = g.fill_region_slots(g.REGION_SLOTS, pools, {})
+    prompt = g.build_synthesis_prompt(DAY, '星期二', '測試', selected, [[] for _ in selected])
+    schema = json.loads(prompt.split('僅輸出有效 JSON（無多餘文字）：\n', 1)[1])
+    tags = {
+        'intl': (['strategy', 'innovation', 'global'], 'strategy'),
+        'tw': (['taiwan', 'policy', 'advocacy'], 'taiwan'),
+        'jp': (['japan', 'philanthropy', 'co-creation'], 'japan'),
+    }
+    assert len(schema['articles']) == 4
+    for item,article in zip(selected,schema['articles']):
+        expected,suggested = tags[item['source_region']]
+        assert article['tags'] == expected
+        assert article['suggestedTags'][0]['tag'] == suggested
+        if item['source_region'] != item['slot_region']:
+            assert article['region'] == '國際（補位）'
+            assert not {'taiwan','japan'} & set(article['tags'])
+
+
+def test_one_international_article_shortfall_is_not_empty(pipeline):
+    pipeline.pools['intl'] = pipeline.pools['intl'][:1]
+    g.main()
+    report = json.loads((pipeline.root/'.grounding'/f'{DAY}.json').read_text())['report']
+    assert len(report['articles']) == 3
+    assert report['shortfall'] == '今日僅 3 篇：國際區新文章不足，國際候選不足'

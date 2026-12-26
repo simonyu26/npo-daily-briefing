@@ -32,7 +32,9 @@ def isolated_state(monkeypatch):
 def pipeline(tmp_path, monkeypatch):
     report = json.loads((Path(__file__).parent / 'fixtures/report.json').read_text())
     article = report['articles'][0]
-    report['articles'] = [{**copy.deepcopy(article), 'titleOrig': 'Test article ' + key, 'titleZh': '測試主文 ' + key, 'url': article['url'] + '-' + key} for key in ['intl', 'tw', 'jp']]
+    report['articles'] = [{**copy.deepcopy(article), 'titleOrig': 'Test article ' + key, 'titleZh': '測試主文 ' + key, 'url': article['url'] + '-' + key} for key in ['intl', 'intl2', 'tw', 'jp']]
+    for i, art in enumerate(report['articles'], 1):
+        art.update(code=f'FOC-{i}', refs=[])
     history = json.loads((Path(__file__).parent / 'fixtures/history.json').read_text())
     library = json.loads((Path(__file__).parent / 'fixtures/library.json').read_text())
     (tmp_path / 'daily_template_v2.html').write_text((ROOT / 'daily_template_v2.html').read_text())
@@ -45,8 +47,8 @@ def pipeline(tmp_path, monkeypatch):
     monkeypatch.setenv('GITHUB_OUTPUT', str(tmp_path / 'outputs'))
     monkeypatch.delenv('GEMINI_SYNTHESIS_MODELS', raising=False)
     monkeypatch.setattr(generator, 'get_available_models', lambda key: list(DEFAULT))
-    pools = {key: [dict(url=article['url'], title='虛構候選-' + key + '-' + str(index), source='假 RSS', summary=article['full_text']) for index in range(2)]
-             for key, article in zip(['intl', 'tw', 'jp'], report['articles'])}
+    pools = {key: [dict(url=article['url'] + '-' + str(index), title='虛構候選-' + key + '-' + str(index), source='假 RSS', summary=article['full_text']) for index in range(2)]
+             for key, article in zip(['intl', 'tw', 'jp'], [report['articles'][i] for i in (0, 2, 3)])}
     monkeypatch.setattr(generator, 'harvest_multi_sources', lambda *args, **kwargs: tuple(copy.deepcopy(pools[key]) for key in ['intl', 'tw', 'jp']))
     monkeypatch.setattr(generator, 'fetch_article_full_text', lambda url, summary: (summary, '假摘要'))
     monkeypatch.setattr(generator, 'fetch_academic_references_pair', lambda *args, **kwargs: ([], set(), set()))
@@ -99,9 +101,9 @@ def test_normal_and_stage1_fallback_keep_two_requests(pipeline, stage1_mode, mon
     if stage1_mode == 'daily-quota':
         assert DAILY_QUOTA_NOTICE in output
     if stage1_mode != 'normal':
-        assert all(selected[0][region] == pipeline.pools[region][0] for region in selected[0])
+        assert all(selected[0][region] == (pipeline.pools[region][:2] if region == 'intl' else pipeline.pools[region][0]) for region in selected[0])
     else:
-        assert all(selected[0][region] == pipeline.pools[region][DATA['selection'][region]] for region in selected[0])
+        assert all(selected[0][region] == ([pipeline.pools[region][i] for i in DATA['selection'][region]] if region == 'intl' else pipeline.pools[region][DATA['selection'][region]]) for region in selected[0])
 
 
 def test_synthesis_keeps_three_retries_and_total_counter(pipeline, capsys):
@@ -180,6 +182,12 @@ def test_notification_workflow_passes_only_quota_flag():
 
 @pytest.mark.parametrize('invalid', [
     None, [], {'intl': 0},
+    {'intl': [0,0], 'tw': 0, 'jp': 0, 'reasons': DATA['selection']['reasons']},
+    {'intl': [0,2], 'tw': 0, 'jp': 0, 'reasons': DATA['selection']['reasons']},
+    {'intl': [0], 'tw': 0, 'jp': 0, 'reasons': DATA['selection']['reasons']},
+    {'intl': [0,True], 'tw': 0, 'jp': 0, 'reasons': DATA['selection']['reasons']},
+    {'intl': [0,1], 'tw': True, 'jp': 0, 'reasons': DATA['selection']['reasons']},
+    {'intl': [0,1], 'tw': 0, 'jp': 0, 'reasons': {'intl': '理由','tw':'理由','jp':' '}},
     {'intl': -1, 'tw': 0, 'jp': 0, 'reasons': DATA['selection']['reasons']},
     {'intl': 2, 'tw': 0, 'jp': 0, 'reasons': DATA['selection']['reasons']},
     {'intl': '1', 'tw': 0, 'jp': 0, 'reasons': DATA['selection']['reasons']},
@@ -196,15 +204,21 @@ def test_invalid_stage1_json_falls_back_all_regions_without_model_switch(monkeyp
     monkeypatch.setattr(generator, 'requests', SimpleNamespace(post=post))
     pools = {region: DATA['candidates'] for region in ['intl', 'tw', 'jp']}
     selected = generator.select_best_candidates_with_flash('假值', pools, '主題', [], DEFAULT)
-    assert selected == {region: candidates[0] for region, candidates in pools.items()}
+    assert selected == {region: candidates[:2] if region == "intl" else candidates[0] for region, candidates in pools.items()}
     assert len(calls) == generator._GEMINI_REQUEST_COUNT == 1
 
 
-def test_incomplete_pools_do_not_spend_a_request(monkeypatch):
-    monkeypatch.setattr(generator, 'requests', SimpleNamespace(post=lambda *args, **kwargs: pytest.fail('不得發請求')))
+def test_incomplete_pools_select_only_nonempty_regions(monkeypatch):
+    calls = []
+    def reply(*args, **kwargs):
+        calls.append(args)
+        return json.dumps({'intl':[1, 0], 'jp':1, 'reasons':{'intl':'理由','jp':'理由'}})
+    monkeypatch.setattr(generator, '_call_gemini_with_retries', reply)
     result = generator.select_best_candidates_with_flash('假值', {'intl': DATA['candidates'], 'tw': [], 'jp': DATA['candidates']}, '主題', [], DEFAULT)
-    assert result['tw'] is None and result['intl'] == DATA['candidates'][0]
-    assert generator._GEMINI_REQUEST_COUNT == 0
+    assert result == {'intl': DATA['candidates'][::-1], 'tw':None, 'jp':DATA['candidates'][1]}
+    assert len(calls) == 1
+    assert generator.select_best_candidates_with_flash('假值', {}, '主題', [], DEFAULT) == {'intl': [], 'tw': None, 'jp': None}
+    assert len(calls) == 1
 
 
 def test_stage1_temporary_429_uses_one_retry_then_falls_back(monkeypatch):
@@ -215,7 +229,7 @@ def test_stage1_temporary_429_uses_one_retry_then_falls_back(monkeypatch):
     monkeypatch.setattr(generator, 'requests', SimpleNamespace(post=post))
     pools = {region: DATA['candidates'] for region in ['intl', 'tw', 'jp']}
     result = generator.select_best_candidates_with_flash('假值', pools, '主題', [], DEFAULT)
-    assert result == {region: candidates[0] for region, candidates in pools.items()}
+    assert result == {region: candidates[:2] if region == "intl" else candidates[0] for region, candidates in pools.items()}
     assert len(calls) == generator._GEMINI_REQUEST_COUNT == 2
     assert all(DEFAULT[0] in url for url in calls)
     assert generator._DAILY_QUOTA_EXHAUSTED is False
@@ -230,5 +244,16 @@ def test_stage1_rejects_truncated_or_unframed_invalid_json(monkeypatch, raw):
         return SimpleNamespace(status_code=200, json=lambda: data)
     monkeypatch.setattr(generator, 'requests', SimpleNamespace(post=post))
     pools = {region: DATA['candidates'] for region in ['intl', 'tw', 'jp']}
-    assert generator.select_best_candidates_with_flash('假值', pools, '主題', [], DEFAULT) == {region: candidates[0] for region, candidates in pools.items()}
+    assert generator.select_best_candidates_with_flash('假值', pools, '主題', [], DEFAULT) == {region: candidates[:2] if region == "intl" else candidates[0] for region, candidates in pools.items()}
     assert len(calls) == 1 and generator._GEMINI_REQUEST_COUNT == 1
+
+
+def test_stage1_single_intl_candidate_is_valid(monkeypatch):
+    calls = []
+    def reply(*args, **kwargs):
+        calls.append(args)
+        return json.dumps({'intl':[0], 'reasons':{'intl':'理由'}})
+    monkeypatch.setattr(generator, '_call_gemini_with_retries', reply)
+    result = generator.select_best_candidates_with_flash('假值', {'intl': DATA['candidates'][:1]}, '主題', [], DEFAULT)
+    assert result == {'intl':DATA['candidates'][:1], 'tw':None, 'jp':None}
+    assert len(calls)==1

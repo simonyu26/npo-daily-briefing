@@ -76,9 +76,9 @@ def test_duplicates_rejected(inputs, field, value, reference):
         validate_report(report, history, library)
 
 
-def test_four_articles(inputs):
+def test_five_articles(inputs):
     report, history, library = inputs
-    report['articles'] *= 4
+    report['articles'] *= 5
     with pytest.raises(ValueError, match='篇數'):
         validate_report(report, history, library)
 
@@ -140,12 +140,12 @@ def test_configuration_and_optional_contact(monkeypatch):
         assert value in workflow
 
 
-@pytest.mark.parametrize('mode', ['four', 'duplicate', 'broken'])
+@pytest.mark.parametrize('mode', ['five', 'duplicate', 'broken'])
 def test_cli_hard_failures(tmp_path, inputs, mode):
     report, history, library = inputs
     checked = validate_report(report, history, library)
-    if mode == 'four':
-        checked['articles'] *= 4
+    if mode == 'five':
+        checked['articles'] *= 5
     elif mode == 'duplicate':
         checked['articles'][0]['url'] = history[0]['url']
     artifact = render(tmp_path, checked, history, library)
@@ -190,7 +190,7 @@ def test_pipeline_fake_rss_gemini_and_history(tmp_path, monkeypatch, inputs):
         assert kwargs['retry_budget'].max_wait == 720
         assert all(budget.deadline is kwargs['retry_budget'].deadline for budget in budgets)
         model_report = copy.deepcopy(report)
-        model_report['articles'] = [copy.deepcopy(report['articles'][0]) for _ in range(3)]
+        model_report['articles'] = [{**copy.deepcopy(report['articles'][0]), 'code':f'FOC-{i}', 'refs':[]} for i in range(1,4)]
         return json.dumps(model_report)
     monkeypatch.setattr(generator, 'call_gemini_synthesis', fake_synthesis)
     generator.main()
@@ -264,3 +264,19 @@ def test_gate_requires_valid_private_evidence(tmp_path, inputs, mode):
     else:
         artifact.write_text(artifact.read_text().replace('</body>', '<script id="grounding-evidence"></script></body>'))
     assert main(['--evidence', str(evidence), str(artifact)]) == 1
+
+
+def test_missing_quote_counts_with_other_exclusions_and_is_idempotent(tmp_path, inputs):
+    report, history, library = inputs
+    report['exclusions'] = ['未找到合格延伸文獻']
+    bullet = report['articles'][0]['bullets'][0]
+    report['articles'][0]['bullets'] = [
+        {**bullet, 'quote': NO_QUOTE, 'quoteZh': '不應保留'},
+        {**bullet, 'quote': 'Invalid fixture quotation'},
+        copy.deepcopy(bullet),
+    ]
+    checked = validate_report(report, history, library)
+    reason = '引句無法在來源文字找到'
+    assert checked['exclusions'] == ['未找到合格延伸文獻', reason, reason]
+    assert validate_report(checked, history, library) == checked
+    assert verify(render(tmp_path, checked, history, library)) == 0

@@ -1,5 +1,10 @@
 """模型呼叫只注入假回應；共用 conftest 阻擋所有連網。"""
 import io
+
+class FakeHTTPBody(io.BytesIO):
+    def getcode(self):
+        return 200
+
 import json
 import urllib.error
 from pathlib import Path
@@ -141,9 +146,9 @@ def test_urllib_404_and_max_tokens_share_same_guards(monkeypatch):
     def fake_open(request, **kwargs):
         calls.append(request)
         if len(calls) == 1:
-            raise urllib.error.HTTPError(request.full_url, 404, 'not found', {}, io.BytesIO(b'{"error":{"message":"gone"}}'))
+            raise urllib.error.HTTPError(request.full_url, 404, 'not found', {}, FakeHTTPBody(b'{"error":{"message":"gone"}}'))
         payload = json.dumps({'candidates': [{'finishReason': 'MAX_TOKENS'}]}).encode()
-        stream = io.BytesIO(payload)
+        stream = FakeHTTPBody(payload)
         return stream
     monkeypatch.setattr(generator.urllib.request, 'urlopen', fake_open)
     with pytest.raises(generator.GeminiCallError, match='404'):
@@ -211,7 +216,7 @@ def test_failed_listing_directly_tries_allowlist_with_404_cache(monkeypatch, mod
         if mode == 'exception':
             raise OSError('假的連線中斷')
         if mode == 'urllib':
-            raise urllib.error.HTTPError(url, 503, 'unavailable', {}, io.BytesIO(b'{"error":{"message":"unavailable"}}'))
+            raise urllib.error.HTTPError(url, 503, 'unavailable', {}, FakeHTTPBody(b'{"error":{"message":"unavailable"}}'))
         if mode == 'later-page' and len(gets) == 1:
             return 200, '', url, json.dumps({'models': [listed_model('lyria-3.5')], 'nextPageToken': 'next'}).encode()
         return 503, '', url, b'{"error":{"message":"unavailable"}}'
@@ -263,7 +268,7 @@ def test_urllib_fallback_keeps_tls_verification_enabled(monkeypatch):
     contexts = []
     def fake_open(request, **kwargs):
         contexts.append(kwargs['context'])
-        stream = io.BytesIO(json.dumps({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': '{}'}]}}]}).encode())
+        stream = FakeHTTPBody(json.dumps({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': '{}'}]}}]}).encode())
         stream.getcode = lambda: 200
         stream.geturl = lambda: request.full_url
         stream.headers = {}
@@ -289,11 +294,11 @@ def pools():
 
 
 def fallback_selection():
-    return {region: candidates[0] for region, candidates in pools().items()}
+    return {region: candidates[:2] if region == "intl" else candidates[0] for region, candidates in pools().items()}
 
 
 def selected_articles():
-    return {region: candidates[DATA['selection'][region]] for region, candidates in pools().items()}
+    return {region: [candidates[i] for i in DATA["selection"][region]] if region == "intl" else candidates[DATA["selection"][region]] for region, candidates in pools().items()}
 
 
 def retry_success(stage):
@@ -315,7 +320,7 @@ def test_transient_errors_then_success_same_model(monkeypatch, clean_routing, ca
         return 2.5
     monkeypatch.setattr(generator.random, 'uniform', jitter)
     def replies(model, count):
-        if count > (1 if stage == 'stage1' else 2):
+        if count > (1 if stage == "stage1" or "timeout" in str(failure) else 2):
             return retry_success(stage)
         if failure == 'timeout':
             return TimeoutError('假的連線逾時')
@@ -326,8 +331,8 @@ def test_transient_errors_then_success_same_model(monkeypatch, clean_routing, ca
         return response(status=failure)
     calls = install_post(monkeypatch, replies)
     result = run_retry_stage(stage)
-    assert [call[0] for call in calls] == [DEFAULT[0]] * (2 if stage == 'stage1' else 3)
-    assert clean_routing == ([22.5] if stage == 'stage1' else [22.5, 62.5])
+    assert [call[0] for call in calls] == [DEFAULT[0]] * (2 if stage == 'stage1' or 'timeout' in str(failure) else 3)
+    assert clean_routing == ([22.5] if stage == 'stage1' or 'timeout' in str(failure) else [22.5, 62.5])
     if failure == 429:
         assert '額度不足' in capsys.readouterr().out
     if stage == 'stage1':
@@ -386,10 +391,11 @@ def test_all_models_error_lists_each_final_status_and_attempts(monkeypatch, clea
     calls = install_post(monkeypatch, lambda *args: TimeoutError('假的逾時') if failure == 'TIMEOUT' else response(status=failure))
     with pytest.raises(RuntimeError) as error:
         run_retry_stage('synthesis')
-    assert len(calls) == 12
-    assert clean_routing == [20, 60, 120] * 3
+    attempts = 2 if failure == "TIMEOUT" else 4
+    assert len(calls) == attempts * 3
+    assert clean_routing == [20, 60, 120][:attempts-1] * 3
     for model in DEFAULT:
-        assert f'{model}:{failure}×4' in str(error.value)
+        assert f'{model}:{failure}×{attempts}' in str(error.value)
 
 
 def test_stage1_fallback_logs_all_last_statuses(monkeypatch, capsys):
@@ -448,8 +454,8 @@ def test_urllib_retry_after_uses_same_policy(monkeypatch, clean_routing):
         calls.append(request)
         if len(calls) == 1:
             raise urllib.error.HTTPError(request.full_url, 503, 'unavailable',
-                {'Retry-After': '80'}, io.BytesIO(b'{"error":{"message":"fake high demand"}}'))
-        return io.BytesIO(json.dumps({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': json.dumps(DATA['report'])}]}}]}).encode())
+                {'Retry-After': '80'}, FakeHTTPBody(b'{"error":{"message":"fake high demand"}}'))
+        return FakeHTTPBody(json.dumps({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': json.dumps(DATA['report'])}]}}]}).encode())
     monkeypatch.setattr(generator.urllib.request, 'urlopen', fake_open)
     assert json.loads(run_retry_stage('synthesis')) == DATA['report']
     assert len(calls) == 2 and clean_routing == [80]
@@ -472,7 +478,7 @@ def test_timeout_error_is_safely_logged(monkeypatch, capsys):
     with pytest.raises(RuntimeError) as error:
         run_retry_stage('synthesis', models=DEFAULT[:1])
     log = capsys.readouterr().out + str(error.value)
-    assert 'TIMEOUT×4' in log and '連線逾時' in log
+    assert 'TIMEOUT×2' in log and '連線逾時' in log
     assert '假憑證' not in log and 'private=' not in log
 
 
@@ -541,7 +547,7 @@ def test_deadline_counts_http_elapsed_time_and_sleep(monkeypatch):
 
 def test_deadline_rechecked_after_sleep_overshoot(monkeypatch):
     clock = FakeClock()
-    deadline = generator.GeminiDeadline(clock=clock, max_seconds=60)
+    deadline = generator.GeminiDeadline(clock=clock, max_seconds=180)
     def oversleep(seconds):
         clock.sleep(seconds + 50)
     budget = generator.GeminiRetryBudget(stage='stage1', deadline=deadline, sleep=oversleep)
@@ -588,8 +594,8 @@ def test_urllib_429_retry_info_and_daily_quota(monkeypatch, clean_routing):
         if len(calls) <= 2:
             message = 'per day quota' if len(calls) == 1 else 'temporary quota'
             data = {'error': {'message': message, 'details': [{'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '27s'}]}}
-            raise urllib.error.HTTPError(request.full_url, 429, 'quota', {}, io.BytesIO(json.dumps(data).encode()))
-        return io.BytesIO(json.dumps({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': json.dumps(DATA['report'])}]}}]}).encode())
+            raise urllib.error.HTTPError(request.full_url, 429, 'quota', {}, FakeHTTPBody(json.dumps(data).encode()))
+        return FakeHTTPBody(json.dumps({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': json.dumps(DATA['report'])}]}}]}).encode())
     monkeypatch.setattr(generator.urllib.request, 'urlopen', fake_open)
     run_retry_stage('synthesis')
     assert clean_routing == [27]
@@ -601,13 +607,14 @@ def test_stage1_and_synthesis_share_wall_clock_not_wait_budget(monkeypatch):
     deadline = generator.GeminiDeadline(clock=clock)
     selection = generator.GeminiRetryBudget(stage='stage1', deadline=deadline, sleep=clock.sleep)
     synthesis = generator.GeminiRetryBudget(deadline=deadline, sleep=clock.sleep)
-    clock.elapsed = 1430
+    clock.elapsed = 1310
     def replies(model, count):
         clock.elapsed += 25
         return response(status=503) if count == 1 else retry_success('stage1')
     calls = install_post(monkeypatch, replies)
     assert run_retry_stage('stage1', selection) == selected_articles()
-    assert clock.elapsed == 1500 and selection.waited == 20 and synthesis.waited == 0
+    assert clock.elapsed == 1380 and selection.waited == 20 and synthesis.waited == 0
+    clock.elapsed += 1
     with pytest.raises(generator.GeminiDeadlineExceeded) as error:
         run_retry_stage('synthesis', synthesis)
     assert len(calls) == 2 and f'{DEFAULT[0]}:200×2' in str(error.value)
@@ -623,3 +630,68 @@ def test_deadline_failure_not_hidden_by_exhausted_wait_budget(monkeypatch):
         run_retry_stage('synthesis', budget)
     assert len(calls) == 1 and f'{DEFAULT[0]}:503×1' in str(error.value)
     assert clock.waits == [] and budget.waited == 0
+
+
+@pytest.mark.parametrize('invalid', ['missing_article','invented_ref','missing_ref','wrong_ref_code','wrong_article_code'])
+def test_dynamic_synthesis_rejects_wrong_input_shape_and_switches_model(monkeypatch, invalid):
+    import copy
+    valid = copy.deepcopy(DATA['report'])
+    valid['articles'].append(copy.deepcopy(valid['articles'][-1]))
+    for idx,art in enumerate(valid['articles'],1):
+        art['code']=f'FOC-{idx}'
+        art['refs']=[{**art['refs'][0],'code':f'REF-{idx}{letter}'} for letter in 'AB'[:(idx-1)%3]]
+    counts=[len(a['refs']) for a in valid['articles']]
+    bad=copy.deepcopy(valid)
+    if invalid=='missing_article':
+        bad['articles'].pop()
+    elif invalid=='invented_ref':
+        bad['articles'][0]['refs']=copy.deepcopy(bad['articles'][1]['refs'])
+    elif invalid=='missing_ref':
+        bad['articles'][2]['refs'].pop()
+    elif invalid=='wrong_ref_code':
+        bad['articles'][2]['refs'][0]['code']='REF-2A'
+    else:
+        bad['articles'][0]['code']='FOC-2'
+    calls=install_post(monkeypatch,lambda model,n: response(json.dumps(bad if n==1 else valid)))
+    result=generator.call_gemini_synthesis('假值','假提示',DEFAULT,ref_counts=counts)
+    assert [c[0] for c in calls]==DEFAULT[:2] and json.loads(result)==valid
+
+
+def test_mixed_timeout_and_http_failure_does_not_reset_timeout_count(monkeypatch, clean_routing, capsys):
+    sequence=[TimeoutError('fake private'),response(status=503),TimeoutError('fake private'),response()]
+    calls=install_post(monkeypatch,lambda model,n:sequence[n-1])
+    run_retry_stage('synthesis')
+    assert [c[0] for c in calls]==[DEFAULT[0]]*3+[DEFAULT[1]]
+    assert clean_routing==[20,60]
+    log=capsys.readouterr().out
+    assert log.count('status=none；TIMEOUT')==2 and 'status=503' in log and 'status=200' in log
+    assert 'fake private' not in log
+
+
+def test_model_metadata_and_thinking_without_extra_requests(monkeypatch):
+    monkeypatch.setattr(generator,'_MODEL_METADATA',{
+        DEFAULT[0]:{'outputTokenLimit':100000},
+        DEFAULT[1]:{'outputTokenLimit':40000,'baseModelId':'models/gemini-2.5-flash'},
+    })
+    assert generator.synthesis_token_limit(DEFAULT[0]) == 65536
+    assert generator.synthesis_token_limit(DEFAULT[1]) == 40000
+    assert generator.synthesis_token_limit(DEFAULT[2]) == 32768
+    calls=install_post(monkeypatch,lambda model,n:response(status=400) if n==1 else response())
+    run_retry_stage('synthesis')
+    assert calls[0][2]['generationConfig']['thinkingConfig']=={'thinkingLevel':'LOW'}
+    assert calls[1][2]['generationConfig']['thinkingConfig']=={'thinkingBudget':2048}
+    assert [c[2]['generationConfig']['maxOutputTokens'] for c in calls]==[65536,40000]
+    monkeypatch.setattr(generator,'_MODEL_METADATA',{})
+    assert generator.synthesis_thinking_config(DEFAULT[1]) is None
+
+
+def test_research_timeout_reserves_synthesis_window():
+    clock=FakeClock()
+    deadline=generator.GeminiDeadline(clock=clock)
+    clock.elapsed=1370
+    with generator.research_deadline(deadline):
+        assert generator.research_timeout(25)==10
+        clock.elapsed=1380
+        with pytest.raises(generator.ResearchTimeExhausted):
+            generator.research_timeout(25)
+    assert generator.research_timeout(25)==25

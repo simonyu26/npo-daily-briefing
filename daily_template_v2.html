@@ -1392,7 +1392,7 @@
 <body>
 
 <!-- 儲存前確認新標籤 Modal -->
-<div class="modal-backdrop" id="tag-modal" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title" onkeydown="handleTagModalKeydown(event)">
+<div class="modal-backdrop" id="tag-modal" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title">
   <div class="modal-box">
     <div class="modal-title" id="tag-modal-title" tabindex="-1">🏷️ 典藏前確認標籤</div>
     <div style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;line-height:1.6;">
@@ -1533,7 +1533,7 @@
 
   <!-- 經典雜誌深讀工作區 -->
   <div class="reader-column" id="reader-workspace">
-    <!-- ⭐ 今日 3 個重點快覽 -->
+    <!-- ⭐ 今日重點快覽 -->
     <div class="briefing-box" id="briefing-box"></div>
 
     <!-- 焦點切換導航 -->
@@ -2001,7 +2001,8 @@ function resolveCrossDayData(activeMeta) {
           topic: dayObj.day_topic || (WEEKDAY_META[wId] ? WEEKDAY_META[wId].title : ""),
           archiveUrl: normalizeArchiveUrl(dayObj.archive_url || `${getArchiveLinkPrefix()}${dayObj.date}.html`),
           items: rawItems.map((m, idx) => ({
-            focusLabel: `FOCUS 0${idx + 1}`,
+            focusLabel: m.focusLabel || `FOCUS 0${idx + 1}`,
+            region: m.region || "", backfillNote: m.backfillNote || "",
             titleZh: m.title_zh || m.titleZh || m.title_orig || "",
             titleOrig: m.title_orig || m.titleOrig || "",
             url: m.url || "",
@@ -2042,7 +2043,8 @@ function resolveCrossDayData(activeMeta) {
             topic: (list[0] && (list[0].day_topic || list[0].topic)) || WEEKDAY_META[wk].title,
             archiveUrl: normalizeArchiveUrl((list[0] && (list[0].archive_url || list[0].archiveUrl)) || `${getArchiveLinkPrefix()}${dStr}.html`),
             items: list.map((m, idx) => ({
-              focusLabel: `FOCUS 0${idx + 1}`,
+              focusLabel: m.focusLabel || `FOCUS 0${idx + 1}`,
+              region: m.region || "", backfillNote: m.backfillNote || "",
               titleZh: m.title_zh || m.titleZh || m.title_orig || "",
               titleOrig: m.title_orig || m.titleOrig || "",
               url: m.url || "",
@@ -2066,7 +2068,7 @@ function resolveCrossDayData(activeMeta) {
       Object.keys(grouped).forEach(d => {
         const list = grouped[d];
         const mains = list.filter(x => !(x.day_topic || "").includes("(延伸文獻)"));
-        const useList = (mains.length ? mains : list).slice(0, 3);
+        const useList = (mains.length ? mains : list);
         const wId = getWeekdayIdFromDate(d);
         addDayRecord({
           date: d,
@@ -2074,7 +2076,8 @@ function resolveCrossDayData(activeMeta) {
           topic: (useList[0] && useList[0].day_topic || "").replace(" (延伸文獻)", ""),
           archiveUrl: normalizeArchiveUrl(`${getArchiveLinkPrefix()}${d}.html`),
           items: useList.map((m, idx) => ({
-            focusLabel: `FOCUS 0${idx + 1}`,
+            focusLabel: m.focusLabel || `FOCUS 0${idx + 1}`,
+            region: m.region || "", backfillNote: m.backfillNote || "",
             titleZh: m.title_zh || m.titleZh || m.title_orig || "",
             titleOrig: m.title_orig || m.titleOrig || "",
             url: m.url || "",
@@ -2116,7 +2119,8 @@ function resolveCrossDayData(activeMeta) {
         const url = aEl ? aEl.getAttribute("href") : "";
         if (titleZh) {
           items.push({
-            focusLabel: `FOCUS 0${idx + 1}`,
+            focusLabel: row.dataset.focusLabel || `FOCUS 0${idx + 1}`,
+            backfillNote: row.dataset.backfillNote || "",
             titleZh,
             titleOrig,
             url,
@@ -2137,7 +2141,8 @@ function resolveCrossDayData(activeMeta) {
         const summary = pEl ? pEl.textContent.trim() : "";
         if (titleZh) {
           items.push({
-            focusLabel: `FOCUS 0${idx + 1}`,
+            focusLabel: row.dataset.focusLabel || `FOCUS 0${idx + 1}`,
+            backfillNote: row.dataset.backfillNote || "",
             titleZh,
             titleOrig: summary.slice(0, 90),
             url,
@@ -3123,7 +3128,7 @@ function renderDrawer() {
           </div>
         </div>
         <div>
-          <div style="font-size:0.76rem;font-weight:800;color:var(--muted);margin-bottom:6px;">⚡ 今日三地區焦點快覽（點擊直達下方深度長文）：</div>
+          <div style="font-size:0.76rem;font-weight:800;color:var(--muted);margin-bottom:6px;">⚡ 今日焦點快覽（點擊直達下方深度長文）：</div>
           ${todayCards}
         </div>
         <div style="display:flex;flex-direction:column;gap:8px;">
@@ -3326,6 +3331,7 @@ function renderDrawer() {
     const itemsHtml = (latest.items || []).map(it => `
       <div class="drawer-card">
         <div style="font-size:0.72rem;font-weight:800;color:${isl.sideColor};margin-bottom:3px;">${escapeHtml(it.focusLabel || "FOCUS")}</div>
+        ${it.backfillNote ? `<p class="backfill-note">${escapeHtml(it.backfillNote)}</p>` : ""}
         <div style="font-size:0.84rem;font-weight:800;color:var(--ink);line-height:1.4;margin-bottom:3px;">${escapeHtml(it.titleZh)}</div>
         ${it.titleOrig ? `<div style="font-size:0.74rem;color:var(--muted);margin-bottom:6px;">${escapeHtml(it.titleOrig)}</div>` : ""}
         ${it.url ? `<a href="${escapeHtml(it.url)}" target="_blank" rel="noopener" class="btn-save-sub" style="font-size:0.74rem;padding:4px 9px;">🔗 閱讀原始報導 / 文獻 ↗</a>` : ""}
@@ -3688,6 +3694,8 @@ function closeTagModal() {
 }
 
 function handleTagModalKeydown(event) {
+  const modal = document.getElementById("tag-modal");
+  if (!modal.classList.contains("show")) return;
   if (event.key === "Escape") {
     event.preventDefault();
     event.stopPropagation();
@@ -3696,10 +3704,10 @@ function handleTagModalKeydown(event) {
     const controls = document.getElementById("tag-modal").querySelectorAll("input, button");
     const first = controls[0], last = controls[controls.length - 1];
     const focused = document.activeElement;
-    if (event.shiftKey && (focused === first || focused.id === "tag-modal-title")) {
+    if (event.shiftKey && (focused === first || focused.id === "tag-modal-title" || !modal.contains(focused))) {
       event.preventDefault();
       last.focus();
-    } else if (!event.shiftKey && focused === last) {
+    } else if (!event.shiftKey && (focused === last || !modal.contains(focused))) {
       event.preventDefault();
       first.focus();
     }
@@ -3825,10 +3833,10 @@ function renderAll() {
   const topArticles = ARTICLES.slice().sort((a, b) => {
     const p = { "高": 0, "中": 1, "低": 2 };
     return (p[a.relevance] ?? 3) - (p[b.relevance] ?? 3);
-  }).slice(0, 3);
+  });
 
   document.getElementById("briefing-box").innerHTML = `
-    <div class="briefing-title">⭐ 今日 3 個重點快覽（Executive Briefing ｜ 依台灣 NPO 關聯度排序）</div>
+    <div class="briefing-title">⭐ 今日 ${topArticles.length} 個重點快覽（Executive Briefing ｜ 依台灣 NPO 關聯度排序）</div>
     <ol class="briefing-list">
       ${topArticles.map(a => `
         <li>
@@ -4013,8 +4021,8 @@ function renderAll() {
       <div class="seminar-text">${escapeHtml(art.teachingQ)}</div>
     </div>
 
-    <div class="sec-header">📚 延伸學術與政策文庫（點擊即可展開或存入知識庫）</div>
-    <div class="ref-list">${refsHtml}</div>
+    ${refsArr.length ? `<div class="sec-header">📚 延伸學術與政策文庫（點擊即可展開或存入知識庫）</div>
+    <div class="ref-list">${refsHtml}</div>` : '<p>本篇沒有延伸文獻</p>'}
   `;
 }
 
@@ -4172,6 +4180,7 @@ function bindArchipelagoEvents() {
   }
 }
 
+document.addEventListener("keydown", handleTagModalKeydown);
 initDomainModel();
 bindArchipelagoEvents();
 resizeCanvas();

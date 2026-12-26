@@ -229,9 +229,15 @@
         ],
         "refs": [
           {
-            "titleOrig": "假文獻"
+            "titleOrig": "假文獻",
+            "code": "REF-1A"
+          },
+          {
+            "titleOrig": "假文獻",
+            "code": "REF-1B"
           }
-        ]
+        ],
+        "code": "FOC-1"
       },
       {
         "titleZh": "測試焦點 2",
@@ -245,9 +251,15 @@
         ],
         "refs": [
           {
-            "titleOrig": "假文獻"
+            "titleOrig": "假文獻",
+            "code": "REF-2A"
+          },
+          {
+            "titleOrig": "假文獻",
+            "code": "REF-2B"
           }
-        ]
+        ],
+        "code": "FOC-2"
       },
       {
         "titleZh": "測試焦點 3",
@@ -261,9 +273,37 @@
         ],
         "refs": [
           {
-            "titleOrig": "假文獻"
+            "titleOrig": "假文獻",
+            "code": "REF-3A"
+          },
+          {
+            "titleOrig": "假文獻",
+            "code": "REF-3B"
           }
-        ]
+        ],
+        "code": "FOC-3"
+      },
+      {
+        "titleZh": "測試焦點 3",
+        "region": "模型錯誤區域",
+        "doi": "10.9999/previous",
+        "bullets": [
+          {
+            "text": "【假論點】測試",
+            "quote": "PRIVATE_FIXTURE_FULL_TEXT_ONLY"
+          }
+        ],
+        "refs": [
+          {
+            "titleOrig": "假文獻",
+            "code": "REF-4A"
+          },
+          {
+            "titleOrig": "假文獻",
+            "code": "REF-4B"
+          }
+        ],
+        "code": "FOC-4"
       }
     ]
   },
