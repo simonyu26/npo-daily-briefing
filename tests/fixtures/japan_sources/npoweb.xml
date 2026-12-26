@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel><title>Fixture feed</title><link>https://jp-fixture.invalid/</link>
+    <lastBuildDate>Sat, 26 Dec 2026 12:00:00 +0900</lastBuildDate>
+    <item><title>Fixture NPOweb distinct article</title><link>https://jp-fixture.invalid/npoweb-fresh</link>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 +0900</pubDate><description><![CDATA[<p>假資料摘要</p>]]></description>
+      <content:encoded><![CDATA[<p>假資料較長文章內容，並非真實文章。</p>]]></content:encoded>
+      <dc:creator>Fixture author</dc:creator><guid>fixture-npoweb-fresh</guid><category>Fixture</category></item>
+  </channel>
+</rss>
