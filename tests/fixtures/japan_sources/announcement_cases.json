@@ -1,0 +1,65 @@
+[
+  {
+    "title": "年末年始の休業のお知らせ（架空）",
+    "url": "https://jp-fixture.invalid/notice-0",
+    "pub_date": "2026-12-26",
+    "summary": "架空の公告",
+    "source_index": 0
+  },
+  {
+    "title": "ウェブサイトのアクセス停止について（架空）",
+    "url": "https://jp-fixture.invalid/notice-1",
+    "pub_date": "2026-12-26",
+    "summary": "架空の公告",
+    "source_index": 1
+  },
+  {
+    "title": "架空サイトのメンテナンスのお知らせ",
+    "url": "https://jp-fixture.invalid/notice-2",
+    "pub_date": "2026-12-26",
+    "summary": "架空の公告",
+    "source_index": 2
+  },
+  {
+    "title": "架空の書籍の予約受付を開始しました",
+    "url": "https://jp-fixture.invalid/notice-3",
+    "pub_date": "2026-12-26",
+    "summary": "架空の公告",
+    "source_index": 3
+  },
+  {
+    "title": "架空の書籍の販売開始",
+    "url": "https://jp-fixture.invalid/notice-4",
+    "pub_date": "2026-12-26",
+    "summary": "架空の公告",
+    "source_index": 0
+  },
+  {
+    "title": "架空の研修会の参加者募集",
+    "url": "https://jp-fixture.invalid/notice-5",
+    "pub_date": "2026-12-26",
+    "summary": "架空の公告",
+    "source_index": 1
+  },
+  {
+    "title": "架空支援活動へのご寄付のお願い",
+    "url": "https://jp-fixture.invalid/notice-6",
+    "pub_date": "2026-12-26",
+    "summary": "架空の公告",
+    "source_index": 2
+  },
+  {
+    "title": "架空団体の年末年始休暇について",
+    "url": "https://jp-fixture.invalid/notice-7",
+    "pub_date": "2026-12-26",
+    "summary": "架空の公告",
+    "source_index": 3
+  },
+  {
+    "title": "寄付制度と非営利組織の販売収益に関する研究（架空）",
+    "url": "https://jp-fixture.invalid/policy",
+    "pub_date": "2026-12-25",
+    "summary": "休業のお知らせを題材に寄付制度の透明性を検討した架空レポート。",
+    "source_index": 2
+  }
+]

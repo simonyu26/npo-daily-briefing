@@ -48,7 +48,8 @@ def pipeline(tmp_path, monkeypatch):
 
     def probe(url):
         probes.append(url)
-        return any(item['url'] == url for entries in pools.values() for item in entries), '假 HTTP'
+        ok = any(item['url'] == url for entries in pools.values() for item in entries)
+        return ok, 200 if ok else 404
 
     monkeypatch.setattr(g, 'fetch_rss_feed', rss)
     monkeypatch.setattr(g, 'probe_url', probe)

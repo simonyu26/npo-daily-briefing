@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wp="com-wordpress:feed-additions:1">
+  <channel><title>Fixture feed</title><link>https://jp-fixture.invalid/</link>
+    <lastBuildDate>Sat, 26 Dec 2026 12:00:00 +0900</lastBuildDate>
+    <item><title>Fixture A new NPO article</title><link>https://jp-fixture.invalid/npo-fresh</link>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 +0900</pubDate><description><![CDATA[<p>假資料摘要</p>]]></description>
+      <content:encoded><![CDATA[<p>假資料較長文章內容，並非真實文章。</p>]]></content:encoded>
+      <dc:creator>Fixture author</dc:creator><guid>fixture-npo-fresh</guid><wp:post-id>1</wp:post-id><category>Fixture</category></item>
+    <item><title>Fixture A old article</title><link>https://jp-fixture.invalid/npo-old</link>
+      <pubDate>Wed, 25 Nov 2026 12:00:00 +0900</pubDate><description><![CDATA[<p>假資料摘要</p>]]></description>
+      <content:encoded><![CDATA[<p>假資料較長文章內容，並非真實文章。</p>]]></content:encoded>
+      <dc:creator>Fixture author</dc:creator><guid>fixture-npo-old</guid><wp:post-id>1</wp:post-id><category>Fixture</category></item>
+    <item><title>Fixture A missing 12月25日</title><link>https://jp-fixture.invalid/npo-missing</link>
+      <updated>2026-12-25</updated><description><![CDATA[<p>假資料摘要</p>]]></description>
+      <content:encoded><![CDATA[<p>假資料較長文章內容，並非真實文章。</p>]]></content:encoded>
+      <dc:creator>Fixture author</dc:creator><guid>fixture-npo-missing</guid><wp:post-id>1</wp:post-id><category>Fixture</category></item>
+    <item><title>Fixture A historical</title><link>https://jp-fixture.invalid/npo-historical</link>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 +0900</pubDate><description><![CDATA[<p>假資料摘要</p>]]></description>
+      <content:encoded><![CDATA[<p>假資料較長文章內容，並非真實文章。</p>]]></content:encoded>
+      <dc:creator>Fixture author</dc:creator><guid>fixture-npo-historical</guid><wp:post-id>1</wp:post-id><category>Fixture</category></item>
+    <item><title>Fixture A non200</title><link>https://jp-fixture.invalid/npo-non200</link>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 +0900</pubDate><description><![CDATA[<p>假資料摘要</p>]]></description>
+      <content:encoded><![CDATA[<p>假資料較長文章內容，並非真實文章。</p>]]></content:encoded>
+      <dc:creator>Fixture author</dc:creator><guid>fixture-npo-non200</guid><wp:post-id>1</wp:post-id><category>Fixture</category></item>
+    <item><title>Fixture shared article</title><link>https://jp-fixture.invalid/npo-shared</link>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 +0900</pubDate><description><![CDATA[<p>假資料摘要</p>]]></description>
+      <content:encoded><![CDATA[<p>假資料較長文章內容，並非真實文章。</p>]]></content:encoded>
+      <dc:creator>Fixture author</dc:creator><guid>fixture-npo-shared</guid><wp:post-id>1</wp:post-id><category>Fixture</category></item>
+  </channel>
+</rss>

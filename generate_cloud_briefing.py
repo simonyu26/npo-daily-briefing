@@ -15,6 +15,7 @@ import urllib.error
 import ssl
 import email.utils
 import random
+import unicodedata
 import time
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -37,6 +38,7 @@ except ImportError:
 # Timezone & Theme Config
 TAIWAN_TZ = datetime.timezone(datetime.timedelta(hours=8))
 MAX_ARTICLE_AGE_DAYS = 30
+JAPAN_SOURCES_PATH = pathlib.Path(__file__).resolve().parent / "config" / "japan_sources.json"
 
 STRONG_NONPROFIT_REFERENCE_TERMS = (
     "nonprofit", "non-profit", "not-for-profit", "NGO", "NPO", "charity",
@@ -845,7 +847,7 @@ def score_candidate_relevance(item, theme_keywords=None, target_date=None):
 
     # Dedicated NPO source boost vs general investigative journalism
     src = (item.get("source") or "").lower()
-    if any(k in src for k in ("ssir", "npq", "alliance", "right plus", "npost", "內閣府", "npoweb", "janpia", "jfra")):
+    if any(k in src for k in ("ssir", "npq", "alliance", "right plus", "npost", "內閣府", "npoweb", "janpia", "jfra", "日本npoセンター", "janic")):
         score += 4.0
 
     # 3. Recency scoring (prefer recent articles within the hard 30-day window)
@@ -884,8 +886,9 @@ def score_candidate_relevance(item, theme_keywords=None, target_date=None):
     return round(score, 2)
 
 
-def _select_verified_pool(raw_items, past_urls, past_titles, theme_keywords, target_date=None, max_valid=8, max_probes=20, prior_keys=None, freshness_counts=None):
-    """Deduplicate, enforce publication date, rank, then probe HTTP 200 up to max_valid."""
+def _select_verified_pool(raw_items, past_urls, past_titles, theme_keywords, target_date=None, max_valid=8, max_probes=20, prior_keys=None, freshness_counts=None,
+                          deduplicate_identity=False, require_http_200=False):
+    """Rank fresh nonhistorical entries and cap probes; Japan uses strict identity/HTTP 200."""
     seen_urls = set()
     fresh = []
     if freshness_counts is None:
@@ -900,7 +903,7 @@ def _select_verified_pool(raw_items, past_urls, past_titles, theme_keywords, tar
         t = (item.get("title") or "").strip()
         if not u or not t:
             continue
-        if candidate_identity(item) & prior_keys or u in seen_urls:
+        if candidate_identity(item) & prior_keys or (not deduplicate_identity and u in seen_urls):
             continue
         seen_urls.add(u)
         # Use the actual publication field, not an inferred date in a headline.
@@ -918,10 +921,23 @@ def _select_verified_pool(raw_items, past_urls, past_titles, theme_keywords, tar
 
     fresh.sort(key=lambda x: x["relevance_score"], reverse=True)
 
+    if deduplicate_identity:
+        # Keep the best fresh representative when multiple Japanese feeds carry
+        # the same canonical URL or title. Deduplicate before spending probes.
+        distinct = []
+        seen_identities = set()
+        for item in fresh:
+            keys = candidate_identity(item)
+            if keys & seen_identities:
+                continue
+            seen_identities.update(keys)
+            distinct.append(item)
+        fresh = distinct
+
     valid = []
     for item in fresh[:max_probes]:
-        ok, _ = probe_url(item["url"])
-        if ok:
+        ok, status = probe_url(item["url"])
+        if ok and (not require_http_200 or status == 200):
             valid.append(item)
             if len(valid) >= max_valid:
                 break
@@ -1013,7 +1029,7 @@ def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
     Harvest candidates from full spectrum of NPO intelligence:
     1. International: SSIR, NPQ, Alliance Magazine
     2. Taiwan: Right Plus 多多益善, 報導者, NPOst
-    3. Japan/East Asia: 日本內閣府 NPO 公報, 日本NPOセンター (NPOweb), plus verified fallback pool
+    3. Japan/East Asia: config/japan_sources.json, plus verified fallback pool
     Inspects up to 8 HTTP 200 candidates per pool and ranks by theme relevance + recency + richness.
     """
     past_urls = {r.get("url", "") for r in past_records if r.get("url")}
@@ -1046,12 +1062,32 @@ def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
     log_freshness("tw")
     print(f"  ✅ 台灣在地通過 200 OK 驗證候選篇數: {len(tw_candidates)}", flush=True)
 
-    print("🇯🇵 [3/3] 正在檢索日本與東亞公益創新與制度改革 (内閣府 / NPOweb / 自治體)...", flush=True)
+    print("🇯🇵 [3/3] 正在檢索日本與東亞公益創新與制度改革...", flush=True)
     jp_raw = []
-    jp_raw.extend(fetch_rss_feed("https://www.npo-homepage.go.jp/npo_news/feed/rdf", "日本內閣府 NPO 首頁公報"))
-    jp_raw.extend(fetch_rss_feed("https://www.npoweb.jp/feed/", "日本NPOセンター (NPOweb)"))
+    japan_config = json.loads(JAPAN_SOURCES_PATH.read_text(encoding="utf-8"))
+    japan_sources = japan_config["sources"]
+    # Use precise announcement phrases, not domain words such as 寄付.
+    excluded_terms = [unicodedata.normalize("NFKC", term).casefold()
+                      for term in japan_config["excluded_title_terms"] if term.strip()]
+    excluded_count = 0
+    for source in japan_sources:
+        items = fetch_rss_feed(source["url"], source["name"])
+        print(f"  {source['name']}：讀取 {len(items)} 篇", flush=True)
+        for item in items:
+            title = unicodedata.normalize("NFKC", item.get("title") or "").casefold()
+            if any(term in title for term in excluded_terms):
+                excluded_count += 1
+            else:
+                jp_raw.append(item)
+    print(f"  日本區公告排除：{excluded_count} 篇", flush=True)
 
-    jp_candidates = _select_verified_pool(jp_raw, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=8, prior_keys=prior_keys, freshness_counts=freshness_counts["jp"])
+    jp_candidates = _select_verified_pool(
+        jp_raw, past_urls, past_titles, theme_keywords, target_date=target_date,
+        max_valid=8, prior_keys=prior_keys, freshness_counts=freshness_counts["jp"],
+        deduplicate_identity=True, require_http_200=True)
+    for source in japan_sources:
+        count = sum(item["source"] == source["name"] for item in jp_candidates)
+        print(f"  {source['name']}：進候選池 {count} 篇", flush=True)
 
     if not jp_candidates:
         EAST_ASIA_FALLBACK_POOL = [
@@ -1091,7 +1127,8 @@ def harvest_multi_sources(past_records, theme_keywords=None, target_date=None):
                 "summary": "日本神奈川縣推動之 NPO 應援指定寄附制度，透過故鄉納稅與地方自治體平台串聯在地非營利組織。",
             },
         ]
-        jp_candidates = _select_verified_pool(EAST_ASIA_FALLBACK_POOL, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=5, prior_keys=prior_keys, freshness_counts=freshness_counts["jp"])
+        jp_candidates = _select_verified_pool(EAST_ASIA_FALLBACK_POOL, past_urls, past_titles, theme_keywords, target_date=target_date, max_valid=5, prior_keys=prior_keys, freshness_counts=freshness_counts["jp"],
+                                              deduplicate_identity=True, require_http_200=True)
 
     log_freshness("jp")
     print(f"  ✅ 日本東亞通過 200 OK 驗證候選篇數: {len(jp_candidates)}", flush=True)
