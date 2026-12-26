@@ -39,11 +39,32 @@ class Excluded(ArchiveError):
     pass
 
 
+def parse_custom_tags(raw):
+    # Only ASCII spaces surrounding comma-separated tokens are permitted.
+    parts = raw.split(',')
+    tags = [part.strip(' ') for part in parts]
+    if len(tags) > 10 or any(len(tag) > 40 or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', tag)
+                             for tag in tags):
+        raise ArchiveError('標籤格式不符，未處理')
+    return list(dict.fromkeys(tags))
+
+
 def parse_request(title, body):
     pattern = r'date: ([0-9]{4}-[0-9]{2}-[0-9]{2})\ncode: ([A-Z]{2,4}-[0-9][A-Z]?)\ntarget: (both|zotero)'
-    match = re.fullmatch(pattern, body.replace('\r\n', '\n').strip())
+    normalized = body.replace('\r\n', '\n')
+    # Preserve the legacy three-line form (including its outer whitespace).
+    match = re.fullmatch(pattern, normalized.strip())
+    extra_tags = []
     if not match:
-        raise ArchiveError('格式不符，未處理')
+        # Unlike str.strip(), removing only outer LF does not hide invalid
+        # tabs, Unicode spaces or other control characters in the tag line.
+        lines = normalized.strip('\n').split('\n')
+        match = re.fullmatch(pattern, '\n'.join(lines[:3]))
+        if not match or len(lines) < 4 or not lines[3].startswith('tags:'):
+            raise ArchiveError('格式不符，未處理')
+        if len(lines) != 4:
+            raise ArchiveError('標籤格式不符，未處理')
+        extra_tags = parse_custom_tags(lines[3][len('tags:'):])
     date, code, target = match.groups()
     try:
         dt.date.fromisoformat(date)
@@ -51,18 +72,30 @@ def parse_request(title, body):
         raise ArchiveError('格式不符，未處理') from None
     if title != f'典藏 {date} {code}':
         raise ArchiveError('格式不符，未處理')
-    return date, code, target
+    return date, code, target, extra_tags
+
+
+def standard_tags(item, parent=None):
+    # Match the template's rule: own tags, parent tags, then the defaults.
+    for source in (item, parent or {}):
+        raw = source.get('tags')
+        if isinstance(raw, list):
+            tags = list(dict.fromkeys(tag for tag in raw if isinstance(tag, str) and tag))
+            if tags:
+                return tags
+    return ['strategy', 'innovation']
 
 
 def load_item(root, date, code):
     try:
         report = json.loads((Path(root) / 'data' / f'{date}.json').read_text(encoding='utf-8'))
-        matches = [(item, main) for article in report['articles']
+        matches = [(item, main, article) for article in report['articles']
                    for item, main in [(article, True), *((ref, False) for ref in article.get('refs', []))]
                    if item.get('code') == code]
         if report.get('date') != date or len(matches) != 1:
             raise ValueError
-        return matches[0]
+        item, main, parent = matches[0]
+        return {**item, 'tags': standard_tags(item, parent if not main else None)}, main
     except (OSError, ValueError, KeyError, TypeError):
         raise ArchiveError('格式不符，未處理') from None
 
@@ -457,6 +490,7 @@ class GitVault:
         label = re.sub(r'\s+', ' ', str(item.get('titleZh') or item['code'])).replace(']]', '')
         prior = lines[at - 1] if at else ''
         uri = re.search(r'\]\((obsidian://open\?[^)]+)\)', prior)
+        tags = ', '.join('`' + html.escape(re.sub(r'\s+', ' ', str(tag))).replace('`', '') + '`' for tag in item.get('tags', []))
         if uri:
             vault_name = urllib.parse.parse_qs(urllib.parse.urlsplit(uri.group(1)).query).get('vault', [''])[0]
             query = {'file': relative.removesuffix('.md')}
@@ -465,11 +499,10 @@ class GitVault:
             target = 'obsidian://open?' + urllib.parse.urlencode(query, quote_via=urllib.parse.quote)
             label = html.escape(label).replace('[', r'\[').replace(']', r'\]')
             publisher = html.escape(re.sub(r'\s+', ' ', str(item.get('publisher') or item.get('journal') or '')))
-            tags = ', '.join('`' + html.escape(re.sub(r'\s+', ' ', str(tag))).replace('`', '') + '`' for tag in item.get('tags', []))
             pubdate = str(item.get('pubDate') or date)[:10]
             entry = f'- **[{item["code"]}]** [{label}]({target}) <br/>  <small>🏛️ {publisher} ({pubdate}) ｜ 🏷️ {tags} ｜ Zotero: `{html.escape(key or "")}`</small>'
         else:
-            entry = f'{prefix}[[{path.stem}|{label}]]（{date}）'
+            entry = f'{prefix}[[{path.stem}|{label}]]（{date}） <small>🏷️ {tags}</small>'
         after = append_catalog(before, entry)
         catalog_additions(before, after)
         path.write_text(markdown(item, main, date, key, zotero_pdf), encoding='utf-8')
@@ -496,8 +529,14 @@ class GitVault:
 
 
 def archive(title, body, root, entries, vault_factory, zotero_factory):
-    date, code, target = parse_request(title, body)
+    return _archive_parsed(parse_request(title, body), root, entries, vault_factory, zotero_factory)
+
+
+def _archive_parsed(request, root, entries, vault_factory, zotero_factory):
+    date, code, target, extra_tags = request
     item, main = load_item(root, date, code)
+    new_tags = [tag for tag in extra_tags if tag not in item['tags']]
+    item = {**item, 'tags': [*item['tags'], *new_tags]}
     if is_excluded(item, entries):
         return '已排除，未處理'
     vault = None
@@ -537,6 +576,8 @@ def archive(title, body, root, entries, vault_factory, zotero_factory):
         if not main:
             message += '（PDF：' + pdf_reason + '）'
         messages.append(message)
+        if reused and new_tags:
+            messages.append('既有 Zotero 標籤未變更')
     else:
         messages.append('Zotero 暫時無法建立')
     return '；'.join(messages)
@@ -545,10 +586,9 @@ def archive(title, body, root, entries, vault_factory, zotero_factory):
 def process_issue(issue, env, vault_factory=None, zotero_factory=None):
     """每則都先嚴格解析，再套用既有判重、排除與寫入防護。"""
     try:
+        # Validate the complete request before any vault clone or Zotero call.
+        request = parse_request(issue.get('title', ''), issue.get('body') or '')
         entries = exclusions(env.get('EXCLUDED_ITEMS', ''))
-        # Validate the issue/data before any vault clone or Zotero call.
-        date, code, _ = parse_request(issue.get('title', ''), issue.get('body') or '')
-        load_item(Path.cwd(), date, code)
         with tempfile.TemporaryDirectory(prefix='briefing-archive-') as temporary:
             def create_vault():
                 token = env.get('VAULT_PR_TOKEN')
@@ -564,8 +604,8 @@ def process_issue(issue, env, vault_factory=None, zotero_factory=None):
                 if result.returncode:
                     raise ArchiveError('筆記庫連線失敗，未處理')
                 return GitVault(target, GitHub(token, VAULT_REPO), env=git_env)
-            message = archive(issue.get('title', ''), issue.get('body') or '', Path.cwd(), entries, vault_factory or create_vault,
-                              zotero_factory or (lambda: Zotero(env.get('ZOTERO_API_KEY'), env.get('ZOTERO_USER_ID'), env.get('ZOTERO_COLLECTION_KEY', ''), env.get('CONTACT_EMAIL', ''))))
+            message = _archive_parsed(request, Path.cwd(), entries, vault_factory or create_vault,
+                                      zotero_factory or (lambda: Zotero(env.get('ZOTERO_API_KEY'), env.get('ZOTERO_USER_ID'), env.get('ZOTERO_COLLECTION_KEY', ''), env.get('CONTACT_EMAIL', ''))))
     except ArchiveError as error:
         message = str(error)
     except Exception:

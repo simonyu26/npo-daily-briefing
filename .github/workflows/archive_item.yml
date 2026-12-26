@@ -29,8 +29,6 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
           ISSUE_LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
-          ISSUE_TITLE: ${{ github.event.issue.title }}
-          ISSUE_BODY: ${{ github.event.issue.body }}
           VAULT_PR_TOKEN: ${{ secrets.VAULT_PR_TOKEN }}
           CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
           ZOTERO_API_KEY: ${{ secrets.ZOTERO_API_KEY }}
