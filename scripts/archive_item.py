@@ -10,6 +10,8 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import tempfile
+import time
+from dataclasses import dataclass
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -26,6 +28,8 @@ VAULT_REPO = 'simonyu26/Obsidian-Vault'
 BRANCH = 'briefing/pending'
 FOLDER = '01_NPO知識庫與每日情報'
 CATALOG = '## 📚 已典藏之 NPO 情報與學術文獻目錄'
+SOFT_DEADLINE = 15 * 60
+GIT_TIMEOUT = 120
 
 def read_exact(path):
     return path.read_bytes().decode('utf-8')
@@ -73,6 +77,38 @@ def parse_request(title, body):
     if title != f'典藏 {date} {code}':
         raise ArchiveError('格式不符，未處理')
     return date, code, target, extra_tags
+
+
+
+def parse_batch(title, body):
+    match = re.fullmatch(r'典藏 批次 ([1-9][0-9]?) 則', title)
+    if not match or not 1 <= int(match[1]) <= 20:
+        raise ArchiveError('格式不符，未處理')
+    blocks, current = [], []
+    for line in body.replace('\r\n', '\n').split('\n'):
+        if line.strip(' ') == '':
+            if current:
+                blocks.append('\n'.join(current))
+                current = []
+        else:
+            current.append(line)
+    if current:
+        blocks.append('\n'.join(current))
+    if len(blocks) != int(match[1]):
+        raise ArchiveError('格式不符，未處理')
+    return blocks
+
+
+def parse_batch_block(block):
+    # Reuse the exact single-item grammar, including custom-tag validation.
+    lines = block.split('\n')
+    if len(lines) < 3:
+        raise ArchiveError('格式不符，未處理')
+    date = re.fullmatch(r'date: ([0-9]{4}-[0-9]{2}-[0-9]{2})', lines[0])
+    code = re.fullmatch(r'code: ([A-Z]{2,4}-[0-9][A-Z]?)', lines[1])
+    if not date or not code:
+        raise ArchiveError('格式不符，未處理')
+    return parse_request(f'典藏 {date[1]} {code[1]}', block)
 
 
 def standard_tags(item, parent=None):
@@ -401,7 +437,11 @@ class GitVault:
         self.moc = None
 
     def git(self, *args, allow_failure=False):
-        result = self.run(['git', *args], cwd=self.root, env=self.env, capture_output=True)
+        try:
+            result = self.run(['git', *args], cwd=self.root, env=self.env,
+                              capture_output=True, timeout=GIT_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            raise ArchiveError('筆記庫版本更新失敗，未處理') from None
         if isinstance(result.stdout, bytes):
             result.stdout = result.stdout.decode('utf-8')
         if result.returncode and not allow_failure:
@@ -420,7 +460,7 @@ class GitVault:
             raise ArchiveError('找不到唯一總導覽，未處理')
         return matches[0]
 
-    def prepare(self):
+    def prepare(self, defer_orphan=False):
         self.git('config', 'core.quotepath', 'false')
         self.git('config', 'user.name', 'github-actions[bot]')
         self.git('config', 'user.email', 'github-actions[bot]@users.noreply.github.com')
@@ -440,7 +480,13 @@ class GitVault:
         else:
             if exists:
                 check_branch(BRANCH)
-                self.git('push', 'origin', '--delete', BRANCH)
+                if defer_orphan:
+                    # A batch with no new notes must not write to the remote.
+                    # Replace the orphan only at publish, guarded by its observed lease.
+                    self.git('fetch', 'origin', BRANCH)
+                    self.lease = self.git('rev-parse', 'origin/' + BRANCH).stdout.strip()
+                else:
+                    self.git('push', 'origin', '--delete', BRANCH)
             self.git('switch', '-C', BRANCH, 'origin/main')
         self.git('config', 'user.name', 'github-actions[bot]')
         self.git('config', 'user.email', 'github-actions[bot]@users.noreply.github.com')
@@ -534,7 +580,22 @@ class GitVault:
         self.verify_pending()
         return relative
 
-    def publish(self):
+    def checkpoint(self):
+        if self.git('status', '--porcelain').stdout:
+            raise ArchiveError('筆記庫工作目錄非空，未處理')
+        return self.git('rev-parse', 'HEAD').stdout.strip()
+
+    def rollback(self, head):
+        # Only this issue's isolated temporary clone, never the real vault.
+        if not re.fullmatch(r'[0-9a-f]{40,64}', head):
+            raise ArchiveError('筆記庫版本更新失敗，未處理')
+        self.git('reset', '--hard', head)
+        self.git('clean', '-fd', '--', FOLDER)
+        if self.checkpoint() != head:
+            raise ArchiveError('筆記庫版本更新失敗，未處理')
+        self.verify_pending()
+
+    def publication_data(self):
         check_branch(BRANCH)
         self.verify_pending()
         lease = f'--force-with-lease=refs/heads/{BRANCH}:{self.lease}' if self.lease else '--force-with-lease=refs/heads/' + BRANCH + ':'
@@ -543,40 +604,81 @@ class GitVault:
         if len(dates) != len(names) or not names:
             raise ArchiveError('典藏清單無法核對')
         body = '\n'.join(f'- {Path(name).name[:10]}：`{name}`' for name in names)
+        return lease, f'晨報典藏（{dates[0]}起）', body
+
+    def publish(self):
+        lease, title, body = self.publication_data()
         self.git('push', lease, 'origin', 'HEAD:refs/heads/' + BRANCH)
-        return self.github.save_pr(self.pr['number'] if self.pr else None, f'晨報典藏（{dates[0]}起）', body)
+        return self.github.save_pr(self.pr['number'] if self.pr else None, title, body)
+
+    def remote_head(self):
+        lines = self.git('ls-remote', '--heads', 'origin', 'refs/heads/' + BRANCH).stdout.splitlines()
+        if not lines:
+            return ''
+        if len(lines) != 1:
+            raise ArchiveError('典藏分支無法核對，未處理')
+        sha, ref = lines[0].split('\t', 1)
+        if ref != 'refs/heads/' + BRANCH or not re.fullmatch(r'[0-9a-f]{40,64}', sha):
+            raise ArchiveError('典藏分支無法核對，未處理')
+        return sha
+
+    def publish_batch(self):
+        lease, title, body = self.publication_data()
+        head = self.checkpoint()
+        if self.pr is None and self.github.pending():
+            # An orphan may have acquired a PR after preparation. Do not replace it.
+            return False, '筆記庫未寫入，請重送'
+        # Never relax the lease or retry against a competing head. An ambiguous
+        # timeout is success only if the remote already equals this commit.
+        pushed = False
+        for _ in range(2):
+            try:
+                self.git('push', lease, 'origin', 'HEAD:refs/heads/' + BRANCH)
+                pushed = True
+                break
+            except ArchiveError:
+                observed = self.remote_head()
+                if observed == head:
+                    pushed = True
+                    break
+                if observed != (self.lease or ''):
+                    break
+        if not pushed:
+            return False, '筆記庫未寫入，請重送'
+        try:
+            number = self.github.save_pr(self.pr['number'] if self.pr else None, title, body)
+            return True, f'已加入 PR #{int(number)}'
+        except Exception:
+            if self.pr:
+                return True, '筆記已推送，PR 說明未更新'
+            return False, '筆記庫未寫入，請重送'
 
 
 def archive(title, body, root, entries, vault_factory, zotero_factory):
     return _archive_parsed(parse_request(title, body), root, entries, vault_factory, zotero_factory)
 
 
-def _archive_parsed(request, root, entries, vault_factory, zotero_factory):
+def prepared_item(request, root):
     date, code, target, extra_tags = request
     item, main = load_item(root, date, code)
     new_tags = [tag for tag in extra_tags if tag not in item['tags']]
-    item = {**item, 'tags': [*item['tags'], *new_tags]}
-    if is_excluded(item, entries):
-        return '已排除，未處理'
-    vault = None
-    if target == 'both':
-        vault = vault_factory()
-        vault.prepare()
-        if any(same_item(item, old) for old in vault.known()):
-            return '已典藏過，未重複加入'
+    return {**item, 'tags': [*item['tags'], *new_tags]}, main, new_tags
+
+
+def archive_zotero(item, main, new_tags, entries, zotero_factory):
     zotero_ok, reused, key = False, False, None
     try:
         zotero = zotero_factory()
         key = zotero.find(item)
         if key and is_excluded({**item, 'zotero_key': key}, entries):
-            return '已排除，未處理'
+            return None, False, False, '已排除，未處理'
         reused = bool(key)
         key = key or zotero.create(item, main)
         zotero_ok = bool(key)
     except (ArchiveError, OSError, ValueError, TypeError, KeyError):
         # Key-only exclusions cannot be checked if Zotero is unavailable: fail closed.
         if any(e.get('zotero_key') and not e.get('url') and not e.get('doi') for e in entries):
-            return '排除清單無法完整核對，未處理'
+            return None, False, False, '排除清單無法完整核對，未處理'
     pdf_ok, pdf_reason = False, '無開放 PDF'
     if zotero_ok and key and not main:
         try:
@@ -586,10 +688,6 @@ def _archive_parsed(request, root, entries, vault_factory, zotero_factory):
         except Exception:
             pdf_ok, pdf_reason = False, 'Zotero 上傳失敗'
     messages = []
-    if vault:
-        vault.add(date, item, main, key, pdf_ok)
-        number = vault.publish()
-        messages.append(f'已加入 PR #{int(number)}')
     if zotero_ok:
         message = 'Zotero 已存在，沿用原項目' if reused else 'Zotero 已建立'
         if not main:
@@ -599,14 +697,140 @@ def _archive_parsed(request, root, entries, vault_factory, zotero_factory):
             messages.append('既有 Zotero 標籤未變更')
     else:
         messages.append('Zotero 暫時無法建立')
-    return '；'.join(messages)
+    return key, pdf_ok, zotero_ok, '；'.join(messages)
 
 
-def process_issue(issue, env, vault_factory=None, zotero_factory=None):
+def _archive_parsed(request, root, entries, vault_factory, zotero_factory):
+    date, code, target, extra_tags = request
+    item, main, new_tags = prepared_item(request, root)
+    if is_excluded(item, entries):
+        return '已排除，未處理'
+    vault = None
+    if target == 'both':
+        vault = vault_factory()
+        vault.prepare()
+        if any(same_item(item, old) for old in vault.known()):
+            return '已典藏過，未重複加入'
+    key, pdf_ok, zotero_ok, message = archive_zotero(item, main, new_tags, entries, zotero_factory)
+    if message in ('已排除，未處理', '排除清單無法完整核對，未處理'):
+        return message
+    if vault:
+        vault.add(date, item, main, key, pdf_ok)
+        number = vault.publish()
+        return f'已加入 PR #{int(number)}；{message}'
+    return message
+
+
+@dataclass
+class BatchResult:
+    prefix: str
+    status: str = '失敗'
+    message: str = '典藏暫時無法完成'
+    staged: bool = False
+    zotero_ok: bool = False
+
+    def text(self):
+        return f'{self.prefix}：{self.message}'
+
+
+def archive_batch(blocks, root, entries, vault_factory, zotero_factory, deadline, clock):
+    results = []
+    seen = set()
+    vault = None
+    vault_unavailable = False
+    vault_unsafe = False
+    for index, block in enumerate(blocks, 1):
+        result = BatchResult(f'第 {index} 則')
+        results.append(result)
+        if clock() >= deadline:
+            result.message = '時間不足，未處理，請重送'
+            continue
+        try:
+            request = parse_batch_block(block)
+        except ArchiveError:
+            result.message = '格式不符，未處理'
+            continue
+        date, code, target, _ = request
+        result.prefix = f'{code}（{date}）'
+        if (date, code) in seen:
+            result.status, result.message = '略過', '重複，略過'
+            continue
+        seen.add((date, code))
+        try:
+            item, main, new_tags = prepared_item(request, root)
+        except ArchiveError:
+            result.message = '格式不符，未處理'
+            continue
+        except Exception:
+            continue
+        try:
+            if is_excluded(item, entries):
+                result.status, result.message = '略過', '已排除，未處理'
+                continue
+            if target == 'both':
+                if vault_unavailable or vault_unsafe:
+                    result.message = '筆記庫連線失敗，未處理'
+                    continue
+                if vault is None:
+                    try:
+                        vault = vault_factory()
+                        vault.prepare(defer_orphan=True)
+                    except Exception:
+                        vault_unavailable = True
+                        result.message = '筆記庫連線失敗，未處理'
+                        continue
+                if any(same_item(item, old) for old in vault.known()):
+                    result.status, result.message = '略過', '已典藏過，未重複加入'
+                    continue
+                head = vault.checkpoint()
+            key, pdf_ok, zotero_ok, message = archive_zotero(item, main, new_tags, entries, zotero_factory)
+            result.message, result.zotero_ok = message, zotero_ok
+            if message == '已排除，未處理':
+                result.status = '略過'
+                continue
+            if message == '排除清單無法完整核對，未處理':
+                continue
+            if target == 'zotero':
+                result.status = '成功' if zotero_ok else '失敗'
+                continue
+            try:
+                vault.add(date, item, main, key, pdf_ok)
+                result.staged = True
+            except Exception:
+                result.message = '筆記庫未寫入，請重送；' + message
+                try:
+                    vault.rollback(head)
+                except Exception:
+                    vault_unsafe = True
+        except Exception:
+            result.message = '典藏暫時無法完成'
+    staged = [result for result in results if result.staged]
+    if staged:
+        note_ok, note_message = False, '筆記庫未寫入，請重送'
+        if not vault_unsafe:
+            try:
+                note_ok, note_message = vault.publish_batch()
+            except Exception:
+                pass
+        for result in staged:
+            result.message = note_message + '；' + result.message
+            result.status = '成功' if note_ok and result.zotero_ok else '失敗'
+    counts = {status: sum(r.status == status for r in results) for status in ('成功', '略過', '失敗')}
+    lines = [r.text() for r in results]
+    lines.append(f"共 {len(results)} 則：成功 {counts['成功']}、略過 {counts['略過']}、失敗 {counts['失敗']}")
+    if counts['失敗']:
+        lines.append('可整張重送，已完成的不會重複')
+    return '\n'.join(lines)
+
+
+def process_issue(issue, env, vault_factory=None, zotero_factory=None, deadline=None, clock=time.monotonic):
     """每則都先嚴格解析，再套用既有判重、排除與寫入防護。"""
     try:
         # Validate the complete request before any vault clone or Zotero call.
-        request = parse_request(issue.get('title', ''), issue.get('body') or '')
+        title = issue.get('title', '')
+        body = issue.get('body') or ''
+        batch = title.startswith('典藏 批次')
+        request = parse_batch(title, body) if batch else parse_request(title, body)
         entries = exclusions(env.get('EXCLUDED_ITEMS', ''))
         with tempfile.TemporaryDirectory(prefix='briefing-archive-') as temporary:
             def create_vault():
@@ -619,12 +843,18 @@ def process_issue(issue, env, vault_factory=None, zotero_factory=None):
                            'GIT_CONFIG_KEY_0': 'http.https://github.com/.extraheader',
                            'GIT_CONFIG_VALUE_0': 'AUTHORIZATION: basic ' + authorization}
                 target = Path(temporary) / 'vault'
-                result = subprocess.run(['git', 'clone', 'https://github.com/' + VAULT_REPO + '.git', str(target)], env=git_env, capture_output=True, text=True)
+                result = subprocess.run(['git', 'clone', 'https://github.com/' + VAULT_REPO + '.git', str(target)], env=git_env, capture_output=True, text=True, timeout=GIT_TIMEOUT)
                 if result.returncode:
                     raise ArchiveError('筆記庫連線失敗，未處理')
                 return GitVault(target, GitHub(token, VAULT_REPO), env=git_env)
-            message = _archive_parsed(request, Path.cwd(), entries, vault_factory or create_vault,
-                                      zotero_factory or (lambda: Zotero(env.get('ZOTERO_API_KEY'), env.get('ZOTERO_USER_ID'), env.get('ZOTERO_COLLECTION_KEY', ''), env.get('CONTACT_EMAIL', ''))))
+            factories = (vault_factory or create_vault, zotero_factory or (lambda: Zotero(
+                env.get('ZOTERO_API_KEY'), env.get('ZOTERO_USER_ID'),
+                env.get('ZOTERO_COLLECTION_KEY', ''), env.get('CONTACT_EMAIL', ''))))
+            if batch:
+                message = archive_batch(request, Path.cwd(), entries, *factories,
+                                        deadline if deadline is not None else clock() + SOFT_DEADLINE, clock)
+            else:
+                message = _archive_parsed(request, Path.cwd(), entries, *factories)
     except ArchiveError as error:
         message = str(error)
     except Exception:
@@ -633,7 +863,8 @@ def process_issue(issue, env, vault_factory=None, zotero_factory=None):
     return message
 
 
-def main(env=None, vault_factory=None, zotero_factory=None):
+def main(env=None, vault_factory=None, zotero_factory=None, clock=time.monotonic):
+    deadline = clock() + SOFT_DEADLINE
     env = os.environ if env is None else env
     # Workflow 是第一層防護；手動呼叫與每筆 API 結果也必須檢查。
     if env.get('ISSUE_AUTHOR') != 'simonyu26' or '典藏' not in json.loads(env.get('ISSUE_LABELS', '[]')) or env.get('GITHUB_REPOSITORY') != SOURCE_REPO:
@@ -654,11 +885,13 @@ def main(env=None, vault_factory=None, zotero_factory=None):
     failed = False
     for issue in sorted((item for item in pending if eligible_issue(item)),
                         key=lambda item: (item.get('created_at', ''), item['number'])):
+        if clock() >= deadline:
+            break
         number = issue['number']
         if number in seen:
             continue
         seen.add(number)
-        message = process_issue(issue, env, vault_factory, zotero_factory)
+        message = process_issue(issue, env, vault_factory, zotero_factory, deadline, clock)
         try:
             source.reply(number, message)
         except Exception:
