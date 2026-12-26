@@ -259,6 +259,7 @@ console.log(JSON.stringify({results,opened}));
     assert a.parse_request(q['title'][0], q['body'][0])[-1] == ['same-tag']
 
 def test_modal_accessible_focus_and_local_invalid_tag(setup):
+    assert 'document.addEventListener("keydown", handleTagModalKeydown)' in (ROOT / "daily_template_v2.html").read_text()
     report = json.loads((setup.data / f'{DATE}.json').read_text())
     result = run_template(report, '''
 const opener = document.getElementById("opener");
@@ -270,6 +271,7 @@ nodes["modal-custom-tags"].value = value;
 confirmTagModal(true);
 const error = nodes["modal-tag-error"].textContent;
 const open = nodes["tag-modal"].classList.contains("show");
+document.getElementById("body-after-blank-click").focus();
 let prevented=false, stopped=false;
 handleTagModalKeydown({key:"Escape",preventDefault(){prevented=true;},stopPropagation(){stopped=true;}});
 console.log(JSON.stringify({entered,open,error,opened,prevented,stopped,

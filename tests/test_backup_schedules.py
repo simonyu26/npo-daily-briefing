@@ -151,7 +151,7 @@ def test_stage1_accepts_fenced_json_and_preserves_schema_validation(monkeypatch)
     monkeypatch.setattr(generator, '_call_gemini_with_retries', reply)
     pools = {key: DATA['candidates'] for key in ['intl', 'tw', 'jp']}
     selected = generator.select_best_candidates_with_flash('假值', pools, '假主題', [], generator.MODEL_PRIORITY_STAGE1)
-    assert selected == {key: DATA['candidates'][DATA['selection'][key]] for key in pools}
+    assert selected == {key: [DATA["candidates"][i] for i in DATA["selection"][key]] if key == "intl" else DATA["candidates"][DATA["selection"][key]] for key in pools}
     assert len(calls) == 1
 
 
