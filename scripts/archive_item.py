@@ -728,6 +728,7 @@ class BatchResult:
     message: str = '典藏暫時無法完成'
     staged: bool = False
     zotero_ok: bool = False
+    retry_zotero_only: bool = False
 
     def text(self):
         return f'{self.prefix}：{self.message}'
@@ -813,12 +814,18 @@ def archive_batch(blocks, root, entries, vault_factory, zotero_factory, deadline
             except Exception:
                 pass
         for result in staged:
-            result.message = note_message + '；' + result.message
+            result.retry_zotero_only = note_ok and not result.zotero_ok
+            if result.retry_zotero_only:
+                # A normal both retry will now skip the existing note before
+                # reaching Zotero. Only a Zotero-only request can fill the gap.
+                result.message = note_message + '；Zotero 未建立，請改選只存 Zotero 重送'
+            else:
+                result.message = note_message + '；' + result.message
             result.status = '成功' if note_ok and result.zotero_ok else '失敗'
     counts = {status: sum(r.status == status for r in results) for status in ('成功', '略過', '失敗')}
     lines = [r.text() for r in results]
     lines.append(f"共 {len(results)} 則：成功 {counts['成功']}、略過 {counts['略過']}、失敗 {counts['失敗']}")
-    if counts['失敗']:
+    if any(r.status == '失敗' and not r.retry_zotero_only for r in results):
         lines.append('可整張重送，已完成的不會重複')
     return '\n'.join(lines)
 

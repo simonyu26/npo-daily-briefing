@@ -282,3 +282,79 @@ def test_orphan_not_deleted_when_no_new_notes(setup, monkeypatch):
     msg = run(s, monkeypatch, batch_issue(body()))
     assert '成功 0、略過 1、失敗 0' in msg
     assert len([c for c in s.commands if c[1] == 'push']) == before
+
+
+def test_note_published_zotero_failed_retry_only_zotero(setup, monkeypatch):
+    s = setup
+    s.zotero.fail = True
+    msg = run(s, monkeypatch, batch_issue(body()))
+    assert msg.splitlines() == [
+        'FOC-1（2026-12-10）：已加入 PR #1；Zotero 未建立，請改選只存 Zotero 重送',
+        '共 1 則：成功 0、略過 0、失敗 1',
+    ]
+    assert len(pushes(s)) == 1 and s.zotero.created == 0
+    before = git(s.worker, 'rev-parse', 'HEAD')
+    s.zotero.fail = False
+    def forbidden():
+        pytest.fail('只存 Zotero 不得建立筆記庫 client')
+    msg = run(s, monkeypatch, batch_issue(body(target='zotero')), factory=forbidden)
+    assert msg.splitlines() == [
+        'FOC-1（2026-12-10）：Zotero 已建立',
+        '共 1 則：成功 1、略過 0、失敗 0',
+    ]
+    assert s.zotero.created == 1 and len(pushes(s)) == 1
+    assert git(s.worker, 'rev-parse', 'HEAD') == before
+
+
+def test_mixed_note_and_zotero_failures_keep_batch_retry_tip(setup, monkeypatch):
+    s = setup
+    s.zotero.fail = True
+    vault = s.factory()
+    original = vault.add
+    def add(date, item, *args):
+        if item['code'] == 'REF-1A':
+            raise RuntimeError('PRIVATE')
+        return original(date, item, *args)
+    vault.add = add
+    msg = run(s, monkeypatch, batch_issue(body(), body(code='REF-1A')), factory=lambda: vault)
+    assert msg.splitlines() == [
+        'FOC-1（2026-12-10）：已加入 PR #1；Zotero 未建立，請改選只存 Zotero 重送',
+        'REF-1A（2026-12-10）：筆記庫未寫入，請重送；Zotero 暫時無法建立',
+        '共 2 則：成功 0、略過 0、失敗 2',
+        '可整張重送，已完成的不會重複',
+    ]
+    assert len(pushes(s)) == 1 and s.zotero.created == 0
+
+
+def test_push_and_zotero_both_failed_retry_full_request(setup, monkeypatch):
+    s = setup
+    s.zotero.fail = True
+    vault = s.factory()
+    original = vault.run
+    def reject(args, **kwargs):
+        if args[1] == 'push' and args[-1] == 'HEAD:refs/heads/' + a.BRANCH:
+            s.commands.append(args)
+            return subprocess.CompletedProcess(args, 1, b'', b'PRIVATE')
+        return original(args, **kwargs)
+    vault.run = reject
+    msg = run(s, monkeypatch, batch_issue(body()), factory=lambda: vault)
+    assert msg.splitlines() == [
+        'FOC-1（2026-12-10）：筆記庫未寫入，請重送；Zotero 暫時無法建立',
+        '共 1 則：成功 0、略過 0、失敗 1',
+        '可整張重送，已完成的不會重複',
+    ]
+    assert not s.api.prs and s.zotero.created == 0
+
+
+def test_existing_pr_metadata_failure_still_requires_zotero_only_retry(setup, monkeypatch):
+    s = setup
+    s.archive()
+    s.zotero.fail = True
+    def unavailable(*args):
+        raise RuntimeError('PRIVATE')
+    s.api.save_pr = unavailable
+    msg = run(s, monkeypatch, batch_issue(body(code='REF-1A')))
+    assert msg.splitlines() == [
+        'REF-1A（2026-12-10）：筆記已推送，PR 說明未更新；Zotero 未建立，請改選只存 Zotero 重送',
+        '共 1 則：成功 0、略過 0、失敗 1',
+    ]
