@@ -242,3 +242,83 @@ def test_archive_target_persists_after_reload(page,tmp_path):
     page.locator(".lead [data-archive]").click()
     assert page.locator("[data-target=zotero]").get_attribute("aria-pressed")=="true"
     assert page.locator("[data-target=both]").get_attribute("aria-pressed")=="false"
+
+
+def test_review_front_dates_academic_mark_and_title_breaks(page,tmp_path):
+    report=fixture_report(3,3,4)
+    report["date"]="2026-12-25"
+    report["articles"][0]["pubDate"]="2025-12-22"
+    editions=[{"date":"2026-12-24","weekday":"星期四","title":"假過刊","url":"archive/2026-12-24.html"},
+              {"date":"2025-12-24","weekday":"星期三","title":"去年假過刊","url":"archive/2025-12-24.html"}]
+    (tmp_path/"data").mkdir()
+    (tmp_path/"archive").mkdir()
+    for edition in editions:
+        past=fixture_report(1,0,0)
+        past.update(date=edition["date"],weekday=edition["weekday"])
+        (tmp_path/"data"/f'{edition["date"]}.json').write_text(json.dumps(past),encoding="utf-8")
+        (tmp_path/edition["url"]).write_text("<html>假過刊</html>")
+    file=render_report(tmp_path,report)
+    page.set_viewport_size({"width":1280,"height":800})
+    page.goto(file.as_uri())
+    assert page.locator("#masthead-date").inner_text()=="2026 年 12 月 25 日 星期五"
+    assert page.locator("#masthead-date").get_attribute("datetime")=="2026-12-25"
+    assert page.locator(".lead .meta time").inner_text()=="12/24"
+    assert page.locator(".brief .meta time").first.inner_text()=="2025/12/22"
+    assert page.locator(".editions time").all_inner_texts()==["12/24（四）","2025/12/24（三）"]
+    assert page.locator(".academic-mark span").all_inner_texts()==["學","術"]
+    assert page.locator(".academic-mark").evaluate("(e)=>getComputedStyle(e).writingMode")=="horizontal-tb"
+    assert abs(page.locator(".academic-mark").bounding_box()["height"]-page.locator(".academic-body").bounding_box()["height"])<1
+    assert page.locator(".academic-mark span").first.bounding_box()["y"]<page.locator(".academic-mark span").last.bounding_box()["y"]
+    assert page.locator(".ref .publication").first.inner_text().replace("\u00a0"," ")=="Fixture Journal 2025"
+    assert page.evaluate("""() => {
+      const e=document.createElement("div");
+      e.innerHTML=titleMarkup("測試（括號）「引號」『書名』【標籤】〈標題〉《標題》(測試)，。！？：；");
+      return Array.from(e.querySelectorAll("wbr")).every(w=>!/[（「『【〈《(]$/.test(w.previousSibling.textContent)&&!/^[）」』】〉》)，。、：；？！]/.test(w.nextSibling.textContent));
+    }""")
+
+
+@pytest.mark.parametrize("width",[1280,390,320])
+def test_review_article_buttons_folds_and_abstracts(page,tmp_path,width):
+    file=render_fixture(tmp_path)
+    page.set_viewport_size({"width":width,"height":800})
+    page.goto(file.as_uri())
+    assert not page.locator(".lead [data-archive]").evaluate("(e)=>e.classList.contains('primary')")
+    page.locator(".lead [data-read]").click()
+    assert page.locator("#article-title").evaluate("(e)=>getComputedStyle(e).outlineStyle")=="none"
+    archive=page.locator(".article-actions .primary")
+    next_button=page.locator(".article-actions .next")
+    assert archive.inner_text()=="典藏"
+    assert not next_button.evaluate("(e)=>e.classList.contains('primary')||e.classList.contains('secondary')")
+    a,b=archive.bounding_box(),next_button.bounding_box()
+    assert abs(a["y"]-b["y"])<1 and 0<=b["x"]-a["x"]-a["width"]<=9
+    assert page.locator("#article .fold-count").all_inner_texts()==["4 段","2 篇"]
+    page.goto(file.as_uri()+"#ref-1b")
+    quote=page.locator(".abstracts .quote")
+    assert quote.evaluate("(e)=>getComputedStyle(e).fontSize")=="14px"
+    assert quote.evaluate("(e)=>getComputedStyle(e).borderLeftWidth")=="2px"
+    assert page.locator("#article .fold-count").all_inner_texts()==["3 段","1 篇"]
+    page.goto(file.as_uri()+"#ref-1a")
+    assert abs(page.locator(".abstracts").bounding_box()["width"]-page.locator("#article-title").bounding_box()["width"])<1
+    page.goto(file.as_uri()+"#ref-4b")
+    assert page.locator(".article-actions .next").inner_text()=="看完，回頭版"
+    page.goto(file.as_uri()+"#pap-1")
+    assert not page.locator(".article-actions [data-archive]").count()
+    assert page.locator(".article-actions .next").count()==1
+
+
+@pytest.mark.parametrize("invalid",["公益","A"*41])
+def test_review_short_dialog_error_is_not_under_sticky_actions(page,tmp_path,invalid):
+    file=render_fixture(tmp_path,3,3,4)
+    page.set_viewport_size({"width":320,"height":420})
+    page.goto(file.as_uri())
+    page.locator(".lead [data-archive]").click()
+    page.locator("#modal-custom-tags").fill(invalid)
+    page.locator("#archive-confirm").click()
+    assert page.evaluate("document.activeElement.id")=="modal-custom-tags"
+    assert page.locator("#modal-tag-error").inner_text()
+    assert page.locator("#tag-modal").evaluate("(e)=>parseFloat(getComputedStyle(e).scrollPaddingBottom)")>=136
+    dialog=page.locator("#tag-modal").bounding_box()
+    actions=page.locator(".dialog-actions").bounding_box()
+    for selector in ["#modal-tag-error","#modal-custom-tags"]:
+        box=page.locator(selector).bounding_box()
+        assert dialog["y"]<=box["y"] and box["y"]+box["height"]<=actions["y"], (selector,box,actions)

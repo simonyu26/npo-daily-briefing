@@ -21,3 +21,15 @@ actionlint
 ```
 
 可選擇已安裝的 Chromium，或以 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 指定路徑。未安裝時測試明確標示 skip；正式產生晨報不需要 Playwright。
+
+## 美術審查修正回覆（2026-12-26）
+
+以下使用同一份離線 fixture 的 3 主文（2 簡訊）、3 新論文、4 延伸文獻及 4 假過刊，確認過刊在左側時「學術」版標只與新論文內容等高。全頁截圖保留 2 倍像素密度；320×420 模擬手機鍵盤出現後的可視高度，不是真實手機鍵盤。
+
+| 可視寬度 | 頭版 | 內頁 |
+| --- | --- | --- |
+| 1280（淺色） | [頭版](review-fixes/front-1280.jpg) | [頭條與摺疊數量](review-fixes/article-1280.jpg) |
+| 390（深色） | [頭版](review-fixes/front-390.jpg) | [文獻與英文摘要](review-fixes/article-390.jpg) |
+
+[320×420：標籤錯誤、輸入框與底部按鈕](review-fixes/dialog-error-320x420.jpg)。
+實測錯誤區底端 215px、輸入框底端 267px，按鈕列起點 282px；輸入框保有焦點，兩者不被遮住。

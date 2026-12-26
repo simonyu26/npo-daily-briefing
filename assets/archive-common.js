@@ -131,6 +131,12 @@ function openTagModal(item, parent, date, opener = document.activeElement) {
   dialog.showModal();
   dialog.querySelector("#tag-modal-title").focus();
 }
+function showArchiveError(error, input, message) {
+  error.textContent = message;
+  input.focus({preventScroll:true});
+  input.scrollIntoView({block:"nearest"});
+  error.scrollIntoView({block:"nearest"});
+}
 function confirmTagModal() {
   if (!archivePending || !archiveDialog.open) return;
   const error = archiveDialog.querySelector("#modal-tag-error");
@@ -138,8 +144,7 @@ function confirmTagModal() {
   const chosen = Array.from(archiveDialog.querySelectorAll("[data-tag][aria-pressed=true]"), button => button.dataset.tag);
   const result = collectExtraTags(archivePending.tags, chosen, input.value);
   if (result.error) {
-    error.textContent = result.error;
-    error.scrollIntoView({block:"nearest"});
+    showArchiveError(error, input, result.error);
     return;
   }
   try {
@@ -151,6 +156,6 @@ function confirmTagModal() {
     const status = document.getElementById("archive-status");
     if (status) status.textContent = "請在 GitHub 按 Submit，才會送出典藏要求；完成後請看 issue 回覆。";
   } catch (_) {
-    error.textContent = "典藏格式不符，請確認後再送出。";
+    showArchiveError(error, input, "典藏格式不符，請確認後再送出。");
   }
 }

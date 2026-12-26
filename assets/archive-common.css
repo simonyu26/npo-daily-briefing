@@ -22,4 +22,4 @@
 #modal-tag-error:not(:empty) {font-size:14px;background:var(--tag);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere;scroll-margin-top:8px}
 .dialog-note {font-size:13px;color:var(--note);margin:8px 0}
 .dialog-actions {position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 0;display:flex;gap:8px;flex-wrap:wrap}
-@media(max-width:360px) {.dialog-actions .primary{width:100%}.dialog-actions .btn:not(.primary){flex:1}}
+@media(max-width:360px) {#tag-modal{scroll-padding-bottom:136px}.dialog-actions .primary{width:100%}.dialog-actions .btn:not(.primary){flex:1}}

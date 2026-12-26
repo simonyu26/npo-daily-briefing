@@ -72,8 +72,9 @@ button {font-family:inherit;cursor:pointer}
 .brief:first-of-type,.paper:first-of-type {border-top:0;padding-top:0}
 .brief h3,.paper h3 {font-size:20px;margin:4px 0}
 .brief .deck,.paper .deck {font-size:14px;line-height:1.5;margin-bottom:8px}
-.papers {display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:16px;align-self:stretch}
-.academic-mark {grid-column:2;grid-row:1;background:var(--area);color:var(--area-ink);border-radius:12px;text-align:center;padding:16px 0;font-size:20px;align-self:stretch;writing-mode:vertical-rl;justify-self:stretch;display:flex;align-items:center}
+.papers {display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:16px;align-self:start}
+.academic-mark {grid-column:2;grid-row:1;background:var(--area);color:var(--area-ink);border-radius:12px;text-align:center;padding:16px 0;font-size:20px;align-self:stretch;justify-self:stretch;display:block;line-height:1.6}
+.academic-mark span {display:block}
 .academic-body {grid-column:1;grid-row:1}
 .refs-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px}
 .ref {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start}
@@ -87,13 +88,15 @@ button {font-family:inherit;cursor:pointer}
 .article-page {margin-bottom:24px}
 .article-top {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .article-count {font-size:13px;color:var(--muted);margin-left:auto}
+#article-title:focus {outline:0}
 .article-page h1 {font-size:24px;margin:8px 0;word-break:keep-all;overflow-wrap:anywhere}
 .orig-title {font-size:14px;color:var(--muted);line-height:1.5}
 .article-page .deck {margin:16px 0;max-width:46em}
 .article-flow {columns:3;column-gap:32px;column-rule:1px solid var(--line);border-top:1px solid var(--line);padding-top:16px}
 .quote {display:block;font-size:14px;line-height:1.5;color:var(--muted);border-left:2px solid var(--line);padding-left:12px;margin:6px 0}
 .abstracts {display:grid;grid-template-columns:1fr 1fr;gap:16px 32px;border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
-.abstracts.single {grid-template-columns:minmax(0,1fr);max-width:46em}
+.abstracts.single {grid-template-columns:minmax(0,1fr)}
+.abstracts.single>section {max-width:46em}
 .abstracts h2 {font-size:16px;margin-bottom:8px}
 .related {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;border-top:1px solid var(--line);margin-top:16px}
 .related.single {grid-template-columns:minmax(0,1fr)}
@@ -101,6 +104,7 @@ details {border-bottom:1px solid var(--line)}
 summary {min-height:44px;min-width:44px;display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;font-size:14px}
 summary::-webkit-details-marker {display:none}
 summary:before {content:"▸";color:var(--muted);flex:none}
+.fold-count {margin-left:auto;white-space:nowrap;color:var(--muted)}
 details[open]>summary:before {transform:rotate(90deg)}
 details>div {font-size:14px;line-height:1.5;padding:0 0 16px 20px}
 details p {margin-bottom:8px}
@@ -108,7 +112,6 @@ details p strong {display:block}
 .related-link {font-size:14px;border-top:1px solid var(--line);padding:8px 0}
 .related-link:first-child {border-top:0}
 .article-actions {position:sticky;bottom:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.article-actions .next {margin-left:auto}
 #grounding-exclusions,#grounding-shortfall,#archive-status {width:calc(100% - 64px);max-width:1216px;margin:0 auto 8px;font-size:13px;line-height:1.5;color:var(--muted)}
 #archive-status:empty {display:none}
 @media(max-width:999px) and (min-width:721px) {
@@ -136,10 +139,6 @@ details p strong {display:block}
   .article-count {margin-left:0}
   #grounding-exclusions,#grounding-shortfall,#archive-status {width:calc(100% - 32px)}
 }
-@media(max-width:360px) {
-  .article-actions .next {width:100%;margin:0}
-  .article-actions>.btn:not(.next) {flex:1}
-}
 /* __ARCHIVE_COMMON_CSS_START__ */
 /* __ARCHIVE_COMMON_CSS_END__ */
 </style>
@@ -147,7 +146,7 @@ details p strong {display:block}
 <body>
 <header class="masthead" id="masthead">
   <div class="header-pattern" aria-hidden="true"></div>
-  <div class="masthead-inner"><div class="masthead-title"><h1>非營利晨報</h1><p><span class="meta-date" id="masthead-date"></span><span class="meta-topic" id="masthead-topic"></span></p></div></div>
+  <div class="masthead-inner"><div class="masthead-title"><h1>非營利晨報</h1><p><time class="meta-date" id="masthead-date"></time><span class="meta-topic" id="masthead-topic"></span></p></div></div>
 </header>
 <main id="front" class="sheet"></main>
 <main id="article" class="article-page" hidden></main>
@@ -177,7 +176,12 @@ function langFor(value) {
 function titleMarkup(value) {
   const text = String(value ?? "");
   if (typeof Intl.Segmenter !== "function") return escapeHtml(text);
-  return Array.from(new Intl.Segmenter("zh-Hant", {granularity:"word"}).segment(text), part => escapeHtml(part.segment)).join("<wbr>");
+  const segments = Array.from(new Intl.Segmenter("zh-Hant", {granularity:"word"}).segment(text), part => part.segment);
+  return segments.map((segment,index) => {
+    const before = segments[index-1] || "";
+    const safe = index && !/[（「『【〈《(]$/.test(before) && !/^[）」』】〉》)，。、：；？！]/.test(segment);
+    return (safe ? "<wbr>" : "") + escapeHtml(segment);
+  }).join("");
 }
 function splitHeadingAndBody(value) {
   const text = String(value ?? "").trim(), match = /^【([^】]+)】\s*([\s\S]*)$/.exec(text);
@@ -198,14 +202,26 @@ function regionLabel(item) {
   if (item.sourceRegion === "intl" && item.isBackfill === true) return "國際（補位）";
   return ({intl:"國際",tw:"台灣",jp:"日本"})[item.sourceRegion] || "";
 }
+function shortDate(date) {
+  const [year,month,day] = date.split("-");
+  return (year === String(BRIEFING_META.date || "").slice(0,4) ? "" : year + "/") + Number(month) + "/" + Number(day);
+}
+function dateMarkup(date) {
+  if (validReportDate(date)) return `<time datetime="${date}">${shortDate(date)}</time>`;
+  return date ? `<span>${escapeHtml(date)}</span>` : "";
+}
+function weekdayOf(date) {
+  return "日一二三四五六"[new Date(date + "T00:00:00Z").getUTCDay()];
+}
 function metadata(item, kind, lead = false) {
   const region = kind === "main" ? regionLabel(item) : "";
   const source = kind === "main" ? item.publisher : item.journal || item.publisher;
-  const date = kind === "ref" ? item.year : item.pubDate;
+  const date = kind === "ref" ? item.year : item.pubDate || (kind === "paper" ? item.year : "");
+  const publication = kind !== "main" && source ? `<span class="publication">${escapeHtml(source)}${date ? "&nbsp;" + dateMarkup(date) : ""}</span>` :
+    (source ? `<span>${escapeHtml(source)}</span>` : "") + dateMarkup(date);
   return `<div class="meta">${lead ? '<span class="tag-chip">最新</span>' : ""}
     ${region ? `<span class="tag-chip">${escapeHtml(region)}</span>` : ""}
-    ${source ? `<span>${escapeHtml(source)}</span>` : ""}
-    ${date ? `<time>${escapeHtml(date)}</time>` : ""}</div>`;
+    ${publication}</div>`;
 }
 function backfillNote(item) {
   return item.sourceRegion === "intl" && item.isBackfill === true && present(item.backfillNote) ?
@@ -227,10 +243,10 @@ function titleLink(item, short = false, extra = "") {
     `<a class="title-link ${extra}" data-read="${code}" href="#${code}" id="front-title-${code}"><span lang="${langFor(title)}">${titleMarkup(title)}</span></a>` :
     `<span lang="${langFor(title)}">${titleMarkup(title)}</span>`;
 }
-function archiveButton(item, kind) {
+function archiveButton(item, kind, primary = false) {
   // PAP archive support is a later backend feature, not part of this PR.
   const code = codeOf(item);
-  return kind !== "paper" && code ? `<button type="button" class="btn keep" data-archive="${code}">典藏</button>` : "";
+  return kind !== "paper" && code ? `<button type="button" class="btn keep${primary ? " primary" : ""}" data-archive="${code}">典藏</button>` : "";
 }
 function leadMarkup(item) {
   const title = present(item.shortTitle) ? item.shortTitle : item.titleZh || "";
@@ -259,7 +275,7 @@ function pastHref(edition, pathname = location.pathname) {
 }
 function editionMarkup(edition) {
   const href = pastHref(edition);
-  return href ? `<a class="edition-link" href="${escapeHtml(href)}"><span>${escapeHtml(edition.date)} ${escapeHtml(edition.weekday)}</span><strong>${titleMarkup(edition.title)}</strong></a>` : "";
+  return href ? `<a class="edition-link" href="${escapeHtml(href)}"><span><time datetime="${edition.date}">${shortDate(edition.date)}（${weekdayOf(edition.date)}）</time></span><strong>${titleMarkup(edition.title)}</strong></a>` : "";
 }
 function configureGrid(sheet, hasBriefs, hasPapers, hasRefs, hasPast, pastRight) {
   const left = hasBriefs || (hasPast && !pastRight), right = hasPapers || (hasPast && pastRight);
@@ -292,7 +308,7 @@ function renderFront() {
   const pastRight = briefs.length >= 3;
   sheet.innerHTML = [
     headline ? leadMarkup(headline) : "",
-    papers.length ? `<section class="papers"><div class="academic-body"><h2 class="section-label">新論文</h2>${papers.map(paperMarkup).join("")}</div><div class="academic-mark" aria-hidden="true">學術</div></section>` : "",
+    papers.length ? `<section class="papers"><div class="academic-body"><h2 class="section-label">新論文</h2>${papers.map(paperMarkup).join("")}</div><div class="academic-mark" aria-hidden="true"><span>學</span><span>術</span></div></section>` : "",
     briefs.length ? `<section class="briefs"><h2 class="section-label">簡訊</h2>${briefs.map(briefMarkup).join("")}</section>` : "",
     refs.length ? `<section class="refs"><h2 class="section-label">延伸文獻</h2><div class="refs-grid">${refs.map(refMarkup).join("")}</div>${refs.length>6 ? `<button class="btn more-refs" type="button" aria-expanded="false">再看 ${refs.length-6} 篇</button>` : ""}</section>` : "",
     past.length ? `<section class="editions ${(pastRight ? papers.length : briefs.length) ? "stacked":""}"><h2 class="section-label">過刊</h2>${past.map(editionMarkup).join("")}</section>` : ""
@@ -312,16 +328,17 @@ function relatedLink(item) {
   if (!code || !byCode.has(code)) return "";
   return `<a class="title-link related-link" data-read="${code}" href="#${code}"><span>${titleMarkup(item.titleZh || item.shortTitle || code)}</span></a>`;
 }
-function sectionFold(title, content) {
-  return content ? `<details><summary>${escapeHtml(title)}</summary><div>${content}</div></details>` : "";
+function sectionFold(title, lines, unit) {
+  const rendered = lines.filter(Boolean);
+  return rendered.length ? `<details><summary>${escapeHtml(title)}<span class="fold-count">${rendered.length} ${unit}</span></summary><div>${rendered.join("")}</div></details>` : "";
 }
 function analysisLine(label, value) {
   return present(value) ? `<p>${label ? `<strong>${escapeHtml(label)}</strong>` : ""}${headingText(value)}</p>` : "";
 }
 function mainAnalysis(item) {
-  return list(item.critiques).filter(present).map(value=>analysisLine("",value)).join("") +
-    analysisLine("給主管的建議",item.consultant) + analysisLine("課堂提問",item.teachingQ) +
-    analysisLine("下週可以做的事",String(item.action || "").replace(/^(?:【(?:下週可以做的(?:一件)?事|行動處方)】|(?:下週可以做的(?:一件)?事|行動處方))\s*[：:]?\s*/,""));
+  return [...list(item.critiques).filter(present).map(value=>analysisLine("",value)),
+    analysisLine("給主管的建議",item.consultant), analysisLine("課堂提問",item.teachingQ),
+    analysisLine("下週可以做的事",String(item.action || "").replace(/^(?:【(?:下週可以做的(?:一件)?事|行動處方)】|(?:下週可以做的(?:一件)?事|行動處方))\s*[：:]?\s*/,""))];
 }
 function quoteMarkup(b) {
   return `<li>${headingText(b.text)}${present(b.quote) ?
@@ -334,18 +351,18 @@ function articleBody(entry) {
     const points = list(item.bullets).filter(b => b && present(b.text));
     return (present(item.tldr) ? `<p class="deck">${escapeHtml(item.tldr)}</p>` : "") +
       (points.length ? `<ul class="article-flow">${points.map(quoteMarkup).join("")}</ul>` : "") +
-      articleFolds(sectionFold("AI 的評析，不是原文內容",mainAnalysis(item)),
-        sectionFold("一起找到的論文", list(item.refs).map(relatedLink).join("")));
+      articleFolds(sectionFold("AI 的評析，不是原文內容",mainAnalysis(item),"段"),
+        sectionFold("一起找到的論文", list(item.refs).map(relatedLink),"篇"));
   }
   const chinese = kind === "paper" ? item.abstractZh || item.summaryZh : item.abstractZh;
   const english = item.abstractOrig;
   const abstract = present(chinese) || present(english) ?
     `<div class="abstracts ${present(chinese) && present(english) ? "" : "single"}">
       ${present(chinese) ? `<section><h2>${kind === "ref" && !present(english) ? "AI 依標題整理，原文未附公開摘要" : "中文摘要"}</h2><p>${escapeHtml(chinese)}</p></section>` : ""}
-      ${present(english) ? `<section lang="${langFor(english)}"><h2>Abstract</h2><p>${escapeHtml(english)}</p></section>` : ""}</div>` : "";
-  const analysis = analysisLine("研究重點",item.point) + (kind === "ref" ? analysisLine("與晨報的連結",item.value) + analysisLine("實務洞察",item.deep) : "");
-  return abstract + articleFolds(sectionFold("AI 的評析，不是論文內容",analysis),
-    sectionFold("一起出現的新聞",parent ? relatedLink(parent) : ""));
+      ${present(english) ? `<section lang="${langFor(english)}"><h2>Abstract</h2><p class="quote">${escapeHtml(english)}</p></section>` : ""}</div>` : "";
+  const analysis = [analysisLine("研究重點",item.point), ...(kind === "ref" ? [analysisLine("與晨報的連結",item.value), analysisLine("實務洞察",item.deep)] : [])];
+  return abstract + articleFolds(sectionFold("AI 的評析，不是論文內容",analysis,"段"),
+    sectionFold("一起出現的新聞",parent ? [relatedLink(parent)] : [],"篇"));
 }
 function articleFolds(one,two) {
   return one || two ? `<div class="related ${one && two ? "" : "single"}">${one}${two}</div>` : "";
@@ -362,8 +379,8 @@ function renderArticle(entry) {
     ${present(item.titleOrig) ? `<p class="orig-title" lang="${langFor(item.titleOrig)}">${escapeHtml(item.titleOrig)}</p>` : ""}
     ${present(item.authors) ? `<p class="meta">${escapeHtml(item.authors)}</p>` : ""}
     ${articleBody(entry)}
-    <div class="article-actions">${archiveButton(item,kind)}
-      ${next ? `<a class="btn secondary next" data-read="${codeOf(next.item)}" href="#${codeOf(next.item)}">下一則</a>` : '<button class="btn secondary next" type="button" data-back>看完，回頭版</button>'}</div>`;
+    <div class="article-actions">${archiveButton(item,kind,true)}
+      ${next ? `<a class="btn next" data-read="${codeOf(next.item)}" href="#${codeOf(next.item)}">下一則</a>` : '<button class="btn next" type="button" data-back>看完，回頭版</button>'}</div>`;
 }
 let currentCode = "";
 function showView(code, restore = null) {
@@ -413,7 +430,13 @@ function syncLocation() {
   }
 }
 function initBriefing() {
-  document.getElementById("masthead-date").textContent = [BRIEFING_META.date,BRIEFING_META.weekday].filter(Boolean).join(" ");
+  const mastheadDate = document.getElementById("masthead-date");
+  const date = BRIEFING_META.date;
+  if (validReportDate(date)) {
+    const [year,month,day] = date.split("-");
+    mastheadDate.dateTime = date;
+    mastheadDate.textContent = `${year} 年 ${Number(month)} 月 ${Number(day)} 日 星期${weekdayOf(date)}`;
+  } else mastheadDate.textContent = [date,BRIEFING_META.weekday].filter(Boolean).join(" ");
   document.getElementById("masthead-topic").textContent = String(BRIEFING_META.topic || "").replace(/^週[一二三四五六日]\s*[｜|]\s*/,"");
   renderFront();
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
