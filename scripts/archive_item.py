@@ -139,6 +139,22 @@ def scalar(value):
     return json.dumps(str(value or ''), ensure_ascii=False)
 
 
+def publication_date(item):
+    """Only use a valid source date or year; never manufacture precision."""
+    value = item.get('pubDate')
+    if isinstance(value, str) and re.fullmatch(r'[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?', value):
+        try:
+            parts = [int(part) for part in value.split('-')]
+            dt.date(*(parts + [1] * (3 - len(parts))))
+            return value
+        except ValueError:
+            pass
+    value = item.get('year')
+    if type(value) in (int, str) and re.fullmatch(r'[0-9]{4}', str(value)) and int(value) > 0:
+        return str(value)
+    return None
+
+
 def markdown(item, main, date, key, zotero_pdf=False):
     """沿用網頁 buildZettelkastenMarkdown 四個 callout 與反思區。"""
     title = item.get('titleZh') or item['code']
@@ -147,23 +163,23 @@ def markdown(item, main, date, key, zotero_pdf=False):
     publisher = item.get('publisher') or item.get('journal') or ''
     tags = item.get('tags') or ['strategy', 'innovation']
     concepts = item.get('concepts') or []
-    pubdate = str(item.get('pubDate') or date)[:10]
-    year = item.get('year') or date[:4]
-    if not re.fullmatch(r'[0-9]{4}', str(year)):
-        year = date[:4]
+    published = publication_date(item)
+    year = int(published[:4]) if published else 'null'
+    details = ', '.join(part for part in (f'*{publisher}*' if publisher else '', published) if part)
+    author_detail = f'（{details}）' if details else ''
     fields = {'type': 'npo-daily-briefing', 'title': title, 'original_title': original,
-              'code': item['code'], 'authors': authors, 'publisher': publisher, 'date': pubdate,
+              'code': item['code'], 'authors': authors, 'publisher': publisher, 'date': date,
               'url': item.get('url'), 'doi': item.get('doi')}
     lines = ['---', *(f'{name}: {scalar(value)}' for name, value in fields.items()),
              f'year: {year}', 'zotero_key: ' + (scalar(key) if key else 'null'),
-             'zotero_pdf: ' + str(bool(zotero_pdf)).lower(), 'published: null', 'source_checked: "未核對"', 'tags:',
+             'zotero_pdf: ' + str(bool(zotero_pdf)).lower(), 'published: ' + (scalar(published) if published else 'null'), 'source_checked: "未核對"', 'tags:',
              *(f'  - {scalar(tag)}' for tag in tags)]
     if concepts:
         lines += ['concepts:', *(f'  - {scalar(c)}' for c in concepts)]
     links = ' ｜ '.join(dict.fromkeys(f'[[{c}]]' for c in [*concepts, *tags] if c))
     lines += ['status: inbox', '---', '', f'# 📌 {title}', '',
               f'- **📖 原文文獻名稱**：*{original}*',
-              f'- **👤 作者／機構**：{authors}（*{publisher}*, {pubdate}）',
+              f'- **👤 作者／機構**：{authors}{author_detail}',
               f'- **🔗 原始文本連結**：[開啟原始文本]({item.get("url", "")})' + (f' ｜ DOI: `{item["doi"]}`' if item.get('doi') else ''),
               f'- **🕸️ 概念雙向連結**：{links}', '']
     if item.get('tldr'):
@@ -499,10 +515,13 @@ class GitVault:
             target = 'obsidian://open?' + urllib.parse.urlencode(query, quote_via=urllib.parse.quote)
             label = html.escape(label).replace('[', r'\[').replace(']', r'\]')
             publisher = html.escape(re.sub(r'\s+', ' ', str(item.get('publisher') or item.get('journal') or '')))
-            pubdate = str(item.get('pubDate') or date)[:10]
-            entry = f'- **[{item["code"]}]** [{label}]({target}) <br/>  <small>🏛️ {publisher} ({pubdate}) ｜ 🏷️ {tags} ｜ Zotero: `{html.escape(key or "")}`</small>'
+            published = publication_date(item)
+            publication = f' ({published})' if published else ''
+            entry = f'- **[{item["code"]}]** [{label}]({target}) <br/>  <small>🏛️ {publisher}{publication} ｜ 🏷️ {tags} ｜ Zotero: `{html.escape(key or "")}`</small>'
         else:
-            entry = f'{prefix}[[{path.stem}|{label}]]（{date}） <small>🏷️ {tags}</small>'
+            published = publication_date(item)
+            publication = f'（{published}）' if published else ''
+            entry = f'{prefix}[[{path.stem}|{label}]]{publication} <small>🏷️ {tags}</small>'
         after = append_catalog(before, entry)
         catalog_additions(before, after)
         path.write_text(markdown(item, main, date, key, zotero_pdf), encoding='utf-8')
