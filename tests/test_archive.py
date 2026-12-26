@@ -119,7 +119,8 @@ def test_normal_only_two_changes_and_rollup(setup):
     assert set(files) == {a.FOLDER + '/2026-12-10_FOC-1_人才市場.md', a.FOLDER + '/總導覽.md'}
     text = (s.worker / a.FOLDER / '2026-12-10_FOC-1_人才市場.md').read_text()
     fields = a.frontmatter(text)
-    assert fields['published'] is None and fields['source_checked'] == '未核對'
+    assert fields['published'] == json.loads((FIX / 'report.json').read_text())['articles'][0]['pubDate']
+    assert fields['date'] == '2026-12-10' and fields['source_checked'] == '未核對'
     assert fields['zotero_key'] == 'FAKE1' and 'notion_url' not in fields
     assert all(f'[!{kind}]' in text for kind in ('info', 'warning', 'tip', 'question'))
     additions = a.catalog_additions(before.decode(), (s.worker / a.FOLDER / '總導覽.md').read_text())
@@ -601,3 +602,65 @@ def test_closed_trigger_still_drains_other_open_issues(setup, monkeypatch):
     assert a.main(queue_env(1), s.factory, lambda: s.zotero) == 0
     assert s.api.closed == [2] and s.api.prs == [1]
     assert s.zotero.created == 1
+
+
+@pytest.mark.parametrize('source,expected', [
+    ({'pubDate': '2026-12-08', 'year': 2025}, '2026-12-08'),
+    ({'pubDate': '2020-02'}, '2020-02'),
+    ({'pubDate': '2022'}, '2022'),
+    ({'year': 2022}, '2022'),
+    ({'year': '2022'}, '2022'),
+    ({'pubDate': '2023-02-29', 'year': 2021}, '2021'),
+    ({'pubDate': '2022-13', 'year': True}, None),
+    ({'pubDate': '0000', 'year': 2022.0}, None),
+    ({}, None),
+])
+@pytest.mark.parametrize('main', [True, False])
+def test_source_publication_date_and_note_fields(source, expected, main):
+    item = {'code': 'FOC-1' if main else 'REF-1A', 'titleZh': '假標題',
+            'authors': '假作者', 'publisher': '假出版者', **source}
+    text = a.markdown(item, main, '2026-12-10', None)
+    fields = a.frontmatter(text)
+    assert fields['date'] == '2026-12-10'
+    assert fields['published'] == expected
+    assert fields['year'] == (int(expected[:4]) if expected else None)
+    author_line = next(line for line in text.splitlines() if '作者／機構' in line)
+    assert author_line.endswith(f'（*假出版者*, {expected}）' if expected else '（*假出版者*）')
+    assert '2026-12-10' not in author_line
+
+
+@pytest.mark.parametrize('fields,published', [
+    ({'pubDate': '2022-01-31'}, '2022-01-31'),
+    ({'year': 2022}, '2022'),
+    ({}, None),
+])
+@pytest.mark.parametrize('uri', [True, False])
+def test_catalog_displays_publication_not_collection_date(setup, fields, published, uri):
+    s = setup
+    if not uri:
+        moc = s.seed / a.FOLDER / '總導覽.md'
+        content = moc.read_text()
+        lines, at = a.catalog_position(content)
+        lines[at-1] = '- [[既有筆記]]（2020）\n'
+        moc.write_text(''.join(lines))
+        git(s.seed, 'add', '.')
+        git(s.seed, 'commit', '-m', '假 WikiLink 目錄')
+        git(s.seed, 'push', 'origin', 'main')
+    report = json.loads((s.data / '2026-12-10.json').read_text())
+    ref = report['articles'][0]['refs'][0]
+    ref.pop('pubDate', None)
+    ref.pop('year', None)
+    ref.update(fields)
+    (s.data / '2026-12-10.json').write_text(json.dumps(report))
+    assert 'PR #1' in s.archive(code='REF-1A')
+    before = (s.seed / a.FOLDER / '總導覽.md').read_text()
+    after = (s.worker / a.FOLDER / '總導覽.md').read_text()
+    entry, = a.catalog_additions(before, after)
+    suffix = entry.split('<small>', 1)[1]
+    if uri:
+        assert (f'({published})' in suffix) if published else (' ()' not in suffix)
+        assert '(2026-12-10)' not in suffix
+    else:
+        assert (f'（{published}） <small>' in entry) if published else (']] <small>' in entry)
+        assert '（2026-12-10）' not in entry
+    assert next((s.worker / a.FOLDER).glob('2026-12-10_REF-1A_*.md'))

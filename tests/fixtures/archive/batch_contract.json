@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "name": "mixed",
+      "title": "典藏 批次 2 則",
+      "body": "date: 2026-12-10\ncode: REF-1A\ntarget: zotero\ntags: donor-trust, donor-trust, mission\n\ndate: 2026-12-11\ncode: FOC-1\ntarget: both",
+      "requests": [
+        ["2026-12-10", "REF-1A", "zotero", ["donor-trust", "mission"]],
+        ["2026-12-11", "FOC-1", "both", []]
+      ]
+    },
+    {
+      "name": "one-crlf",
+      "title": "典藏 批次 1 則",
+      "body": "date: 2026-12-10\r\ncode: FOC-1\r\ntarget: both",
+      "requests": [["2026-12-10", "FOC-1", "both", []]]
+    }
+  ],
+  "invalid_titles": ["典藏 批次 0 則", "典藏 批次 21 則", "典藏 批次 01 則", "典藏 批次 １ 則", "典藏 錯誤"]
+}
