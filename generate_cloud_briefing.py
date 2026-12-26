@@ -74,7 +74,6 @@ DAY_THEMES = {
 }
 
 WEEKDAY_ZH = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"]
-WEEKDAY_KEY_MAP = {0: "mon", 1: "tue", 2: "wed", 3: "thu", 4: "fri", 5: "sat", 6: "sun"}
 WEEKDAY_SHORT_ZH = {0: "週一", 1: "週二", 2: "週三", 3: "週四", 4: "週五", 5: "週六", 6: "週日"}
 
 # Bilingual keyword expansions for theme-aware scoring across EN / ZH-TW / JA
@@ -1982,7 +1981,7 @@ def _format_ref_block(ref_item, label):
 def build_synthesis_prompt(date_str, weekday_str, day_topic, selected_items, ref_pairs):
     if len(selected_items) != len(ref_pairs) or not 1 <= len(selected_items) <= 4:
         raise ValueError("合成來源篇數不符")
-    blocks, schemas, exec_cards, switcher = [], [], [], []
+    blocks, schemas = [], []
     for idx, (item, refs) in enumerate(zip(selected_items, ref_pairs), 1):
         if len(refs) > 2:
             raise ValueError("延伸文獻篇數超出上限")
@@ -2035,11 +2034,9 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, selected_items, ref
             "teachingQ": "[研討室或董事會思辨提問]？",
             "suggestedTags": [suggested_tag], "refs": ref_schema,
         })
-        exec_cards.append({"focus": f"焦點 {idx:02d} ・ [副標題]", "title": "[繁中深入標題]", "tldr": "[50-80字 TL;DR 摘要]"})
-        switcher.append({"num": f"FOCUS {idx:02d}", "source": item["source"][:14], "title": "[簡短快覽標題]"})
     schema = {"date": date_str, "weekday": weekday_str, "topic": day_topic,
               "title": f"NPO 每日深度晨報（{date_str} {day_topic} - 100% 防幻覺實證核驗版）",
-              "exec_cards": exec_cards, "switcher": switcher, "articles": schemas}
+              "articles": schemas}
     return f"""你是專精非營利組織（NPO/NGO）管理、策略、治理、財務、募款與法規的頂級戰略顧問兼智庫資深研究員。
 以下為通過 HTTP 實證檢驗的 {len(selected_items)} 篇真實焦點報導及 {sum(map(len, ref_pairs))} 篇已核驗延伸文獻。
 日期：{date_str}（{weekday_str}）；今日主題：{day_topic}
@@ -2080,9 +2077,13 @@ def enforce_grounding_and_sanitize(report_data, selected_items, ref_pairs, date_
         art["titleOrig"] = selected["title"]
         art["publisher"] = selected["source"]
         art["doi"] = selected.get("doi", "")
+        art.pop("sourceRegion", None)
+        art.pop("isBackfill", None)
         if selected.get("source_region") in REGION_LABELS:
             source = selected["source_region"]
             slot = selected["slot_region"]
+            art["sourceRegion"] = source
+            art["isBackfill"] = source != slot
             if source != slot:
                 art["region"] = "國際（補位）"
                 art["focusLabel"] = f"FOCUS {idx + 1:02d} 國際（補位）"
@@ -2157,447 +2158,95 @@ def enforce_grounding_and_sanitize(report_data, selected_items, ref_pairs, date_
     return report_data
 
 
-def build_history_data(past_records, current_date):
-    """
-    Build structured HISTORY_DATA for 3D Archipelago and client-side timeline widgets:
-    - byWeekday: latest articles per Mon-Fri ('mon'..'fri') with date_reported, day_topic, title_zh, title_orig, url, archive_url
-    - recentDays: recent 10 dates with weekday, day_topic, archive_url, and main articles
-    """
-    by_date = defaultdict(list)
-    for r in past_records:
-        d = r.get("date_reported")
-        if d and d != current_date:
-            by_date[d].append(r)
+def _valid_article_date(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        return ""
+    try:
+        return datetime.date.fromisoformat(value).isoformat()
+    except ValueError:
+        return ""
 
-    def _extract_mains(items):
-        mains = [i for i in items if "(延伸文獻)" not in i.get("day_topic", "")]
-        if not mains:
-            mains = items
-        seen = set()
-        dedup = []
-        for m in mains:
-            key = (m.get("url") or "").strip() or (m.get("title_orig") or "").strip()
-            if key and key in seen:
-                continue
-            if key:
-                seen.add(key)
-            dedup.append(m)
-        return dedup
 
-    def _format_entry(d, item):
-        return {
-            "date_reported": d,
-            "day_topic": (item.get("day_topic") or "").replace(" (延伸文獻)", ""),
-            "title_zh": item.get("title_zh") or item.get("title_orig") or "",
-            "title_orig": item.get("title_orig") or "",
-            "url": item.get("url") or "",
-            "archive_url": f"archive/{d}.html",
-            **{k: item[k] for k in ("region", "focusLabel", "backfillNote") if item.get(k)},
-        }
+def headline_article(articles):
+    """Most recent valid publication day, then lowest code; unknown dates last."""
+    if not articles:
+        return None
+    ordered = sorted(articles, key=lambda item: str(item.get("code") or ""))
+    return max(ordered, key=lambda item: _valid_article_date(item.get("pubDate")))
 
-    all_dates = sorted(by_date.keys(), reverse=True)
-    by_weekday = {"mon": [], "tue": [], "wed": [], "thu": [], "fri": []}
 
-    for d in all_dates:
-        try:
-            dt = datetime.datetime.strptime(d, "%Y-%m-%d")
-        except Exception:
+def recent_editions(repo_root, current_date):
+    editions = []
+    for path in sorted((repo_root / "data").glob("*.json"), reverse=True):
+        date = _valid_article_date(path.stem)
+        if not date or date >= current_date or not (repo_root / "archive" / f"{date}.html").is_file():
             continue
-        wk = WEEKDAY_KEY_MAP.get(dt.weekday())
-        if wk in by_weekday and not by_weekday[wk]:
-            mains = _extract_mains(by_date[d])
-            by_weekday[wk] = [_format_entry(d, m) for m in mains]
-
-    recent_days = []
-    for d in all_dates[:10]:
         try:
-            dt = datetime.datetime.strptime(d, "%Y-%m-%d")
-            w_idx = dt.weekday()
-            w_zh = WEEKDAY_SHORT_ZH.get(w_idx, "")
-            w_key = WEEKDAY_KEY_MAP.get(w_idx, "")
-        except Exception:
-            w_zh = ""
-            w_key = ""
-        mains = _extract_mains(by_date[d])
-        topic = (mains[0].get("day_topic", "") if mains else by_date[d][0].get("day_topic", "")).replace(" (延伸文獻)", "")
-        recent_days.append({
-            "date": d,
-            "weekday": w_zh,
-            "weekday_key": w_key,
-            "day_topic": topic,
-            "archive_url": f"archive/{d}.html",
-            "articles": [_format_entry(d, m) for m in mains],
-        })
-
-    return {
-        "byWeekday": by_weekday,
-        "recentDays": recent_days,
-        "totalDates": len(all_dates),
-        "totalRecords": len(past_records),
-    }
-
-
-def generate_history_section_html(past_records, current_date):
-    by_date = defaultdict(list)
-    for r in past_records:
-        d = r.get("date_reported")
-        if d and d != current_date:
-            by_date[d].append(r)
-
-    html_out = """  <section class="history-section" id="history-archive-section">
-    <div class="history-header">
-      <div>
-        <div class="masthead-eyebrow">Historical Briefings Archive ・ 跨日知識累積</div>
-        <h2 class="history-title">📚 歷期情報智庫與歷史存檔</h2>
-        <p style="margin:4px 0 0 0;font-size:0.88rem;color:var(--muted);">收錄每日深度晨報與全景週報，近期日報隨選即讀，歷史期數依月份抽屜收納。</p>
-      </div>
-      <div style="display:flex;gap:6px;align-items:flex-start;">
-        <button class="btn-save-sub" onclick="document.querySelectorAll('details.hist-day, details.month-drawer').forEach(d=>d.open=true)">展開全部</button>
-        <button class="btn-save-sub" onclick="document.querySelectorAll('details.hist-day, details.month-drawer').forEach(d=>d.open=false)">收合全部</button>
-      </div>
-    </div>
-"""
-
-    weekday_zh_map = WEEKDAY_SHORT_ZH
-
-    def render_day_card(d, items):
-        topic = html.escape(items[0].get("day_topic", "").replace(" (延伸文獻)", ""))
-        try:
-            dt = datetime.datetime.strptime(d, "%Y-%m-%d")
-            w_str = weekday_zh_map.get(dt.weekday(), "")
-        except Exception:
-            w_str = ""
-
-        mains = [i for i in items if "(延伸文獻)" not in i.get("day_topic", "")]
-        if not mains:
-            mains = items
-
-        items_html = ""
-        for idx, m in enumerate(mains):
-            t_zh = html.escape(m.get("title_zh") or m.get("title_orig") or "")
-            t_orig = html.escape(m.get("title_orig", ""))
-            url = html.escape(m.get("url", ""), quote=True)
-            label = html.escape(m.get("focusLabel") or (f"FOCUS {idx+1:02d}" + (" "+m["region"] if m.get("region") else "")))
-            note = html.escape(m.get("backfillNote") or "")
-            items_html += f"""
-        <div data-focus-label="{label}" data-backfill-note="{note}" style="margin-bottom:12px;padding-bottom:10px;border-bottom:1px dashed #e7e5e4;">
-          <div style="font-weight:700;color:var(--ink-body);font-size:0.95rem;">
-            {label} ｜ <a href="{url}" target="_blank" style="color:var(--ink);text-decoration:underline;">{t_zh}</a>
-          </div>
-          <small style="color:var(--muted);display:block;margin-top:2px;">{t_orig}</small>
-          {f'<small>{note}</small>' if note else ""}
-        </div>"""
-
-        return f"""
-    <!-- {d} {w_str} -->
-    <details class="hist-day">
-      <summary class="hist-summary">
-        <span class="hist-date">🗓️ {d} ({w_str}) ： {topic}</span>
-        <div style="display:flex;align-items:center;gap:12px;">
-          <a href="archive/{d}.html" target="_blank" style="color:var(--accent);font-size:0.85rem;font-weight:700;text-decoration:none;" onclick="event.stopPropagation();">📖 開啟完整日報 ↗</a>
-          <span class="hist-toggle">點擊展開 / 收合 ▾</span>
-        </div>
-      </summary>
-      <div class="hist-content">
-        {items_html}
-      </div>
-    </details>
-"""
-
-    all_dates = sorted(by_date.keys(), reverse=True)
-    recent_dates = all_dates[:5]
-    older_dates = all_dates[5:]
-
-    html_out += """
-    <div style="margin: 18px 0 8px 0; font-size: 0.92rem; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 6px;">
-      <span>⚡ 最近 5 期日報（快速調閱）</span>
-    </div>
-"""
-    for d in recent_dates:
-        html_out += render_day_card(d, by_date[d])
-
-    if older_dates:
-        html_out += """
-    <div style="margin: 26px 0 10px 0; font-size: 0.92rem; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 6px;">
-      <span>📁 歷期按月歸檔存檔（點擊展開歷史抽屜）</span>
-    </div>
-"""
-        older_by_month = defaultdict(list)
-        for d in older_dates:
-            older_by_month[d[:7]].append(d)
-
-        for ym in sorted(older_by_month.keys(), reverse=True):
-            y, m = ym.split("-")
-            m_dates = older_by_month[ym]
-            total_days = len(m_dates)
-
-            month_days_html = ""
-            for d in m_dates:
-                month_days_html += render_day_card(d, by_date[d])
-
-            html_out += f"""
-    <!-- Monthly Drawer: {y} 年 {m} 月 -->
-    <details class="month-drawer">
-      <summary class="month-drawer-summary">
-        <div>
-          <span>📁 {y} 年 {int(m)} 月份歷史日報存檔</span>
-          <span class="month-drawer-badge">共 {total_days} 期</span>
-        </div>
-        <span style="font-size:0.85rem;color:var(--muted);">點擊展開月份存檔 ▾</span>
-      </summary>
-      <div class="month-drawer-content">
-        {month_days_html}
-      </div>
-    </details>
-"""
-
-    html_out += """
-    <!-- Weekly Digest Drawer -->
-    <details class="month-drawer" style="margin-top:16px;border-color:#cbd5e1;background:#fafaf9;">
-      <summary class="month-drawer-summary" style="background:#f1f5f9;">
-        <div>
-          <span>📑 歷期全景精選週報存檔（Weekly Digests）</span>
-          <span class="month-drawer-badge" style="background:#dbeafe;color:#1e40af;">持續累積</span>
-        </div>
-        <span style="font-size:0.85rem;color:var(--accent);font-weight:600;">點擊展開週報列表 ▾</span>
-      </summary>
-      <div class="month-drawer-content">
-        <div class="weekly-card">
-          <div>
-            <div style="font-weight:700;color:var(--ink);font-size:0.98rem;">
-              📑 2026 年第 45 週（11/02 - 11/06）：組織變革、地方創生與非營利募款跨領域全景週報
-            </div>
-            <div style="font-size:0.86rem;color:var(--muted);margin-top:4px;">
-              收錄 15 篇深度全球案例與 15 篇學術權威文獻，完整整合週一至週五智庫情報。
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <a href="archive/weekly-2026-w45.html" target="_blank" class="nav-pill" style="border-color:var(--accent);color:var(--accent);background:#ffffff;">
-              📖 閱讀第 45 週週報 ↗
-            </a>
-          </div>
-        </div>
-        <div style="text-align:right;margin-top:10px;">
-          <a href="weekly.html" class="nav-pill active" style="font-size:0.82rem;">
-            📑 查看當週最新週報 (weekly.html) →
-          </a>
-        </div>
-      </div>
-    </details>
-"""
-
-    html_out += "  </section>"
-    return html_out
+            report = json.loads(path.read_text(encoding="utf-8"))
+            if report.get("date") != date or not isinstance(report.get("articles"), list):
+                continue
+            articles = report["articles"]
+            if not articles or not all(isinstance(item, dict) for item in articles):
+                continue
+            headline = headline_article(articles)
+            title = headline.get("shortTitle")
+            if not isinstance(title, str) or not title.strip():
+                title = headline.get("titleZh")
+            if not isinstance(title, str) or not title.strip():
+                continue
+            editions.append({"date": date, "weekday": WEEKDAY_SHORT_ZH[datetime.date.fromisoformat(date).weekday()],
+                             "title": title, "url": f"archive/{date}.html"})
+        except (OSError, ValueError, TypeError, AttributeError):
+            continue
+        if len(editions) == 4:
+            break
+    return editions
 
 
 def _safe_json_for_script(obj):
-    s = json.dumps(obj, ensure_ascii=False, indent=2)
-    return s.replace("</", "<\\/")
+    # Avoid every HTML script tokenizer transition, including comments.
+    return json.dumps(obj, ensure_ascii=False, indent=2).replace("<", "\\u003c")
 
 
-def _replace_js_array_assignment(raw, var_name, new_value):
-    """Replace `const <var_name> = [...];` using balanced bracket scan (immune to `];` inside strings)."""
-    marker = f"const {var_name} = ["
-    start = raw.find(marker)
-    if start == -1:
-        return raw
-    idx = start + len(marker) - 1  # points at '['
-    depth = 0
-    in_str = False
-    str_quote = ""
-    escaped = False
-    n = len(raw)
-
-    while idx < n:
-        ch = raw[idx]
-        if in_str:
-            if escaped:
-                escaped = False
-            elif ch == "\\":
-                escaped = True
-            elif ch == str_quote:
-                in_str = False
-        else:
-            if ch in ('"', "'", "`"):
-                in_str = True
-                str_quote = ch
-            elif ch == "[":
-                depth += 1
-            elif ch == "]":
-                depth -= 1
-                if depth == 0:
-                    end = idx + 1
-                    while end < n and raw[end] in " \t":
-                        end += 1
-                    if end < n and raw[end] == ";":
-                        end += 1
-                    replacement = f"const {var_name} = {_safe_json_for_script(new_value)};"
-                    return raw[:start] + replacement + raw[end:]
-        idx += 1
-    return raw
+def _replace_marked(raw, start, end, content):
+    if raw.count(start) != 1 or raw.count(end) != 1:
+        raise ValueError("HTML 缺少唯一內嵌標記")
+    left, right = raw.index(start) + len(start), raw.index(end)
+    if left > right:
+        raise ValueError("HTML 內嵌標記順序錯誤")
+    return raw[:left] + "\n" + content + "\n" + raw[right:]
 
 
-def _replace_masthead_meta(raw, data):
-    """Replace masthead date/topic cleanly using comment markers or balanced <div class="masthead-meta"> scan."""
-    d = data["date"]
-    date_zh = f"{d[:4]} 年 {int(d[5:7])} 月 {int(d[8:10])} 日"
-    weekday_str = data["weekday"]
-    topic = data["topic"]
-
-    start_mk = "<!-- MASTHEAD_META_START -->"
-    end_mk = "<!-- MASTHEAD_META_END -->"
-    if start_mk in raw and end_mk in raw:
-        def _repl_marked(m):
-            if 'class="masthead-meta"' in m.group(0):
-                return (
-                    f'{start_mk}<div class="masthead-meta">\n'
-                    f'        {date_zh} {weekday_str}<br />\n'
-                    f'        <strong>主題：{html.escape(topic)}</strong>\n'
-                    f'      </div>{end_mk}'
-                )
-            return (
-                f"{start_mk}\n"
-                f"      <div><strong>{date_zh}（{weekday_str}）</strong> ｜ 主題：{html.escape(topic)}</div>\n"
-                f"      {end_mk}"
-            )
-
-        return re.sub(
-            re.escape(start_mk) + r".*?" + re.escape(end_mk),
-            _repl_marked,
-            raw,
-            count=1,
-            flags=re.DOTALL,
-        )
-
-    # Balanced <div> replacement fallback (never leaves dangling </div>)
-    open_tag = '<div class="masthead-meta">'
-    start = raw.find(open_tag)
-    if start == -1:
-        return raw
-
-    depth = 0
-    pos = start
-    end = -1
-    for m in re.finditer(r"<div\b[^>]*>|</div>", raw[start:], flags=re.IGNORECASE):
-        token = m.group(0).lower()
-        if token.startswith("</div"):
-            depth -= 1
-            if depth == 0:
-                end = start + m.end()
-                break
-        else:
-            depth += 1
-
-    if end == -1:
-        return raw
-
-    old_block = raw[start:end]
-    # Preserve action buttons block inside masthead-meta if present
-    btn_match = re.search(r"(<div\b[^>]*>\s*<button\b.*?</div>)", old_block, flags=re.DOTALL | re.IGNORECASE)
-    if btn_match:
-        buttons_html = btn_match.group(1)
-        new_block = (
-            f'<div class="masthead-meta">\n'
-            f'      <div><strong>{date_zh}（{weekday_str}）</strong> ｜ 主題：{html.escape(topic)}</div>\n'
-            f'      {buttons_html}\n'
-            f'    </div>'
-        )
-    else:
-        new_block = (
-            f'<div class="masthead-meta">\n'
-            f'      {date_zh} {weekday_str}<br />\n'
-            f'      <strong>主題：{html.escape(topic)}</strong>\n'
-            f'    </div>'
-        )
-    return raw[:start] + new_block + raw[end:]
-
-
-def _inject_marker_js_const(raw, start_mk, end_mk, var_name, payload_obj):
-    """Replace JS const block between comment markers, or inject cleanly before `const ARTICLES =`."""
-    block = f"{start_mk}\nconst {var_name} = {_safe_json_for_script(payload_obj)};\n{end_mk}"
-    if start_mk in raw and end_mk in raw:
-        return re.sub(
-            re.escape(start_mk) + r".*?" + re.escape(end_mk),
-            lambda m: block,
-            raw,
-            count=1,
-            flags=re.DOTALL,
-        )
-
-    existing_pat = re.compile(rf"const\s+{re.escape(var_name)}\s*=\s*\{{.*?\}};", re.DOTALL)
-    if existing_pat.search(raw):
-        return existing_pat.sub(lambda m: f"const {var_name} = {_safe_json_for_script(payload_obj)};", raw, count=1)
-
-    anchor = "const ARTICLES = ["
-    if anchor in raw:
-        return raw.replace(anchor, block + "\n\n" + anchor, 1)
-    return raw
+def _inline_archive_asset(raw, repo_root, suffix):
+    source = (repo_root / "assets" / f"archive-common.{suffix}").read_text(encoding="utf-8")
+    if re.search(r"</script|</style|</body>|<title>|const ARTICLES\s*=", source, re.I):
+        raise ValueError("共用典藏原始檔含保留字")
+    marker = f"ARCHIVE_COMMON_{suffix.upper()}"
+    return _replace_marked(raw, f"/* __{marker}_START__ */",
+                           f"/* __{marker}_END__ */", source)
 
 
 def render_html_template(template_path, data, past_records):
+    # Keep the existing call signature; the old 3D history feed is no longer rendered.
     data = public_report(data)
     raw = template_path.read_text(encoding="utf-8")
-
-    # 1. Title
-    raw = re.sub(
-        r"<title>.*?</title>",
-        lambda m: f"<title>{html.escape(data['title'])}</title>",
-        raw,
-        count=1,
-        flags=re.DOTALL,
-    )
-
-    # 2. Masthead meta (marker-aware & balanced-div safe)
-    raw = _replace_masthead_meta(raw, data)
-
-    # 3. Sync publishToGitHub date if template has hardcoded date
-    raw = re.sub(
-        r'(body:\s*JSON\.stringify\(\{\s*date:\s*)"[^"]*"',
-        lambda m: f'{m.group(1)}"{data["date"]}"',
-        raw,
-    )
-
-    # 4. Inject BRIEFING_META & HISTORY_DATA for 3D Archipelago / metadata widgets
-    briefing_meta = {
-        "date": data["date"],
-        "weekday": data["weekday"],
-        "topic": data["topic"],
-        "theme_en": data.get("theme_en", ""),
+    if not re.search(r"<title>.*?</title>", raw, re.S) or "</body>" not in raw:
+        raise ValueError("HTML 缺少標題或結尾 body")
+    raw = re.sub(r"<title>.*?</title>", lambda m: f"<title>{html.escape(data['title'])}</title>",
+                 raw, count=1, flags=re.S)
+    payloads = {
+        "BRIEFING_META": {k: data.get(k, "") for k in ("date", "weekday", "topic", "theme_en")},
+        "ARTICLES": data["articles"],
+        "PAPERS": data.get("papers") if isinstance(data.get("papers"), list) else [],
+        "PAST_EDITIONS": recent_editions(template_path.parent, data["date"]),
     }
-    raw = _inject_marker_js_const(
-        raw,
-        "/* __BRIEFING_META_START__ */",
-        "/* __BRIEFING_META_END__ */",
-        "BRIEFING_META",
-        briefing_meta,
-    )
-
-    history_data = build_history_data(past_records, data["date"])
-    raw = _inject_marker_js_const(
-        raw,
-        "/* __HISTORY_DATA_START__ */",
-        "/* __HISTORY_DATA_END__ */",
-        "HISTORY_DATA",
-        history_data,
-    )
-
-    # 5. Articles JS array (string-safe balanced bracket replacement)
-    raw = _replace_js_array_assignment(raw, "ARTICLES", data["articles"])
-
-    # 6. Dynamic History Section (no nested <section> inside)
-    hist_html = generate_history_section_html(past_records, data["date"])
-    raw = re.sub(
-        r'[ \t]*<section class="history-section" id="history-archive-section">.*?</section>',
-        lambda m: hist_html,
-        raw,
-        count=1,
-        flags=re.DOTALL,
-    )
-
-    before, closing, after = raw.rpartition("</body>")
-    if not closing:
-        raise ValueError("HTML 缺少結尾 body")
-    raw = before + footer(data) + closing + after
+    for name, value in payloads.items():
+        raw = _replace_marked(raw, f"/* __{name}_START__ */", f"/* __{name}_END__ */",
+                              f"const {name} = {_safe_json_for_script(value)};")
+    raw = _inline_archive_asset(raw, template_path.parent, "css")
+    raw = _inline_archive_asset(raw, template_path.parent, "js")
+    raw = _replace_marked(raw, "<!-- GROUNDING_FOOTER_START -->", "<!-- GROUNDING_FOOTER_END -->",
+                          footer(data))
     check_html(raw)
     return raw
 
@@ -2760,7 +2409,7 @@ def _generate_briefing(gemini_deadline):
     data_path.write_text(json.dumps(archive_report(report_data), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     # 5. Render HTML
-    print("\n🎨 正在渲染雜誌版型 HTML 晨報（含 3D 群島資料與動態跨日歷史歸檔）...", flush=True)
+    print("\n🎨 正在渲染一張報紙版型 HTML 晨報...", flush=True)
     rendered_html = render_html_template(template_path, report_data, past_records)
 
     index_html_path = repo_root / "index.html"

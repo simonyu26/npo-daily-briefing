@@ -6,7 +6,7 @@ ITEM_FIELDS = ('code', 'titleZh', 'titleOrig', 'shortTitle', 'authors', 'publish
 
 def archive_report(report):
     def item(value, main=False):
-        fields = ITEM_FIELDS + (('region', 'focusLabel', 'backfillNote') if main else ())
+        fields = ITEM_FIELDS + (('region', 'focusLabel', 'backfillNote', 'sourceRegion', 'isBackfill') if main else ())
         result = {key: value[key] for key in fields if key in value}
         # Nested unknown fields must not sneak a source全文 into public data either.
         for key in ('tags', 'concepts', 'critiques'):
