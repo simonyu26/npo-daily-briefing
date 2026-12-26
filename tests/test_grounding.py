@@ -264,3 +264,19 @@ def test_gate_requires_valid_private_evidence(tmp_path, inputs, mode):
     else:
         artifact.write_text(artifact.read_text().replace('</body>', '<script id="grounding-evidence"></script></body>'))
     assert main(['--evidence', str(evidence), str(artifact)]) == 1
+
+
+def test_missing_quote_counts_with_other_exclusions_and_is_idempotent(tmp_path, inputs):
+    report, history, library = inputs
+    report['exclusions'] = ['未找到合格延伸文獻']
+    bullet = report['articles'][0]['bullets'][0]
+    report['articles'][0]['bullets'] = [
+        {**bullet, 'quote': NO_QUOTE, 'quoteZh': '不應保留'},
+        {**bullet, 'quote': 'Invalid fixture quotation'},
+        copy.deepcopy(bullet),
+    ]
+    checked = validate_report(report, history, library)
+    reason = '引句無法在來源文字找到'
+    assert checked['exclusions'] == ['未找到合格延伸文獻', reason, reason]
+    assert validate_report(checked, history, library) == checked
+    assert verify(render(tmp_path, checked, history, library)) == 0

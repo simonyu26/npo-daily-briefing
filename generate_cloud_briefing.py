@@ -1723,6 +1723,8 @@ def synthesis_token_limit(model):
 def synthesis_thinking_config(model):
     # Documented Gemini 3 thinking levels; resolve a rolling alias only using
     # the already retrieved baseModelId. Unknown models use provider defaults.
+    # gemini-3.5-flash is not listed in the official thinking table; keep its
+    # default and review the observed thoughtsTokenCount after deployment.
     base = str(_MODEL_METADATA.get(model, {}).get("baseModelId") or model).removeprefix("models/")
     if base in {"gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite",
                 "gemini-3-flash-preview", "gemini-3.1-flash-lite"}:
@@ -1985,6 +1987,11 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, selected_items, ref
         if len(refs) > 2:
             raise ValueError("延伸文獻篇數超出上限")
         region = item["source_region"]
+        tags, suggested_tag = {
+            "intl": (["strategy", "innovation", "global"], {"tag": "strategy", "reason": "策略推進"}),
+            "tw": (["taiwan", "policy", "advocacy"], {"tag": "taiwan", "reason": "在地倡議"}),
+            "jp": (["japan", "philanthropy", "co-creation"], {"tag": "japan", "reason": "東亞經驗"}),
+        }[region]
         label = "國際（補位）" if region != item["slot_region"] else REGION_LABELS[region]
         ground = item.get("grounding_info", "RSS 摘要實證")
         pub = _format_item_date_iso(item, date_str)
@@ -2017,7 +2024,7 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, selected_items, ref
         schemas.append({
             "code": f"FOC-{idx}", "region": label, "timestamp": pub, "publisher": item["source"],
             "authors": "Editorial / Senior Contributors", "pubDate": pub, "year": int(pub[:4]),
-            "tags": ["strategy", "innovation"], "concepts": ["[核心概念1]", "[核心概念2]", "[核心概念3]"],
+            "tags": tags, "concepts": ["[核心概念1]", "[核心概念2]", "[核心概念3]"],
             "shortTitle": "[8-14字精煉短標題]", "titleZh": "[深度繁中標題，含實質洞察]",
             "titleOrig": item["title"], "tldr": "[50-80字核心摘要]", "relevance": "高",
             "verify": ground, "groundingNote": ground, "action": "下週可以做的一件事：[具體可落地行動]",
@@ -2026,7 +2033,7 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, selected_items, ref
             "critiques": ["【組織內部運作盲點】[批判評析]", "【在地制度與實務借鏡】[批判評析]"],
             "consultant": "建議 NPO 決策層：(1) [具體建議一]；(2) [具體建議二]。",
             "teachingQ": "[研討室或董事會思辨提問]？",
-            "suggestedTags": [{"tag": "strategy", "reason": "策略推進"}], "refs": ref_schema,
+            "suggestedTags": [suggested_tag], "refs": ref_schema,
         })
         exec_cards.append({"focus": f"焦點 {idx:02d} ・ [副標題]", "title": "[繁中深入標題]", "tldr": "[50-80字 TL;DR 摘要]"})
         switcher.append({"num": f"FOCUS {idx:02d}", "source": item["source"][:14], "title": "[簡短快覽標題]"})
@@ -2669,11 +2676,16 @@ def _generate_briefing(gemini_deadline):
         selected_items = fill_region_slots(slots, pools, selected)
     if not selected_items:
         raise ValueError("所有區域無新候選，停止合成")
-    missing = [region for region, count in slots.items()
-               if sum(i["slot_region"] == region for i in selected_items) < count]
+    filled_counts = {region: sum(i["slot_region"] == region for i in selected_items) for region in slots}
+    empty_regions = [REGION_NAMES[r] + "區" for r in slots if filled_counts[r] == 0]
+    partial_regions = [REGION_NAMES[r] + "區" for r in slots if 0 < filled_counts[r] < slots[r]]
+    missing_reasons = []
+    if empty_regions:
+        missing_reasons.append("、".join(empty_regions) + "無新文章")
+    if partial_regions:
+        missing_reasons.append("、".join(partial_regions) + "新文章不足")
     shortfall = (f"今日僅 {len(selected_items)} 篇："
-                 + "、".join(REGION_NAMES[region] + "區" for region in missing)
-                 + "無新文章，國際候選不足") if missing else ""
+                 + "，".join(missing_reasons) + "，國際候選不足") if missing_reasons else ""
 
     # 2. Extract only the selected, verified candidates; never log source text.
     with stage_timer("全文擷取"), research_deadline(gemini_deadline):

@@ -14,7 +14,7 @@ checkout 後先在既有 `daily-briefing` concurrency 鎖內更新 main 參照�
 
 ### Gemini 模型路由
 
-允許清單依序為 `gemini-3.8-flash`、`gemini-flash-latest`、`gemini-3.5-flash`。模型清單以每頁 1000 個、最多 10 頁讀取，成功取得時只嘗試清單中存在的模型；清單讀取失敗時依允許清單直接嘗試，完整清單為空或沒有匹配時才判 NO_ALLOWED_MODELS。可選填環境變數 `GEMINI_SYNTHESIS_MODELS`（逗號分隔）覆寫合成允許清單與順序；Actions 對應同名 repo 變數，預設不使用 Pro。Stage-1 輸出上限 32768 tokens；合成上限為 65536 與模型清單 outputTokenLimit 的較小值，未知為 32768。已知支援思考層級的模型合成採 LOW，已知支援固定思考預算的 2.5 Flash 採 2048；無法確認的別名與模型不強制設定。
+允許清單依序為 `gemini-3.8-flash`、`gemini-flash-latest`、`gemini-3.5-flash`。模型清單以每頁 1000 個、最多 10 頁讀取，成功取得時只嘗試清單中存在的模型；清單讀取失敗時依允許清單直接嘗試，完整清單為空或沒有匹配時才判 NO_ALLOWED_MODELS。可選填環境變數 `GEMINI_SYNTHESIS_MODELS`（逗號分隔）覆寫合成允許清單與順序；Actions 對應同名 repo 變數，預設不使用 Pro。Stage-1 輸出上限 32768 tokens；合成上限為 65536 與模型清單 outputTokenLimit 的較小值，未知為 32768。已知支援思考層級的模型合成採 LOW，已知支援固定思考預算的 2.5 Flash 採 2048；無法確認的別名與模型不強制設定（官方思考文件未列出 gemini-3.5-flash，先保留預設並觀察上線 thoughtsTokenCount）。
 
 Stage-1 單次挑選非空區域：國際最多 2 篇（不同整數索引陣列）、台灣及日本各 1 篇（整數索引），並提供各非空區域的理由；接受 JSON 圍欄。僅呼叫允許清單第一個可用模型，暫時錯誤最多重試一次；格式或呼叫失敗則全部沿初評順位，不換模型。先保留各區的選文，再填各區剩餘候選；台灣、日本依序由國際的未用候選補位。只採經 HTTP 200 與歷史去重的文章；不足四篇時仍發布實際 1～3 篇，頁尾另列缺額，僅零篇停止合成並通知失敗。主文與延伸文獻均以發布閘門的身分比對去重；每篇延伸文獻 0～2 篇，缺額計入排除摘要，不充數。
 

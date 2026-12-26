@@ -373,3 +373,34 @@ def test_cross_region_duplicate_uses_own_remaining_before_international():
     selected = {'intl':pools['intl'][:2], 'tw':shared, 'jp':pools['jp'][0]}
     result = g.fill_region_slots(g.REGION_SLOTS,pools,selected)
     assert result[2]['url']==own['url'] and result[2]['source_region']=='tw'
+
+
+@pytest.mark.parametrize('missing', [None, 'tw', 'jp'])
+def test_synthesis_prompt_tags_follow_real_source(missing):
+    pools = copy.deepcopy(DATA['pools'])
+    if missing:
+        pools[missing] = []
+    selected = g.fill_region_slots(g.REGION_SLOTS, pools, {})
+    prompt = g.build_synthesis_prompt(DAY, '星期二', '測試', selected, [[] for _ in selected])
+    schema = json.loads(prompt.split('僅輸出有效 JSON（無多餘文字）：\n', 1)[1])
+    tags = {
+        'intl': (['strategy', 'innovation', 'global'], 'strategy'),
+        'tw': (['taiwan', 'policy', 'advocacy'], 'taiwan'),
+        'jp': (['japan', 'philanthropy', 'co-creation'], 'japan'),
+    }
+    assert len(schema['articles']) == 4
+    for item,article in zip(selected,schema['articles']):
+        expected,suggested = tags[item['source_region']]
+        assert article['tags'] == expected
+        assert article['suggestedTags'][0]['tag'] == suggested
+        if item['source_region'] != item['slot_region']:
+            assert article['region'] == '國際（補位）'
+            assert not {'taiwan','japan'} & set(article['tags'])
+
+
+def test_one_international_article_shortfall_is_not_empty(pipeline):
+    pipeline.pools['intl'] = pipeline.pools['intl'][:1]
+    g.main()
+    report = json.loads((pipeline.root/'.grounding'/f'{DAY}.json').read_text())['report']
+    assert len(report['articles']) == 3
+    assert report['shortfall'] == '今日僅 3 篇：國際區新文章不足，國際候選不足'
