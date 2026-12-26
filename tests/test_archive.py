@@ -11,6 +11,7 @@ import pytest
 import yaml
 
 from scripts import archive_item as a
+from one_sheet_helpers import render_report
 from scripts.public_archive_data import archive_report
 from scripts.check_vault_token import check
 
@@ -372,12 +373,9 @@ def test_token_expiry_fake_gh_only(days, existing, expected):
 def test_template_issue_buttons_execute_javascript_without_network():
     text = (ROOT / 'daily_template_v2.html').read_text()
     assert all(value not in text for value in ('127.0.0.1', '8765', 'publishToGitHub', 'API_BASE', '僅 Notion'))
-    assert '📥 典藏（筆記庫＋Zotero）' in text and '僅 Zotero' in text
-    assert 'obs-modal-dl-btn' in text and 'obs-modal-copy-btn' in text
-    begin = text.index('function buildArchiveIssueUrl(')
-    end = text.index('function triggerSave(', begin)
-    # Node executes the actual template function; tests have no browser/network dependencies.
-    program = text[begin:end] + "\nconsole.log(JSON.stringify(['both','zotero'].map(t=>buildArchiveIssueUrl('2026-12-10','REF-1A',t))));"
+    assert 'data-archive' in text and 'obs-modal-dl-btn' not in text and 'obs-modal-copy-btn' not in text
+    common = (ROOT / 'assets/archive-common.js').read_text()
+    program = common + "\nconsole.log(JSON.stringify(['both','zotero'].map(t=>buildArchiveIssueUrl('2026-12-10','REF-1A',t))));"
     result = subprocess.run(['node', '-e', program], check=True, capture_output=True, text=True)
     for target, url in zip(['both', 'zotero'], json.loads(result.stdout)):
         parsed = urllib.parse.urlparse(url)
@@ -442,16 +440,17 @@ def test_key_only_exclusion_fails_closed_when_zotero_is_down(setup):
     assert s.api.pr is None and not any(c[1] == 'push' for c in s.commands)
 
 
-def test_preview_archive_button_still_uses_supported_cloud_target():
-    text = (ROOT / 'daily_template_v2.html').read_text()
-    begin = text.index('function openObsidianModalFromKey(')
-    end = text.index('function openObsidianModalWithPayload(', begin)
-    program = '''const window={__SAVE_REGISTRY:{fake:{itemObj:{code:'FOC-1'},isMain:true}}};
-function makePayload(item,main,target){return {code:item.code,target};}
-function openObsidianModalWithPayload(value){console.log(JSON.stringify(value));}
-''' + text[begin:end] + "\nopenObsidianModalFromKey('fake');"
-    result = subprocess.run(['node', '-e', program], check=True, capture_output=True, text=True)
-    assert json.loads(result.stdout) == {'code': 'FOC-1', 'target': 'both'}
+def test_article_archive_button_still_uses_supported_cloud_target(tmp_path, page):
+    report = json.loads((FIX / 'report.json').read_text())
+    artifact = render_report(tmp_path, report)
+    page.goto(artifact.as_uri() + '#foc-1')
+    page.locator('#article [data-archive="foc-1"]').click()
+    assert page.locator('#tag-modal').evaluate('(e)=>e.open')
+    assert page.locator('[data-target=both]').get_attribute('aria-pressed') == 'true'
+    page.locator('#archive-confirm').click()
+    url = page.evaluate('opened[0][0]')
+    query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+    assert a.parse_request(query['title'][0], query['body'][0]) == ('2026-12-10','FOC-1','both',[])
 
 
 def test_catalog_never_inserts_multiple_physical_lines():

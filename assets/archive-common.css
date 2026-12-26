@@ -1,0 +1,25 @@
+.btn {
+  min-height:44px; min-width:44px; padding:8px 14px; font-size:14px; line-height:1.5;
+  border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink);
+  display:inline-flex; align-items:center; justify-content:center; text-decoration:none; text-align:center;
+  font-family:inherit; cursor:pointer; overflow-wrap:anywhere;
+}
+.btn.primary {background:var(--plum);border-color:var(--plum);color:var(--on-plum);font-weight:700}
+.btn.secondary {background:var(--plum-light);color:var(--plum)}
+.btn[aria-pressed=true] {background:var(--plum-light);border:2px solid var(--plum);padding:7px 13px;color:var(--plum)}
+.btn:disabled {background:var(--tag);color:var(--muted);border:1px dashed var(--line);cursor:default}
+.tag-chip {display:inline-block;background:var(--tag);color:var(--ink);font-size:13px;line-height:1.5;border-radius:6px;padding:2px 8px;overflow-wrap:anywhere}
+#tag-modal {box-sizing:border-box; border:1px solid var(--line); border-radius:16px; background:var(--card);color:var(--ink);padding:16px 16px 0;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);scroll-padding-bottom:96px;overflow:auto}
+#tag-modal::backdrop {background:var(--veil)}
+#tag-modal h2 {font-size:20px;letter-spacing:.12em;margin:0}
+#tag-modal .dialog-item {font-size:14px;font-weight:700;margin:8px 0;overflow-wrap:anywhere}
+#tag-modal fieldset {border:0;border-top:1px solid var(--line);padding:12px 0 0;margin:12px 0 0;min-width:0}
+#tag-modal legend {float:left;width:100%;font-size:14px;font-weight:700;margin-bottom:8px}
+#tag-modal legend+* {clear:both}
+.archive-options {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#tag-modal label {display:block;font-size:14px;font-weight:700;margin:0 0 8px}
+#modal-custom-tags {width:100%;min-height:44px;font:inherit;border:1px solid var(--line);border-radius:12px;background:var(--inner);color:var(--ink);padding:8px 12px}
+#modal-tag-error:not(:empty) {font-size:14px;background:var(--tag);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere;scroll-margin-top:8px}
+.dialog-note {font-size:13px;color:var(--note);margin:8px 0}
+.dialog-actions {position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 0;display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:360px) {#tag-modal{scroll-padding-bottom:136px}.dialog-actions .primary{width:100%}.dialog-actions .btn:not(.primary){flex:1}}

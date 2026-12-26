@@ -1,3 +1,4 @@
+from one_sheet_helpers import copy_template
 import copy
 import datetime
 import importlib.util
@@ -21,8 +22,7 @@ def inputs():
 
 def render(tmp_path, data, history, library):
     # 真正模板只讀；產出與證據全部留在測試暫存目錄。
-    template = tmp_path / 'template.html'
-    template.write_text((ROOT / 'daily_template_v2.html').read_text())
+    template = copy_template(tmp_path, 'template.html')
     (tmp_path / 'verified_refs_library.json').write_text(json.dumps(library))
     artifact = tmp_path / 'index.html'
     artifact.write_text(generator.render_html_template(template, data, history))
@@ -156,7 +156,7 @@ def test_cli_hard_failures(tmp_path, inputs, mode):
 
 def test_pipeline_fake_rss_gemini_and_history(tmp_path, monkeypatch, inputs):
     report, history, library = inputs
-    (tmp_path / 'daily_template_v2.html').write_text((ROOT / 'daily_template_v2.html').read_text())
+    copy_template(tmp_path)
     (tmp_path / 'verified_refs_library.json').write_text(json.dumps(library))
     history.append({'date_reported': report['date'], 'url': report['articles'][0]['url'], 'title_orig': '先前同日版本'})
     (tmp_path / 'reported_history.json').write_text(json.dumps(history))

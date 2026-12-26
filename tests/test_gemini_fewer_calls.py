@@ -1,3 +1,4 @@
+from one_sheet_helpers import copy_template
 """全流程只用 tests/ 的來源、書目、AI 假回應與假 sleep。"""
 import copy
 import datetime
@@ -37,7 +38,7 @@ def pipeline(tmp_path, monkeypatch):
         art.update(code=f'FOC-{i}', refs=[])
     history = json.loads((Path(__file__).parent / 'fixtures/history.json').read_text())
     library = json.loads((Path(__file__).parent / 'fixtures/library.json').read_text())
-    (tmp_path / 'daily_template_v2.html').write_text((ROOT / 'daily_template_v2.html').read_text())
+    copy_template(tmp_path)
     (tmp_path / 'verified_refs_library.json').write_text(json.dumps(library))
     (tmp_path / 'reported_history.json').write_text(json.dumps(history))
     monkeypatch.setattr(generator, '__file__', str(tmp_path / 'generate_cloud_briefing.py'))

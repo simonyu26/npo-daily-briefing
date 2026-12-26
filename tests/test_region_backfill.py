@@ -1,3 +1,4 @@
+from one_sheet_helpers import copy_template
 """以離線候選、學術資料、模型與 DOM 假資料驗證區域補位。"""
 import ast
 import copy
@@ -25,7 +26,7 @@ DAY = '2026-12-22'
 def pipeline(tmp_path, monkeypatch):
     fixture = copy.deepcopy(DATA)
     pools, history = fixture['pools'], fixture['history']
-    (tmp_path / 'daily_template_v2.html').write_text((ROOT / 'daily_template_v2.html').read_text())
+    copy_template(tmp_path)
     (tmp_path / 'reported_history.json').write_text(json.dumps(history))
     # Duplicate first candidate has higher score but must be discarded by identity.
     (tmp_path / 'verified_refs_library.json').write_text(json.dumps([fixture['old_ref'], *fixture['refs']]))
@@ -89,26 +90,23 @@ def pipeline(tmp_path, monkeypatch):
 
 
 def render_card(artifact, index):
-    """Execute the generated template's real renderAll with a minimal DOM shim."""
+    """Exercise the actual generated front and detail renderers without live APIs."""
     html = artifact.read_text()
-    match = re.search(r'const\s+ARTICLES\s*=\s*', html)
-    articles, _ = json.JSONDecoder().raw_decode(html[match.end():])
-    render = html[html.index('function renderAll() {'):html.index('function hitTest(')]
-    escape = html[html.index('function escapeHtml('):]
-    escape = escape[:escape.index('\n}') + 2]
-    program = f"""
-const ARTICLES={json.dumps(articles, ensure_ascii=False)};
-let curArtIdx={index};
-const nodes={{}};
-const document={{getElementById(id){{return nodes[id] ||= {{}};}}}};
-function splitHeadingAndBody(text){{return {{heading:"",body:text}};}}
-function buildSaveButtonsHtml(){{return "";}}
-{escape}
-{render}
-renderAll();
+    script = re.search(r'<script>(.*?)</script>', html, re.S).group(1)
+    shim = """
+const nodes={};
+const location={pathname:'/index.html'};
+const document={addEventListener(){}, getElementById(id){return nodes[id] ||= {
+    innerHTML:'', querySelector(){return null;}, style:{setProperty(){}},
+    classList:{toggle(){}}
+};}};
+"""
+    actions = f"""
+renderFront();
+renderArticle(byCode.get(ARTICLES[{index}].code.toLowerCase()));
 console.log(JSON.stringify(nodes));
 """
-    return json.loads(subprocess.run(['node', '-e', program], check=True, text=True, capture_output=True).stdout)
+    return json.loads(subprocess.run(['node','-e',shim+script+actions],check=True,text=True,capture_output=True).stdout)
 
 
 @pytest.mark.parametrize('missing,idx,zh', [('jp', 3, '日本'), ('tw', 2, '台灣')])
@@ -138,11 +136,13 @@ def test_missing_region_real_pipeline_renders_card_and_uses_intl_refs(pipeline, 
     artifact = pipeline.root / 'index.html'
     assert verify(['--evidence', str(evidence_file), str(artifact)]) == 0
     nodes = render_card(artifact, idx)
-    assert article['focusLabel'] in nodes['art-card']['innerHTML']
-    assert article['focusLabel'] in nodes['art-nav']['innerHTML']
-    assert f'<p class="backfill-note">{article["backfillNote"]}</p>' in nodes['art-card']['innerHTML']
+    assert '國際（補位）' in nodes['front']['innerHTML']
+    assert '國際（補位）' in nodes['article']['innerHTML']
+    assert f'<p class="backfill-note">{article["backfillNote"]}</p>' in nodes['article']['innerHTML']
+    assert article['backfillNote'] in nodes['front']['innerHTML']
     data = json.loads((pipeline.root / 'data' / f'{DAY}.json').read_text())
     assert data['articles'][idx]['region'] == '國際（補位）'
+    assert data['articles'][idx]['sourceRegion'] == 'intl' and data['articles'][idx]['isBackfill'] is True
     assert data['articles'][idx]['backfillNote'] == article['backfillNote']
     all_items = [item for art in report['articles'] for item in [art, *art['refs']]]
     used = set()
@@ -308,11 +308,11 @@ def test_actual_counts_publish_with_contiguous_codes(pipeline, counts, expected,
         assert report['articles'][-1]['backfillNote'] == '今日台灣來源無新文章，由國際補位'
     artifact = pipeline.root / 'index.html'
     assert verify(['--evidence',str(evidence_file),str(artifact)]) == 0
-    assert f'今日 {expected} 個重點快覽' in render_card(artifact,expected-1)['briefing-box']['innerHTML']
+    assert render_card(artifact,expected-1)['front']['innerHTML'].count('data-read="foc-') == expected
     history = json.loads((pipeline.root/'reported_history.json').read_text())
     mains = [r for r in history if r['date_reported']==DAY and '(延伸文獻)' not in r['day_topic']]
     assert len(mains)==expected and all(r.get('focusLabel') and r.get('region') for r in mains)
-    assert len(g.build_history_data(history,'2026-12-23')['recentDays'][0]['articles']) == expected
+    assert g.recent_editions(pipeline.root,'2026-12-23')[0]['title'] == g.headline_article(report['articles'])['shortTitle']
     if expected == 4:
         from scripts import archive_item
         for code in ('FOC-4','REF-4A','REF-4B'):
@@ -346,8 +346,8 @@ def test_actual_reference_counts_and_empty_card(pipeline, monkeypatch):
     assert [len(art['refs']) for art in report['articles']] == counts
     assert report['exclusions'].count('未找到合格延伸文獻') == 3
     artifact = pipeline.root/'index.html'
-    card = render_card(artifact,0)['art-card']['innerHTML']
-    assert '本篇沒有延伸文獻' in card and 'class="ref-list"' not in card
+    card = render_card(artifact,0)['article']['innerHTML']
+    assert '一起找到的論文' not in card and 'ref-1a' not in card
     assert verify(['--evidence',str(evidence_file),str(artifact)]) == 0
 
 
