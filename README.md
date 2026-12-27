@@ -71,3 +71,15 @@ PDF 找不到或失敗仍保存書目與筆記；新增筆記的 `zotero_pdf` �
 非 Gemini 例外會在最外層輸出 traceback，協助定位前置讀檔、資料處理或渲染錯誤；已分類的 Gemini 失敗仍使用既有摘要。
 
 各階段（Stage-1、全文擷取、延伸文獻、合成）輸出耗時；合成每次模型請求另記耗時、candidatesTokenCount、thoughtsTokenCount、finishReason（缺值顯示未提供），不印出全文或模型內容。
+
+### 社區發展季刊資料收集（規格 26，A）
+
+獨立工作流「社區發展季刊資料收集」每週一台北 12:00（UTC `0 4 * * 1`），也可在 main 手動執行。PM 核准後以首次手動執行查驗真實回填；本開發 PR 不提交實際季刊資料。只取各期列表第 1 頁的十期，依期別分頁收完整目錄與單篇摘要；成功期獨立保存，接續執行補未完成期。此前已存期保留。只讀 HTML、不抓 PDF、無 Gemini，不影響每日晨報。請求至少隔一秒、每次 30 秒、失敗重試一次、軟截止 20 分、工作流硬上限 30 分。
+
+- `data/journals/cdj/index.json`：`checkedAt`（台北日期，列表成功才更新）、`pendingCount`（待完成或尚未穩定期數）、`issues`（含 `issueNumber,gno,pubDate,publicationMonth,theme,articleCount,fetchedAt,lastSequence`，新到舊）。
+- `{issueNumber}.json`：相同期別 metadata 及 `articles`，欄位 `code,order,titleZh,authors,pubDate,abstractZh,url,pdfUrl,isEditorial,tags`；`code` 為永久 `CDJ-{期數}-{序號}`，不補零，order 與 code 分開。以單篇 citation_publication_date 確認期別出版日（接受未來日）；不使用網頁發佈時間。不一致或無可核對日期時保留上次完整期，等人工確認。社論及無摘要篇保留空摘要。前端應逐篇註明出處「社區發展季刊第 N 期，衛生福利部社會及家庭署」及單篇頁連結。
+- `state.json`：期別 gno、穩定次數、歷史身分鍵／永久序號、最近完整目錄集合、已確認出版日及已套用別名；不存篇名、作者、摘要、PDF。最新一期（含前一期未穩定）須兩次成功完整觀察的身分集合相同才停止重抓，舊資料不被不完整或不明減少的目錄覆寫。
+- `config/cdj_exclusions.json`：`issues` 為排除期數陣列；`articles` 為 `{"issueNumber": 123, "gno": 456}` 陣列；`aliases` 為人工確認單篇同一身分後的 `{"issueNumber":123,"fromGno":456,"toGno":789}` 陣列。一對一且不得循環／串接；已使用別名須永久保留。排除設定每次套用至所有已存期（即使列表失敗或已穩定），保留歷史序號不重用，壞設定停止發布。不會移除 Git 歷史、快取、已典藏 Zotero 或私人筆記。
+- 工作流只提交季刊目錄，推送前 rebase、最多重試一次；遇季刊資料／擷取程式／排除設定競爭安全停止，另一次執行再算。部分期失敗仍發布其他完整資料後標記該獨立 workflow 失敗；log 只記固定狀態、期數與筆數，不記來源內容、作者、連結或例外原文。
+
+離線測試 `python -m pytest`：使用匿名 DOM fixture、假 HTTP、假時鐘、本機暫存 bare git；`actionlint` 檢查 workflows。典藏與前端不在此 PR，A 合併並經 PM 驗收後另開 B。
