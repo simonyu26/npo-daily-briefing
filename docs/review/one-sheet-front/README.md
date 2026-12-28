@@ -33,3 +33,14 @@ actionlint
 
 [320×420：標籤錯誤、輸入框與底部按鈕](review-fixes/dialog-error-320x420.jpg)。
 實測錯誤區底端 215px、輸入框底端 267px，按鈕列起點 282px；輸入框保有焦點，兩者不被遮住。
+
+## 內頁閱讀版定稿修正（2026-12-29）
+
+以 `tests/test_one_sheet.py` 的 `reading_fixture` 虛構新聞與長英文摘要實際渲染，兩個摺疊區皆展開。Chromium 158、2 倍像素密度、全頁截圖；未連網或呼叫 Gemini。只修改內頁閱讀區，頭版、典藏視窗和原有路由維持原樣。
+
+| 內頁 | 1280 淺色 | 390 淺色 | 390 深色 |
+| --- | --- | --- | --- |
+| 新聞 | [截圖](reading/news-1280-light.jpg) | [截圖](reading/news-390-light.jpg) | — |
+| 延伸文獻（長英文摘要） | [截圖](reading/reference-1280-light.jpg) | [截圖](reading/reference-390-light.jpg) | [截圖](reading/reference-390-dark.jpg) |
+
+離線瀏覽器測試涵蓋 1280、721、720、390、320 px 的實際計算字級、行高、閱讀欄／引文寬度、段落間距、摺疊區與頭版字級隔離；全部 49 項單頁測試通過。全套 `python -m pytest`：434 passed、1 warning（既有 anyio/pytest 相容性告警）；`actionlint`：exit 0，無輸出。

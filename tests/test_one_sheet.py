@@ -90,7 +90,11 @@ def assert_layout(page):
       r.left<-.5||r.right>innerWidth+.5;
     }).map(e=>[e.textContent,e.getBoundingClientRect().width,e.getBoundingClientRect().height])""")
     assert not wrong, wrong
-    assert page.evaluate("""() => Array.from(document.querySelectorAll('h1,h2,h3,p,a,button,summary,span,strong,li,time,input')).filter(e=>e.getClientRects().length).every(e=>[12,13,14,16,20,24,34].includes(parseFloat(getComputedStyle(e).fontSize)))""")
+    assert page.evaluate("""() => Array.from(document.querySelectorAll('h1,h2,h3,p,a,button,summary,span,strong,li,time,input')).filter(e=>e.getClientRects().length).every(e=>{
+      const size=parseFloat(getComputedStyle(e).fontSize);
+      return [12,13,14,16,20,24,34].includes(size) ||
+        (size===18 && innerWidth<=720 && e.matches('#article .deck,#article .point-body,#article .abstract-zh'));
+    })""")
     assert page.evaluate("""() => Array.from(document.querySelectorAll('h1,h2,h3,p,a,button,summary,span,strong,li,time')).filter(e=>e.getClientRects().length).every(e=>e.scrollWidth<=e.clientWidth+1||getComputedStyle(e).display==='inline')""")
 
 
@@ -204,11 +208,11 @@ def test_safe_long_titles_and_optional_details(page,tmp_path):
     assert page.locator(".quote[lang=en]").count()==1
     assert "中譯：這是關於社區參與的虛構引文。" in page.locator("#article").inner_text()
     page.goto(artifact.as_uri()+"#pap-1")
-    assert page.locator(".abstracts.single").count()==1 and not page.locator("#article details").count()
+    assert page.locator(".abstracts > section").count()==1 and not page.locator("#article details").count()
     assert not page.locator("#article [data-archive]").count()
     assert not page.get_by_text("作者不詳").count()
     page.goto(artifact.as_uri()+"#ref-1a")
-    assert page.locator(".abstracts.single h2").inner_text()=="AI 依標題整理，原文未附公開摘要"
+    assert page.locator(".abstracts h2").inner_text()=="AI 依標題整理，原文未附公開摘要"
     assert not errors
 
 
@@ -294,7 +298,7 @@ def test_review_article_buttons_folds_and_abstracts(page,tmp_path,width):
     assert page.locator("#article .fold-count").all_inner_texts()==["4 段","2 篇"]
     page.goto(file.as_uri()+"#ref-1b")
     quote=page.locator(".abstracts .quote")
-    assert quote.evaluate("(e)=>getComputedStyle(e).fontSize")=="14px"
+    assert quote.evaluate("(e)=>getComputedStyle(e).fontSize")=="16px"
     assert quote.evaluate("(e)=>getComputedStyle(e).borderLeftWidth")=="2px"
     assert page.locator("#article .fold-count").all_inner_texts()==["3 段","1 篇"]
     page.goto(file.as_uri()+"#ref-1a")
@@ -322,3 +326,132 @@ def test_review_short_dialog_error_is_not_under_sticky_actions(page,tmp_path,inv
     for selector in ["#modal-tag-error","#modal-custom-tags"]:
         box=page.locator(selector).bounding_box()
         assert dialog["y"]<=box["y"] and box["y"]+box["height"]<=actions["y"], (selector,box,actions)
+
+
+def reading_fixture(tmp_path):
+    """Long but wholly fictional paragraphs for line wrapping and screenshot QA."""
+    report = fixture_report()
+    article = report["articles"][1]
+    article["tldr"] = "虛構社區合作計畫以定期討論、公開決策與跨組織協作建立參與機制；團隊以居民的回饋調整服務流程，並觀察制度設計是否能支持長期合作。"
+    for i, point in enumerate(article["bullets"], 1):
+        point["text"] += "這是一項匿名的教學示例，並非真實個案。團隊記錄各階段的決策與回饋，確認參與者能理解下一步的安排，並持續檢視流程是否符合原先共同設定的目標。"
+        point["quote"] = ("This fictional observation illustrates how community members can participate in decisions. "
+                          "The example team records feedback, discusses alternatives, and reviews the process at each stage.")
+        point["quoteZh"] = "這段虛構引句的中譯示例，用來檢查長文換行與閱讀間距。"
+    ref = article["refs"][1]
+    ref["abstractZh"] = "這是一篇虛構的研究摘要，描述社區組織如何以透明流程支持共同決策。匿名觀察資料只用於測試版面；研究示例說明跨部門合作、資訊共享與回饋如何配合。"
+    ref["abstractOrig"] = (
+        "This fictional study examines the relationship between shared decision making, transparent information, "
+        "and community participation. It describes an imaginary framework for small organizations that plan "
+        "services with residents, record feedback, and review implementation at regular intervals. "
+        "The simulated results illustrate how a longer English abstract wraps within the reading column. "
+        "The text is synthetic and not a report of real research, people, or organizations. "
+        "The discussion emphasizes the importance of distinguishing observed findings from interpretation. "
+        "Additional sentences provide enough content to test wrapping, spacing, and the reading width on a phone."
+    )
+    return render_report(tmp_path, report)
+
+
+def style_number(page, selector, prop):
+    return page.locator(selector).first.evaluate(f"(e)=>parseFloat(getComputedStyle(e).{prop})")
+
+
+def gap_between(first, second):
+    a,b=first.bounding_box(),second.bounding_box()
+    return b["y"]-a["y"]-a["height"]
+
+
+def assert_reading_column(page, width, content):
+    card=page.locator("#article").bounding_box()
+    reading=page.locator(".article-reading").bounding_box()
+    inset=style_number(page,"#article","paddingLeft")+style_number(page,"#article","borderLeftWidth")
+    expected_width=min(760, card["width"]-2*inset)
+    assert card["width"]==min(1216,width-(32 if width<=720 else 64))
+    assert reading["width"]==pytest.approx(expected_width,abs=0.1)
+    assert reading["x"]==pytest.approx(card["x"]+(card["width"]-reading["width"])/2,abs=0.1)
+    for selector in [".article-top","#article-title",content,".related",".article-actions"]:
+        box=page.locator(selector).bounding_box()
+        assert box["x"]==pytest.approx(reading["x"],abs=0.1)
+        assert box["width"]==pytest.approx(reading["width"],abs=0.1)
+    for quote in page.locator("#article .quote").all():
+        box=quote.bounding_box()
+        assert box["x"]==pytest.approx(reading["x"],abs=0.1)
+        assert box["width"]==pytest.approx(reading["width"] if width<=720 else min(640,reading["width"]),abs=0.1)
+        assert quote.evaluate("(e)=>parseFloat(getComputedStyle(e).paddingLeft)")==16
+        assert quote.evaluate("(e)=>parseFloat(getComputedStyle(e).borderLeftWidth)")==2
+
+
+def assert_folds(page):
+    for summary in page.locator("#article details > summary").all():
+        summary.click()
+    assert page.locator("#article details[open]").count()==2
+    first,second=page.locator("#article details").all()
+    assert first.bounding_box()["x"]==pytest.approx(second.bounding_box()["x"],abs=0.1)
+    assert first.bounding_box()["width"]==pytest.approx(second.bounding_box()["width"],abs=0.1)
+    assert gap_between(first,second)==pytest.approx(0,abs=0.1)
+    for selector in ["#article summary", "#article details > div", "#article details p",
+                     "#article .related-link", "#article .related-link span"]:
+        assert style_number(page,selector,"fontSize")==16
+        assert style_number(page,selector,"lineHeight")==pytest.approx(25.6,abs=0.1)
+    assert style_number(page,"#article .fold-count","fontSize")==14
+    assert_layout(page)
+
+
+@pytest.mark.parametrize("width",[1280,721,720,390,320])
+def test_single_column_large_type_reading(page,tmp_path,width):
+    file=reading_fixture(tmp_path)
+    mobile=width<=720
+    page.set_viewport_size({"width":width,"height":800})
+    page.goto(file.as_uri())
+    assert style_number(page,"#front .lead .deck","fontSize")==16
+    assert style_number(page,"#front .brief .deck","fontSize")==14
+    assert style_number(page,"#front .paper .deck","fontSize")==14
+    page.locator("#front .lead [data-read]").click()
+
+    assert_reading_column(page,width,".article-flow")
+    for selector, size, lineheight in [
+        ("#article-title",24 if mobile else 34,1.4),
+        ("#article .deck",18 if mobile else 20,1.9),
+        (".article-flow .point-body",18 if mobile else 20,1.9),
+        (".article-flow h2",20 if mobile else 24,1.5),
+        (".orig-title",16,1.6), (".article-flow .quote",16,1.6),
+    ]:
+        assert style_number(page,selector,"fontSize")==size
+        assert style_number(page,selector,"lineHeight")==pytest.approx(size*lineheight,abs=0.1)
+    flow=page.locator(".article-flow")
+    assert flow.evaluate("(e)=>getComputedStyle(e).columnCount")=="auto"
+    assert flow.evaluate("(e)=>getComputedStyle(e).columnRuleStyle")=="none"
+    points=flow.locator("li").all()
+    for point in points:
+        assert point.locator("h2").count()==1
+        assert gap_between(point.locator("h2"),point.locator(".point-body"))==pytest.approx(8,abs=0.1)
+        assert gap_between(point.locator(".point-body"),point.locator(".quote").first)==pytest.approx(12,abs=0.1)
+    for a,b in zip(points,points[1:]):
+        assert gap_between(a.locator(".quote").last,b.locator("h2"))==pytest.approx(32 if mobile else 40,abs=0.1)
+    assert_folds(page)
+
+    page.goto(file.as_uri()+"#ref-2b")
+    assert_reading_column(page,width,".abstracts")
+    chinese,english=page.locator(".abstracts > section").all()
+    assert chinese.locator("h2").inner_text()=="中文摘要"
+    assert english.locator("h2").inner_text()=="Abstract"
+    assert chinese.bounding_box()["x"]==pytest.approx(english.bounding_box()["x"],abs=0.1)
+    assert chinese.bounding_box()["width"]==pytest.approx(english.bounding_box()["width"],abs=0.1)
+    assert gap_between(chinese,english)>=0
+    assert style_number(page,".abstracts h2","fontSize")==20
+    abstract_size=18 if mobile else 20
+    assert style_number(page,".abstract-zh","fontSize")==abstract_size
+    assert style_number(page,".abstract-zh","lineHeight")==pytest.approx(abstract_size*1.9,abs=0.1)
+    assert style_number(page,".abstracts .quote","fontSize")==16
+    assert style_number(page,".abstracts .quote","lineHeight")==pytest.approx(25.6,abs=0.1)
+    abstract=page.locator(".abstracts").bounding_box()
+    heading=chinese.locator("h2").bounding_box()
+    assert heading["y"]-abstract["y"]-style_number(page,".abstracts","borderTopWidth")==pytest.approx(24 if mobile else 32,abs=0.1)
+    assert_folds(page)
+
+    # Same typography applies to the new-paper view, with no accidental
+    # paper-archiving control or empty fold from the previous version.
+    page.goto(file.as_uri()+"#pap-1")
+    assert style_number(page,".abstract-zh","fontSize")==abstract_size
+    assert not page.locator("#article [data-archive]").count()
+    assert_layout(page)
