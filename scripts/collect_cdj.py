@@ -17,7 +17,7 @@ from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Comment, NavigableString
 
 HOST = "cdj.sfaa.gov.tw"
 BASE = f"https://{HOST}/Journal/"
@@ -26,6 +26,10 @@ MAX_HTML = 2 * 1024 * 1024
 MAX_PAGES = 100
 TIMEOUT = 30
 SOFT_LIMIT = 20 * 60
+STABILITY_INTERVAL_DAYS = 6
+LIST_STRUCTURE = "列表結構不符"
+PERIOD_STRUCTURE = "期別頁面結構不符"
+ARTICLE_STRUCTURE = "單篇頁面結構不符"
 INDEX_FIELDS = ("issueNumber", "gno", "pubDate", "publicationMonth", "theme",
                 "articleCount", "fetchedAt", "lastSequence")
 
@@ -47,8 +51,8 @@ def positive(value):
     return type(value) is int and value > 0
 
 
-def number(text):
-    require(bool(re.fullmatch(r"[1-9][0-9]*", text)))
+def number(text, reason="頁面結構不符"):
+    require(bool(re.fullmatch(r"[1-9][0-9]*", text)), reason)
     return int(text)
 
 
@@ -179,9 +183,9 @@ def soup(html):
     return BeautifulSoup(html, "html.parser", from_encoding="utf-8")
 
 
-def one(root, selector):
+def one(root, selector, reason):
     nodes = root.select(selector)
-    require(len(nodes) == 1)
+    require(len(nodes) == 1, reason)
     return nodes[0]
 
 
@@ -189,19 +193,19 @@ def text(node):
     return node.get_text(strip=True)
 
 
-def rows(root, headers):
-    table = one(root, ".mainArea > table")
+def rows(root, headers, reason):
+    table = one(root, ".mainArea > table", reason)
     trs = table.select("tr")
-    require(len(trs) >= 2)
+    require(len(trs) >= 2, reason)
     cells = [tr.find_all(["td", "th"], recursive=False) for tr in trs]
-    require([text(cell) for cell in cells[0]] == headers)
-    require(all(len(row) == len(headers) for row in cells[1:]))
+    require([text(cell) for cell in cells[0]] == headers, reason)
+    require(all(len(row) == len(headers) for row in cells[1:]), reason)
     return cells[1:]
 
 
 def month(value):
     m = re.fullmatch(r"([0-9]{4})年\s*([0-9]{1,2})月", value)
-    require(m)
+    require(m, "出版年月不符")
     try:
         return dt.date(int(m[1]), int(m[2]), 1).isoformat()[:7]
     except ValueError:
@@ -210,21 +214,21 @@ def month(value):
 
 def parse_list(html):
     doc = soup(html)
-    require(text(one(doc, ".mainArea > .titleH2")) == "各期社區發展季刊查詢")
-    require(text(one(doc, ".cd-pagination li.active")) == "1", "列表不是第一頁")
+    require(text(one(doc, ".mainArea > .titleH2", LIST_STRUCTURE)) == "各期社區發展季刊查詢", LIST_STRUCTURE)
+    require(text(one(doc, ".cd-pagination li.active", LIST_STRUCTURE)) == "1", "列表不是第一頁")
     result = []
-    for i, row in enumerate(rows(doc, ["項次", "篇名", "作者", "期數/中心議題", "出版年月"]), 1):
-        require(number(text(row[0])) == i)
-        link = one(row[1], "a[href]")
+    for i, row in enumerate(rows(doc, ["項次", "篇名", "作者", "期數/中心議題", "出版年月"], LIST_STRUCTURE), 1):
+        require(number(text(row[0]), LIST_STRUCTURE) == i, LIST_STRUCTURE)
+        link = one(row[1], "a[href]", LIST_STRUCTURE)
         _, gno, page = canonical(link["href"], "Period")
         match = re.fullmatch(r"第\s*([1-9][0-9]{0,3})\s*期", text(row[3]))
-        require(match and page == 1 and text(link))
+        require(match and page == 1 and text(link), LIST_STRUCTURE)
         result.append({"issueNumber": int(match[1]), "gno": gno,
                        "theme": text(link), "publicationMonth": month(text(row[4]))})
     require(len(result) == 10, "列表筆數不符")
     require(len({p["gno"] for p in result}) == len(result)
-            and len({p["issueNumber"] for p in result}) == len(result))
-    require(result == sorted(result, key=lambda p: p["issueNumber"], reverse=True))
+            and len({p["issueNumber"] for p in result}) == len(result), LIST_STRUCTURE)
+    require(result == sorted(result, key=lambda p: p["issueNumber"], reverse=True), LIST_STRUCTURE)
     return result
 
 
@@ -238,15 +242,15 @@ def check_heading(value, period):
 
 def parse_period(html, period, page):
     doc = soup(html)
-    heading = one(doc, ".mainArea > .period-title")
+    heading = one(doc, ".mainArea > .period-title", PERIOD_STRUCTURE)
     check_heading(text(heading), period)
     data = []
-    for order, row in enumerate(rows(doc, ["項次", "篇名", "作者", "更新日期", "點閱數"]),
+    for order, row in enumerate(rows(doc, ["項次", "篇名", "作者", "更新日期", "點閱數"], PERIOD_STRUCTURE),
                                 (page - 1) * 10 + 1):
-        require(number(text(row[0])) == order, "分頁順序不符")
-        link = one(row[1], "a[href]")
+        require(number(text(row[0]), PERIOD_STRUCTURE) == order, "分頁順序不符")
+        link = one(row[1], "a[href]", PERIOD_STRUCTURE)
         url, ident, _ = canonical(link["href"], "Content")
-        require(text(link))
+        require(text(link), PERIOD_STRUCTURE)
         data.append((ident, {"order": order, "titleZh": text(link),
                              "authors": text(row[2]), "url": url}))
     require(1 <= len(data) <= 10, "分頁筆數不符")
@@ -254,7 +258,7 @@ def parse_period(html, period, page):
     if not pager:
         require(page == 1 and len(data) < 10, "分頁標記缺漏")
         return data, 1
-    require(len(pager) == 1 and text(one(pager[0], "li.active")) == str(page), "分頁標記不符")
+    require(len(pager) == 1 and text(one(pager[0], "li.active", PERIOD_STRUCTURE)) == str(page), "分頁標記不符")
     observed = {page}
     next_page = None
     next_markers = 0
@@ -285,7 +289,7 @@ def parse_period(html, period, page):
 
 def meta(doc, name):
     values = [n.get("content", "").strip() for n in doc.select(f'meta[name="{name}"]')]
-    require(len(values) <= 1)
+    require(len(values) <= 1, ARTICLE_STRUCTURE)
     return values[0] if values else ""
 
 
@@ -297,15 +301,20 @@ def tags(theme):
 
 def parse_article(html, period, item):
     doc = soup(html)
-    check_heading(text(one(doc, ".mainArea > .titleH2")), period)
-    editor = one(doc, ".intercontentBox > .textEditor")
-    require(text(one(editor, ".titleArea > h3")) == item["titleZh"], "篇目標記不符")
-    require(meta(doc, "citation_title") == item["titleZh"], "篇目標記不符")
+    check_heading(text(one(doc, ".mainArea > .titleH2", ARTICLE_STRUCTURE)), period)
+    editor = one(doc, ".intercontentBox > .textEditor", ARTICLE_STRUCTURE)
+    # Match whitespace-insensitively but retain the catalog title verbatim.
+    title = re.sub(r"\s+", "", item["titleZh"])
+    require(re.sub(r"\s+", "", text(one(editor, ".titleArea > h3", ARTICLE_STRUCTURE))) == title,
+            "篇目標記不符")
+    require(re.sub(r"\s+", "", meta(doc, "citation_title")) == title, "篇目標記不符")
     require(meta(doc, "citation_issue") == f"第{period['issueNumber']}期", "期別標記不符")
     pub = meta(doc, "citation_publication_date")
     if pub:
+        match = re.fullmatch(r"([0-9]{4})([-/])([0-9]{1,2})\2([0-9]{1,2})", pub)
+        require(match, "出版日標記不符")
         try:
-            pub = dt.date.fromisoformat(pub.replace("/", "-")).isoformat()
+            pub = dt.date(int(match[1]), int(match[3]), int(match[4])).isoformat()
         except ValueError:
             raise Invalid("出版日標記不符") from None
     editorial = item["titleZh"] == "社論"
@@ -313,10 +322,17 @@ def parse_article(html, period, item):
     if not editorial:
         # The site places the abstract in this isolated editor, apart from
         # the file download and web-update date. Never use description metadata.
+        # Reject bare text instead of silently discarding all or part of an
+        # abstract. Whitespace and HTML comments do not carry visible text.
+        require(not any(isinstance(node, NavigableString) and not isinstance(node, Comment)
+                        and node.strip() for node in editor.children), "摘要結構不符")
         blocks = [n for n in editor.find_all(recursive=False) if "titleArea" not in n.get("class", [])]
         require(all(n.name == "p" for n in blocks), "摘要結構不符")
         require(not any(p.select("img, table, iframe, h1, h2, h3, h4") for p in blocks),
                 "摘要結構不符")
+        for block in blocks:
+            for br in block.select("br"):
+                br.replace_with("\n")
         abstract = "\n".join(p.get_text().strip() for p in blocks if p.get_text().strip())
         require(len(abstract) <= 4000, "摘要結構不符")
     links = doc.select(".intercontentBox .file_download a[href]")
@@ -382,6 +398,11 @@ def validate_store(index, state, files):
         require(n <= 9999 and positive(entry["gno"]) and type(entry["stable"]) is int
                 and 0 <= entry["stable"] <= 2 and type(entry["lastSequence"]) is int
                 and 0 <= entry["lastSequence"] <= 999, "狀態不符")
+        last_stable_at = entry.get("lastStableAt")
+        if last_stable_at is not None:
+            require(type(last_stable_at) is str
+                    and dt.date.fromisoformat(last_stable_at).isoformat() == last_stable_at
+                    and entry["stable"] > 0, "穩定日期不符")
         registry = entry["codes"]
         applied = entry.get("aliases", {})
         require(all(positive(v) and str(v) in registry and k not in registry
@@ -505,7 +526,18 @@ def collect_period(fetch, period, entry, previous, config, today):
     require(date[:7] == period["publicationMonth"], "出版日需人工確認")
     new["pubDate"] = date
     new["lastSet"] = sorted(map(str, ids), key=int)
-    new["stable"] = (min(2, entry["stable"] + 1) if ids == previous_set and entry["stable"] else 1) if entry["watch"] else 2
+    if not entry["watch"]:
+        new["stable"] = 2
+        new["lastStableAt"] = today
+    elif ids != previous_set or not entry["stable"] or not entry.get("lastStableAt"):
+        # A changed set starts a new observation window, even on the same day.
+        new["stable"] = 1
+        new["lastStableAt"] = today
+    elif (dt.date.fromisoformat(today) - dt.date.fromisoformat(entry["lastStableAt"])).days >= STABILITY_INTERVAL_DAYS:
+        new["stable"] = min(2, entry["stable"] + 1)
+        new["lastStableAt"] = today
+    # Re-runs within six days still refresh content; they do not advance or
+    # move the observation date. Failed snapshots never reach this point.
     return {**period, "pubDate": date, "articleCount": len(articles), "fetchedAt": today,
             "lastSequence": new["lastSequence"], "articles": articles}, new
 
@@ -539,8 +571,10 @@ def run(root, config_path, fetch, today, log=print):
     apply_exclusions(files, config)
     try:
         listing = parse_list(fetch(START))
-    except Invalid:
-        log("季刊列表：檢查失敗")
+    except Invalid as exc:
+        log(f"季刊列表：{exc}")
+        if isinstance(exc, Deadline):
+            log("時間到，請再手動執行")
         if index is not None:
             index["issues"] = [metadata(files[n]) for n in sorted(files, reverse=True)]
             save(root, index, state, files)
@@ -552,7 +586,8 @@ def run(root, config_path, fetch, today, log=print):
             watch = p["issueNumber"] == listing[0]["issueNumber"] or (
                 old_max > 0 and p["issueNumber"] > old_max)
             periods[key] = {"gno": p["gno"], "watch": watch, "stable": 0,
-                            "lastSet": [], "codes": {}, "lastSequence": 0, "aliases": {}}
+                            "lastSet": [], "codes": {}, "lastSequence": 0, "aliases": {},
+                            "lastStableAt": None}
     # Old, still-unstable complete issues remain eligible even if they roll
     # off the first list page. Never browse another Search page.
     listed = {p["issueNumber"] for p in listing}
@@ -582,6 +617,7 @@ def run(root, config_path, fetch, today, log=print):
             log(f"季刊第 {n} 期：完成；筆數 {f['articleCount']}")
         except Deadline:
             log(f"季刊第 {n} 期：軟截止")
+            log("時間到，請再手動執行")
             break
         except Invalid as exc:
             failures += 1

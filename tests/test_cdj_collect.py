@@ -130,7 +130,7 @@ def test_backfill_and_stability(setup):
     ok, idx, _, _ = run(setup, "2027-01-11")
     assert ok and idx["checkedAt"] == "2027-01-11" and site.calls == [cdj.START]
     site.add_issue(101)
-    ok, idx, _, files = run(setup)
+    ok, idx, _, files = run(setup, "2027-01-18")
     assert ok and len(files) == 11 and idx["issues"][0]["issueNumber"] == 101
 
 
@@ -142,8 +142,100 @@ def test_addition_and_previous_unstable(setup):
     ok, idx, state, files = run(setup)
     assert ok and idx["pendingCount"] == 2 and state["periods"]["100"]["stable"] == 1
     assert files[100]["articles"][0]["code"] == "CDJ-100-35"
-    ok, idx, _, files = run(setup)
+    ok, idx, _, files = run(setup, "2027-01-03")
     assert ok and idx["pendingCount"] == 0 and files[100]["lastSequence"] == 35
+
+
+def test_same_day_rerun_refreshes_without_advancing_stability(setup):
+    site, _, _ = setup
+    run(setup)
+    # Same identity set reordered: still refresh catalog metadata/order.
+    site.ids[100][0], site.ids[100][1] = site.ids[100][1], site.ids[100][0]
+    ok, idx, state, files = run(setup)
+    assert ok and idx["pendingCount"] == 1
+    assert state["periods"]["100"]["stable"] == 1
+    assert state["periods"]["100"]["lastStableAt"] == "2026-12-27"
+    assert files[100]["articles"][0]["code"] == "CDJ-100-2"
+
+
+def test_stability_counts_only_observations_at_least_six_days_apart(setup):
+    site, _, _ = setup
+    run(setup)
+    ok, idx, state, files = run(setup, "2027-01-01")  # five days
+    assert ok and idx["pendingCount"] == 1
+    assert files[100]["fetchedAt"] == "2027-01-01"
+    assert state["periods"]["100"]["lastStableAt"] == "2026-12-27"
+    ok, idx, state, _ = run(setup, "2027-01-02")  # six days
+    assert ok and idx["pendingCount"] == 0
+    assert state["periods"]["100"]["stable"] == 2
+    assert state["periods"]["100"]["lastStableAt"] == "2027-01-02"
+    site.calls.clear()
+    assert run(setup, "2027-01-09")[0]
+    assert site.calls == [cdj.START]
+
+
+def test_stability_window_restarts_on_new_article(setup):
+    site, _, _ = setup
+    run(setup)
+    run(setup)
+    site.ids[100].append(10099)
+    ok, idx, state, files = run(setup, "2027-01-02")
+    assert ok and idx["pendingCount"] == 1 and files[100]["lastSequence"] == 35
+    assert state["periods"]["100"]["stable"] == 1
+    assert state["periods"]["100"]["lastStableAt"] == "2027-01-02"
+    assert run(setup, "2027-01-07")[2]["periods"]["100"]["stable"] == 1
+    assert run(setup, "2027-01-08")[2]["periods"]["100"]["stable"] == 2
+
+
+@pytest.mark.parametrize("body", ["匿名裸文字", "<p>匿名摘要第一段</p>匿名摘要第二段"])
+def test_bare_abstract_text_stops_issue_and_preserves_prior_snapshot(setup, body):
+    site, _, _ = setup
+    _, _, original_state, original_files = run(setup)
+    # A newly discovered article cannot use cached content: a structural
+    # failure in it must stop the entire issue, preserving the last complete copy.
+    site.ids[100].append(10099)
+    url = cdj.url_for("Content", 10099)
+    site.patch[url] = site.get(url).replace(
+        "<p>匿名摘要，不可印入 log。</p>".encode(), body.encode())
+    ok, idx, state, files = run(setup, "2027-01-03")
+    assert not ok and idx["pendingCount"] == 1
+    assert files[100] == original_files[100]
+    assert state["periods"]["100"] == original_state["periods"]["100"]
+    assert "季刊第 100 期：摘要結構不符" in site.logs
+    assert not any(x in "\n".join(site.logs) for x in ("匿名裸文字", "匿名摘要第一段", "匿名摘要第二段"))
+
+
+def test_title_whitespace_unpadded_date_and_br(setup):
+    site, _, _ = setup
+    url = cdj.url_for("Content", 10002)
+    site.patch[url] = (site.get(url)
+                       .replace("假篇目 10002".encode(), "假篇目  10002".encode())
+                       .replace(b"2027/01/31", b"2027/1/31")
+                       .replace("<p>匿名摘要，不可印入 log。</p>".encode(),
+                                b"<!-- comment --><p>word<br>next <b>inline</b>.</p><p>second</p>"))
+    ok, _, _, files = run(setup)
+    assert ok
+    article = files[100]["articles"][1]
+    assert article["titleZh"] == "假篇目 10002"
+    assert article["pubDate"] == "2027-01-31"
+    assert article["abstractZh"] == "word\nnext inline.\nsecond"
+
+
+@pytest.mark.parametrize("failure, reason", [
+    (b"<html>not a listing</html>", "列表結構不符"),
+    ("short", "列表筆數不符"),
+])
+def test_list_failure_logs_fixed_reason(setup, failure, reason):
+    site, _, _ = setup
+    run(setup)
+    if failure == "short":
+        site.numbers.pop(0)
+        failure = site.get(cdj.START)
+    site.patch[cdj.START] = failure
+    ok, idx, _, _ = run(setup, "2027-01-03")
+    assert not ok and idx["checkedAt"] == "2026-12-27"
+    assert f"季刊列表：{reason}" in site.logs
+    assert "not a listing" not in "\n".join(site.logs)
 
 
 @pytest.mark.parametrize("defect", ["disappear", "same_count", "duplicate", "page", "http", "date"])
@@ -177,7 +269,7 @@ def test_initial_failure_resume_and_deadline(setup):
     assert not ok and len(files) == 9 and idx["pendingCount"] == 2
     site.failed.clear()
     site.calls.clear()
-    ok, idx, _, files = run(setup)
+    ok, idx, _, files = run(setup, "2027-01-03")
     assert ok and len(files) == 10
     assert not any("gno=" + str(site.gno(98)) in u for u in site.calls)
 
@@ -190,16 +282,18 @@ def test_initial_failure_resume_and_deadline(setup):
     assert cdj.run(root, config, stop, "2027-01-04", site.logs.append)
     idx, _, files = cdj.load_store(root)
     assert len(files) == 10 and idx["pendingCount"] == 1
+    assert "時間到，請再手動執行" in site.logs
 
 
 def test_exclusions_without_site_and_tombstone(setup):
     site, root, config = setup
     run(setup)
-    run(setup)
+    run(setup, "2027-01-03")
     config.write_text(json.dumps({"issues": [99], "articles": [{"issueNumber": 100, "gno": 10002}], "aliases": []}))
     site.failed.add(cdj.START)
     ok, idx, state, files = run(setup, "2027-01-08")
-    assert not ok and idx["checkedAt"] == "2026-12-27"
+    assert not ok and idx["checkedAt"] == "2027-01-03"
+    assert "季刊列表：連線失敗" in site.logs
     assert 99 not in files and not (root / "99.json").exists()
     assert files[100]["articleCount"] == 33 and files[100]["lastSequence"] == 34
     assert state["periods"]["100"]["codes"]["10002"] == 2
@@ -219,11 +313,8 @@ def test_alias_preserves_code_and_cannot_reuse_removed(setup):
                                   "aliases": [{"issueNumber": 100, "fromGno": 10002, "toGno": 10098}]}))
     site.ids[100].remove(10003)
     site.ids[100].append(10099)
-    # A stable period is not re-fetched implicitly: explicitly leave it pending.
-    _, root, _ = setup
-    state = json.loads((root / "state.json").read_text())
-    state["periods"]["100"]["stable"] = 1
-    (root / "state.json").write_text(json.dumps(state))
+    # Editing the alias in a same-day re-run has not counted as a new weekly observation.
+    assert state["periods"]["100"]["stable"] == 1
     ok, _, state, files = run(setup)
     assert ok and files[100]["articles"][-1]["code"] == "CDJ-100-35"
     assert state["periods"]["100"]["codes"]["10003"] == 3
