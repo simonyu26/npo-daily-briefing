@@ -289,7 +289,8 @@ def test_review_article_buttons_folds_and_abstracts(page,tmp_path,width):
     assert not page.locator(".lead [data-archive]").evaluate("(e)=>e.classList.contains('primary')")
     page.locator(".lead [data-read]").click()
     assert page.locator("#article-title").evaluate("(e)=>getComputedStyle(e).outlineStyle")=="none"
-    archive=page.locator(".article-actions .primary")
+    archive=page.locator(".article-actions [data-archive]")
+    assert not archive.evaluate("(e)=>e.classList.contains('primary')")
     next_button=page.locator(".article-actions .next")
     assert archive.inner_text()=="典藏"
     assert not next_button.evaluate("(e)=>e.classList.contains('primary')||e.classList.contains('secondary')")

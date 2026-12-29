@@ -23,3 +23,16 @@
 .dialog-note {font-size:13px;color:var(--note);margin:8px 0}
 .dialog-actions {position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 0;display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:360px) {#tag-modal{scroll-padding-bottom:136px}.dialog-actions .primary{width:100%}.dialog-actions .btn:not(.primary){flex:1}}
+
+/* Archive list and confirmation use the same paper, type and button tokens. */
+#tag-modal #pick-rows {margin-top:8px}
+.pick-row {border-top:1px solid var(--line);padding:12px 0;display:flex;gap:12px;align-items:flex-start}
+.pick-details {flex:1;min-width:0}
+.pick-details h3 {font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.pick-row-actions {display:flex;gap:8px;flex:none}
+.pick-warning {color:var(--plum);font-size:14px;font-weight:700;margin:4px 0 8px}
+#tag-modal #picks-submitted,#tag-modal #picks-not-yet {flex:0 0 auto}
+.retry-github {min-height:44px;display:flex;align-items:center;color:var(--plum);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+@media(max-width:719px) {.pick-row{display:block}.pick-row-actions{margin-top:8px}}
+
+.pick-length-note {flex-basis:100%;margin:0}

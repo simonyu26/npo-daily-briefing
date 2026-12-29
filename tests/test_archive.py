@@ -449,9 +449,12 @@ def test_article_archive_button_still_uses_supported_cloud_target(tmp_path, page
     assert page.locator('#tag-modal').evaluate('(e)=>e.open')
     assert page.locator('[data-target=both]').get_attribute('aria-pressed') == 'true'
     page.locator('#archive-confirm').click()
+    page.locator('[data-picks-toggle]').click()
+    page.locator('#picks-send').click()
     url = page.evaluate('opened[0][0]')
     query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
-    assert a.parse_request(query['title'][0], query['body'][0]) == ('2026-12-10','FOC-1','both',[])
+    block, = a.parse_batch(query['title'][0], query['body'][0])
+    assert a.parse_batch_block(block) == ('2026-12-10','FOC-1','both',[])
 
 
 def test_catalog_never_inserts_multiple_physical_lines():
