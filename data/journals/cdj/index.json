@@ -2,6 +2,16 @@
   "checkedAt": "2026-12-29",
   "issues": [
     {
+      "issueNumber": 196,
+      "gno": 13437,
+      "pubDate": "2026-12-31",
+      "publicationMonth": "2026-12",
+      "theme": "志願服務與永續發展",
+      "articleCount": 35,
+      "fetchedAt": "2026-12-29",
+      "lastSequence": 35
+    },
+    {
       "issueNumber": 195,
       "gno": 13402,
       "pubDate": "2026-09-30",
@@ -42,6 +52,16 @@
       "lastSequence": 34
     },
     {
+      "issueNumber": 190,
+      "gno": 13238,
+      "pubDate": "2025-06-30",
+      "publicationMonth": "2025-06",
+      "theme": "貧窮與財務社會工作",
+      "articleCount": 38,
+      "fetchedAt": "2026-12-29",
+      "lastSequence": 38
+    },
+    {
       "issueNumber": 188,
       "gno": 13184,
       "pubDate": "2024-12-30",
@@ -62,5 +82,5 @@
       "lastSequence": 31
     }
   ],
-  "pendingCount": 4
+  "pendingCount": 3
 }
