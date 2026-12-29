@@ -1880,6 +1880,9 @@ def _validate_synthesis_schema(data, ref_counts=None):
         if any(not isinstance(ref, dict) or ref.get("code") != f"REF-{idx}{letter}"
                for ref, letter in zip(refs, "AB")):
             return False, f"Article {idx} reference identity invalid"
+    # The identities above are all validated before resolving display references.
+    _replace_analysis_codes(articles)
+    for art in articles:
         try:
             validate_article_quality(art)
         except ValueError as error:
@@ -1982,6 +1985,7 @@ def call_gemini_synthesis(api_key, prompt, available_models=_MODEL_LIST_UNSET, r
                 timeout=SYNTHESIS_TIMEOUT,
             )
             parsed = _extract_json_payload(text)
+            original = json.dumps(parsed, ensure_ascii=False)
             ok, msg = _validate_synthesis_schema(parsed, ref_counts)
             if not ok:
                 retry_budget.record_failure(model, GeminiCallError("INVALID_SCHEMA", msg, api_key))
@@ -1989,7 +1993,8 @@ def call_gemini_synthesis(api_key, prompt, available_models=_MODEL_LIST_UNSET, r
                 print(f"⚠️ {last_err}", flush=True)
                 continue
             print(f"✅ 成功透過 {model} 產出並驗證深度晨報 JSON！({len(text)} 字元)", flush=True)
-            return text
+            cleaned = json.dumps(parsed, ensure_ascii=False)
+            return cleaned if cleaned != original else text
         except GeminiDeadlineExceeded as error:
             models = select_gemini_models(available_models, include_unavailable=True)
             raise GeminiDeadlineExceeded(f"{error}；各模型最後狀態：{retry_budget.summary(models)}") from None
@@ -2096,36 +2101,64 @@ def build_synthesis_prompt(date_str, weekday_str, day_topic, selected_items, ref
 {json.dumps(schema, ensure_ascii=False, indent=2)}"""
 
 
-# Match complete Latin words and numbers (including thousands/decimal separators).
-_SHORT_TITLE_TOKEN = re.compile(r"[A-Za-z0-9]+(?:[.,'’+/-][A-Za-z0-9]+)*")
-
+_SHORT_TITLE_FRAGMENT = re.compile(r"[：:]\s*[A-Za-z]{0,3}\s*$")
 
 def _strip_short_title_fragment(value):
     # A dangling colon or a colon with only a few Latin letters is not a title.
-    return re.sub(r"[：:]\s*[A-Za-z]{0,3}\s*$", "", value).rstrip(" ：:、，,；;—-。")
+    return _SHORT_TITLE_FRAGMENT.sub("", value).rstrip(" ：:、，,；;—-。")
 
 
-def _safe_short_title(value, limit=14):
-    value = _strip_short_title_fragment(value.strip())
-    if len(value) <= limit:
-        return value
-    cut = limit
-    for match in _SHORT_TITLE_TOKEN.finditer(value):
-        if match.start() < cut < match.end():
-            cut = match.start()
-            break
-    candidate = _strip_short_title_fragment(value[:cut])
-    # Never replace a whole long English title/number by a broken fragment.
-    return candidate if len(candidate) >= 4 else value
+_TITLE_BREAK = re.compile(r"[：:、，；;。]|——|(?<!\d),|,(?!\d)")
 
 
 def _derive_short_title(title_zh, fallback="NPO深度評析"):
     cleaned = re.sub(r"^【[^】]+】\s*", "", title_zh or "").strip()
-    cleaned = re.sub(r"[「」『』（）()]", "", cleaned)
-    first = re.split(r"[：:、，——]|(?<!\d),|,(?!\d)", cleaned)[0].strip()
-    candidate = first if len(first) >= 6 else cleaned
-    candidate = _safe_short_title(candidate)
+    first = re.split(r"[：:]", cleaned, maxsplit=1)[0].strip()
+    candidate = _strip_short_title_fragment(first if len(first) >= 4 else cleaned)
     return candidate if len(candidate) >= 4 else fallback
+
+
+def _safe_short_title(value, title_zh="", limit=18):
+    value = _strip_short_title_fragment(value.strip())
+    if len(value) <= limit:
+        return value
+    # Only shorten at a natural punctuation boundary; never cut a Chinese word
+    # or a number/Latin token merely to fit a presentation width.
+    for match in reversed(list(_TITLE_BREAK.finditer(value))):
+        if 4 <= match.start() <= limit:
+            return _strip_short_title_fragment(value[:match.start()])
+    if re.search(r"[：:]", title_zh):
+        return _derive_short_title(title_zh, value)
+    return value
+
+
+_ANALYSIS_CODE = re.compile(r"(?:[FＦ][OＯ][CＣ]|[RＲ][EＥ][FＦ])[-－][0-9０-９]+[A-ZＡ-Ｚ]?", re.I)
+
+
+def _replace_analysis_codes(articles):
+    names = {}
+    for article in articles:
+        title = article.get("titleZh")
+        short = article.get("shortTitle")
+        if isinstance(title, str):
+            if not isinstance(short, str) or len(short.strip()) < 4 or _SHORT_TITLE_FRAGMENT.search(short.strip()):
+                short = _derive_short_title(title)
+            else:
+                short = short.strip() if len(short.strip()) <= 18 else _safe_short_title(short, title)
+            names[article["code"]] = short
+        for ref in article.get("refs", []):
+            title = ref.get("titleZh")
+            if isinstance(title, str) and title.strip():
+                names[ref["code"]] = title.strip()
+    for article in articles:
+        for ref in article.get("refs", []):
+            for field in ("point", "value", "deep"):
+                text = ref.get(field)
+                if isinstance(text, str):
+                    ref[field] = _ANALYSIS_CODE.sub(
+                        lambda m: "「" + names[unicodedata.normalize("NFKC", m.group()).upper()] + "」"
+                        if unicodedata.normalize("NFKC", m.group()).upper() in names else m.group(), text)
+
 
 
 def enforce_grounding_and_sanitize(report_data, selected_items, ref_pairs, date_str):
@@ -2169,10 +2202,10 @@ def enforce_grounding_and_sanitize(report_data, selected_items, ref_pairs, date_
 
         # Short title (8-14 chars)
         st = (art.get("shortTitle") or "").strip()
-        if not st or len(st) < 4 or st != _strip_short_title_fragment(st):
+        if not st or len(st) < 4 or _SHORT_TITLE_FRAGMENT.search(st):
             art["shortTitle"] = _derive_short_title(art.get("titleZh", ""), fallback=f"焦點0{idx+1}專題")
-        elif len(st) > 14:
-            art["shortTitle"] = _safe_short_title(st)
+        elif len(st) > 18:
+            art["shortTitle"] = _safe_short_title(st, art.get("titleZh", ""))
 
         # Concepts (3-5 items for Obsidian WikiLinks)
         concepts = art.get("concepts")

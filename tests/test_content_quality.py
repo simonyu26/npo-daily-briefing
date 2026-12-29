@@ -60,7 +60,7 @@ def test_quality_failure_uses_existing_model_route(monkeypatch, capsys, problem)
     if problem == 'heading':
         bad['articles'][0]['bullets'][0]['text'] = '【論點 1】不得印出的假資料'
     else:
-        bad['articles'][0]['refs'][0]['deep'] = 'FOC-1 不得印出的假資料'
+        bad['articles'][0]['refs'][0]['deep'] = 'FOC-9 不得印出的假資料'
     calls = []
     def fake_call(key, model, prompt, budget, **kwargs):
         calls.append(model)
@@ -83,3 +83,24 @@ def test_prompt_has_substantive_heading_and_reader_facing_reference_instruction(
     assert '【資源配置與服務成效】' in prompt
     assert '"text": "【論點 1】' not in prompt
     assert '不可用 FOC 或 REF 內部代號稱呼' in prompt
+
+def test_known_codes_are_replaced_before_model_fallback(monkeypatch):
+    report = copy.deepcopy(REPORT)
+    art = report['articles'][0]
+    art.update(code='FOC-1', shortTitle='公益組織治理')
+    art['refs'][0].update(code='REF-1A', titleZh='虛構文獻研究', point='FOC-1 與 REF-1A',
+                          value='foc-1', deep='ＲＥＦ－１Ａ')
+    calls = []
+    def fake_call(key, model, prompt, budget, **kwargs):
+        calls.append(model)
+        return json.dumps(report)
+    monkeypatch.setattr(generator, '_call_gemini_with_retries', fake_call)
+    monkeypatch.setattr(generator, '_UNAVAILABLE_MODELS', set())
+    monkeypatch.delenv('GEMINI_SYNTHESIS_MODELS', raising=False)
+    result = json.loads(generator.call_gemini_synthesis('假值', '假提示', ['gemini-3.8-flash','gemini-flash-latest'], ref_counts=[1]))
+    assert len(calls) == 1
+    ref = result['articles'][0]['refs'][0]
+    assert ref['point'] == '「公益組織治理」 與 「虛構文獻研究」'
+    assert ref['value'] == '「公益組織治理」'
+    assert ref['deep'] == '「虛構文獻研究」'
+    assert validate_report(result, [], [])['articles'][0]['refs'][0]['code'] == 'REF-1A'

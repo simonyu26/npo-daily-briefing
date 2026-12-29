@@ -54,7 +54,8 @@ def validate_article_quality(article):
         text = bullet.get('text')
         match = re.match(r'^\s*【([^】]*)】', text) if isinstance(text, str) else None
         heading = unicodedata.normalize('NFKC', match.group(1)).strip() if match else ''
-        if not heading or re.fullmatch(r'論點\s*[0-9一二三四五六七八九十]+', heading):
+        heading = heading.rstrip(' ：:、，,；;。！？!?—-').strip()
+        if not heading or re.fullmatch(r'(?:論[點点]|重[點点]|小標題|小标题)\s*[0-9一二三四五六七八九十]*', heading):
             raise ValueError('論點小標缺少實質內容')
     for ref in article.get('refs', []):
         for field in ('point', 'value', 'deep'):
