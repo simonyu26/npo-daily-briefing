@@ -1,0 +1,39 @@
+name: 社區發展季刊資料收集
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cdj-journal
+  cancel-in-progress: false
+jobs:
+  collect:
+    # Dispatch is only for the approved main version, not a feature branch.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'beautifulsoup4>=4.12.0,<5'
+      - name: 收集並驗證完整期別
+        id: collect
+        run: |
+          status=0
+          python scripts/collect_cdj.py || status=$?
+          if [ "$status" -eq 1 ] || [ "$status" -gt 2 ]; then
+            exit 1
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+      - name: 只發布季刊資料
+        run: bash scripts/publish_cdj.sh
+      - name: 回報部分失敗
+        if: steps.collect.outputs.status == '2'
+        run: exit 1
