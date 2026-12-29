@@ -1,0 +1,66 @@
+{
+  "checkedAt": "2026-12-29",
+  "issues": [
+    {
+      "issueNumber": 195,
+      "gno": 13402,
+      "pubDate": "2026-09-30",
+      "publicationMonth": "2026-09",
+      "theme": "少子女化時代的兒少權益——從生育支持到照顧正義",
+      "articleCount": 34,
+      "fetchedAt": "2026-12-29",
+      "lastSequence": 34
+    },
+    {
+      "issueNumber": 193,
+      "gno": 13346,
+      "pubDate": "2026-03-31",
+      "publicationMonth": "2026-03",
+      "theme": "成年初顯期的發展與挑戰",
+      "articleCount": 24,
+      "fetchedAt": "2026-12-29",
+      "lastSequence": 24
+    },
+    {
+      "issueNumber": 192,
+      "gno": 13312,
+      "pubDate": "2025-12-31",
+      "publicationMonth": "2025-12",
+      "theme": "家庭照顧者之政策與社會工作實務",
+      "articleCount": 32,
+      "fetchedAt": "2026-12-29",
+      "lastSequence": 32
+    },
+    {
+      "issueNumber": 191,
+      "gno": 13277,
+      "pubDate": "2025-09-30",
+      "publicationMonth": "2025-09",
+      "theme": "靈性關懷與社會工作",
+      "articleCount": 34,
+      "fetchedAt": "2026-12-29",
+      "lastSequence": 34
+    },
+    {
+      "issueNumber": 188,
+      "gno": 13184,
+      "pubDate": "2024-12-30",
+      "publicationMonth": "2024-12",
+      "theme": "創傷知情與社會工作",
+      "articleCount": 23,
+      "fetchedAt": "2026-12-29",
+      "lastSequence": 23
+    },
+    {
+      "issueNumber": 187,
+      "gno": 13152,
+      "pubDate": "2024-09-30",
+      "publicationMonth": "2024-09",
+      "theme": "社會工作與就業服務：挑戰與創新",
+      "articleCount": 31,
+      "fetchedAt": "2026-12-29",
+      "lastSequence": 31
+    }
+  ],
+  "pendingCount": 4
+}

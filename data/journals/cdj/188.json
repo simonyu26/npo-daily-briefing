@@ -1,0 +1,357 @@
+{
+  "issueNumber": 188,
+  "gno": 13184,
+  "theme": "創傷知情與社會工作",
+  "publicationMonth": "2024-12",
+  "pubDate": "2024-12-30",
+  "articleCount": 23,
+  "fetchedAt": "2026-12-29",
+  "lastSequence": 23,
+  "articles": [
+    {
+      "order": 1,
+      "titleZh": "社論",
+      "authors": "本社",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13185",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193406",
+      "isEditorial": true,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-1"
+    },
+    {
+      "order": 2,
+      "titleZh": "兒少安置機構創傷知情照顧模式推動概況",
+      "authors": "郭怡妤、王琇誼、林資芮、周道君",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13186",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193384",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-2"
+    },
+    {
+      "order": 3,
+      "titleZh": "創傷知情實務運用—以基隆市兒少保護實務工作為例",
+      "authors": "李宗憲、李加心、陳今竣",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13187",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193385",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-3"
+    },
+    {
+      "order": 4,
+      "titleZh": "創傷知情概念於兒少保護督導的運用",
+      "authors": "蔡佑襁、蔡欣達、劉益昌",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13188",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193386",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-4"
+    },
+    {
+      "order": 5,
+      "titleZh": "看見創傷，為被害人倡議發聲—性侵害議題在臺灣的發展",
+      "authors": "王玥好",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13189",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193387",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-5"
+    },
+    {
+      "order": 6,
+      "titleZh": "打開心門的鑰匙—融入創傷知情視角的性侵害倖存者服務",
+      "authors": "鍾佩怡",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13190",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193388",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-6"
+    },
+    {
+      "order": 7,
+      "titleZh": "淺談兒少數位性暴力創傷經驗—實踐創傷知情如何可能？",
+      "authors": "廖美蓮、陳怡瑾",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13191",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193389",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-7"
+    },
+    {
+      "order": 8,
+      "titleZh": "社工服務性創傷個案之經驗與反思",
+      "authors": "陳盈吟",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13192",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193390",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-8"
+    },
+    {
+      "order": 9,
+      "titleZh": "性侵害創傷與藝術治療介入",
+      "authors": "潘含恕",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13193",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193391",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-9"
+    },
+    {
+      "order": 10,
+      "titleZh": "創傷知情之藝術治療模式",
+      "authors": "呂碧漪",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13194",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193392",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-10"
+    },
+    {
+      "order": 11,
+      "titleZh": "創傷知情照護於法院會面交往服務之實踐 ── 以臺北地方法院家事服務中心為例",
+      "authors": "黃心怡、劉于瑞、蕭丞芳、李季蓉、徐慈心、莊怡萱、陳嘉鴻、鄭又維、蕭秀平",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13195",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193393",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-11"
+    },
+    {
+      "order": 12,
+      "titleZh": "創傷知情與修復式司法在兒少工作的運用",
+      "authors": "賴月蜜",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13196",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193394",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-12"
+    },
+    {
+      "order": 13,
+      "titleZh": "非自願性案主接受強制性親職教育輔導之現況與創傷知情概念之運用",
+      "authors": "林鈺縈",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13197",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193395",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-13"
+    },
+    {
+      "order": 14,
+      "titleZh": "創傷知情在家暴相對人團體之運用",
+      "authors": "黃惠玲",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13198",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193396",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-14"
+    },
+    {
+      "order": 15,
+      "titleZh": "當公部門遇上創傷知情—於政府單位落實創傷知情照顧之歷程",
+      "authors": "盧玉娟",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13199",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193397",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-15"
+    },
+    {
+      "order": 16,
+      "titleZh": "快篩還是快塞？集中篩派案中心的創傷知情作法",
+      "authors": "莊謹鳳、吳書昀",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13200",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193398",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-16"
+    },
+    {
+      "order": 17,
+      "titleZh": "創傷知情照顧於社區心理衛生體系的重要性",
+      "authors": "張朝翔",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13201",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193399",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-17"
+    },
+    {
+      "order": 18,
+      "titleZh": "0402 臺鐵太魯閣號列車事故 政府因應作為及復原重建工作",
+      "authors": "蘇昭如、黃淑惠、朱若蘭、楊佩蓉",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13202",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193400",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-18"
+    },
+    {
+      "order": 19,
+      "titleZh": "社區中高齡暨高齡者人力再運用—以伯拉罕共生照顧勞動合作社為例",
+      "authors": "俞聖姿、劉梅君",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13203",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193401",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-19"
+    },
+    {
+      "order": 20,
+      "titleZh": "就業服務專業人員在協助身心障礙者所面臨的體認與賦權",
+      "authors": "孫旻暐",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13204",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193402",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-20"
+    },
+    {
+      "order": 21,
+      "titleZh": "社會工作教育如何融入生態與環境理念",
+      "authors": "黃彥宜",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13205",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193403",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-21"
+    },
+    {
+      "order": 22,
+      "titleZh": "剖析縣市性侵再犯案件重大檢討會議資料之發現與反思",
+      "authors": "黃健、許福生、林明傑、葉碧翠、林書慶",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13206",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193404",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-22"
+    },
+    {
+      "order": 23,
+      "titleZh": "日本身心障礙年金給付體系之探討",
+      "authors": "申育誠",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=13207",
+      "pubDate": "2024-12-30",
+      "abstractZh": "",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=193405",
+      "isEditorial": false,
+      "tags": [
+        "社區發展季刊",
+        "創傷知情與社會工作"
+      ],
+      "code": "CDJ-188-23"
+    }
+  ]
+}
