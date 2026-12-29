@@ -39,7 +39,7 @@ python validate_report_grounding.py --evidence .grounding/YYYY-MM-DD.json <path_
 ---
 
 ## 4. 閱讀體驗與知識庫同步
-* **版型標準**：採用 `daily_template_v2.html`（雜誌級溫潤紙感設計、頂部依實際篇數顯示重點快覽、台灣關聯度徽章、30 秒 TL;DR 摘要框、行動處方箋）。
+* **版型標準**：採用 `daily_template_v2.html`（一張報紙：頭條、簡訊、新論文、延伸文獻與過刊；依實際篇數顯示，點標題進內頁閱讀原文引句與 AI 評析）。
 * **知識庫一鍵同步**：整合 Zotero（學術標籤）、Notion（雙向連結）、Obsidian（`[[tag]]` 網絡），並內建儲存前新標籤確認彈窗。
 
 ---

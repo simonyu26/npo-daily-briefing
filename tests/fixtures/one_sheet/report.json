@@ -1,0 +1,327 @@
+{
+  "date": "2026-12-26",
+  "title": "非營利晨報｜離線假資料",
+  "weekday": "星期六",
+  "topic": "週六｜組織治理與責信",
+  "articles": [
+    {
+      "code": "FOC-1",
+      "titleZh": "志工培力與組織的永續發展：一個虛構案例的實務觀察",
+      "shortTitle": "志工培力與組織的永續發展",
+      "titleOrig": "A fictional nonprofit case: lessons for community partnerships",
+      "authors": "Fixture Author",
+      "publisher": "測試來源 1",
+      "pubDate": "2026-12-22",
+      "url": "https://example.invalid/articles/1",
+      "sourceRegion": "intl",
+      "isBackfill": false,
+      "tldr": "從測試案例看非營利組織如何讓社區成員參與決策，同時保有清楚的責信與回饋機制。",
+      "tags": [
+        "governance"
+      ],
+      "suggestedTags": [
+        {
+          "tag": "research",
+          "reason": "測試理由"
+        }
+      ],
+      "bullets": [
+        {
+          "text": "【共同決策】讓成員有機會參與討論，不只在活動結束後收集意見。",
+          "quote": "This is a fictional quotation about community participation.",
+          "quoteZh": "這是關於社區參與的虛構引文。"
+        },
+        {
+          "text": "【制度設計】將透明資訊、議題討論與回饋機制放進例行流程。"
+        },
+        {
+          "text": "【實踐】以小規模測試逐步調整方案，累積適合在地的做法。"
+        }
+      ],
+      "critiques": [
+        "要留意參與者的代表性與資訊落差。"
+      ],
+      "consultant": "先試行一個討論機制。",
+      "teachingQ": "如何兼顧參與與效率？",
+      "action": "下週可以做的事：檢視既有意見管道。",
+      "refs": [
+        {
+          "code": "REF-1A",
+          "titleZh": "公益組織研究：共同參與與資源分配（測試 1）",
+          "titleOrig": "Fictional study of nonprofit governance",
+          "journal": "Fixture Journal",
+          "year": 2025,
+          "url": "https://example.invalid/references/1A",
+          "abstractZh": "以虛構案例說明參與式治理的研究發現。",
+          "abstractOrig": "",
+          "point": "測試研究重點。",
+          "value": "測試連結。",
+          "deep": "測試實務洞察。"
+        },
+        {
+          "code": "REF-1B",
+          "titleZh": "公益組織研究：治理制度與信任建立（測試 1）",
+          "titleOrig": "Fictional study of nonprofit governance",
+          "journal": "Fixture Journal",
+          "year": 2025,
+          "url": "https://example.invalid/references/1B",
+          "abstractZh": "以虛構案例說明參與式治理的研究發現。",
+          "abstractOrig": "A fictional abstract for offline browser tests.",
+          "point": "測試研究重點。",
+          "value": "測試連結。",
+          "deep": "測試實務洞察。"
+        }
+      ]
+    },
+    {
+      "code": "FOC-2",
+      "titleZh": "社區參與如何重新分配決策權：一個虛構案例的實務觀察",
+      "shortTitle": "社區參與如何重新分配決策權",
+      "titleOrig": "A fictional nonprofit case: lessons for community partnerships",
+      "authors": "Fixture Author",
+      "publisher": "測試來源 2",
+      "pubDate": "2026-12-24",
+      "url": "https://example.invalid/articles/2",
+      "sourceRegion": "tw",
+      "isBackfill": false,
+      "tldr": "從測試案例看非營利組織如何讓社區成員參與決策，同時保有清楚的責信與回饋機制。",
+      "tags": [
+        "governance"
+      ],
+      "suggestedTags": [
+        {
+          "tag": "research",
+          "reason": "測試理由"
+        }
+      ],
+      "bullets": [
+        {
+          "text": "【共同決策】讓成員有機會參與討論，不只在活動結束後收集意見。",
+          "quote": "This is a fictional quotation about community participation.",
+          "quoteZh": "這是關於社區參與的虛構引文。"
+        },
+        {
+          "text": "【制度設計】將透明資訊、議題討論與回饋機制放進例行流程。"
+        },
+        {
+          "text": "【實踐】以小規模測試逐步調整方案，累積適合在地的做法。"
+        }
+      ],
+      "critiques": [
+        "要留意參與者的代表性與資訊落差。"
+      ],
+      "consultant": "先試行一個討論機制。",
+      "teachingQ": "如何兼顧參與與效率？",
+      "action": "下週可以做的事：檢視既有意見管道。",
+      "refs": [
+        {
+          "code": "REF-2A",
+          "titleZh": "公益組織研究：共同參與與資源分配（測試 2）",
+          "titleOrig": "Fictional study of nonprofit governance",
+          "journal": "Fixture Journal",
+          "year": 2025,
+          "url": "https://example.invalid/references/2A",
+          "abstractZh": "以虛構案例說明參與式治理的研究發現。",
+          "abstractOrig": "",
+          "point": "測試研究重點。",
+          "value": "測試連結。",
+          "deep": "測試實務洞察。"
+        },
+        {
+          "code": "REF-2B",
+          "titleZh": "公益組織研究：治理制度與信任建立（測試 2）",
+          "titleOrig": "Fictional study of nonprofit governance",
+          "journal": "Fixture Journal",
+          "year": 2025,
+          "url": "https://example.invalid/references/2B",
+          "abstractZh": "以虛構案例說明參與式治理的研究發現。",
+          "abstractOrig": "A fictional abstract for offline browser tests.",
+          "point": "測試研究重點。",
+          "value": "測試連結。",
+          "deep": "測試實務洞察。"
+        }
+      ]
+    },
+    {
+      "code": "FOC-3",
+      "titleZh": "捐款人與組織的信任關係：一個虛構案例的實務觀察",
+      "shortTitle": "捐款人與組織的信任關係",
+      "titleOrig": "A fictional nonprofit case: lessons for community partnerships",
+      "authors": "Fixture Author",
+      "publisher": "測試來源 3",
+      "pubDate": "2026-12-24",
+      "url": "https://example.invalid/articles/3",
+      "sourceRegion": "jp",
+      "isBackfill": false,
+      "tldr": "從測試案例看非營利組織如何讓社區成員參與決策，同時保有清楚的責信與回饋機制。",
+      "tags": [
+        "governance"
+      ],
+      "suggestedTags": [
+        {
+          "tag": "research",
+          "reason": "測試理由"
+        }
+      ],
+      "bullets": [
+        {
+          "text": "【共同決策】讓成員有機會參與討論，不只在活動結束後收集意見。",
+          "quote": "This is a fictional quotation about community participation.",
+          "quoteZh": "這是關於社區參與的虛構引文。"
+        },
+        {
+          "text": "【制度設計】將透明資訊、議題討論與回饋機制放進例行流程。"
+        },
+        {
+          "text": "【實踐】以小規模測試逐步調整方案，累積適合在地的做法。"
+        }
+      ],
+      "critiques": [
+        "要留意參與者的代表性與資訊落差。"
+      ],
+      "consultant": "先試行一個討論機制。",
+      "teachingQ": "如何兼顧參與與效率？",
+      "action": "下週可以做的事：檢視既有意見管道。",
+      "refs": [
+        {
+          "code": "REF-3A",
+          "titleZh": "公益組織研究：共同參與與資源分配（測試 3）",
+          "titleOrig": "Fictional study of nonprofit governance",
+          "journal": "Fixture Journal",
+          "year": 2025,
+          "url": "https://example.invalid/references/3A",
+          "abstractZh": "以虛構案例說明參與式治理的研究發現。",
+          "abstractOrig": "",
+          "point": "測試研究重點。",
+          "value": "測試連結。",
+          "deep": "測試實務洞察。"
+        },
+        {
+          "code": "REF-3B",
+          "titleZh": "公益組織研究：治理制度與信任建立（測試 3）",
+          "titleOrig": "Fictional study of nonprofit governance",
+          "journal": "Fixture Journal",
+          "year": 2025,
+          "url": "https://example.invalid/references/3B",
+          "abstractZh": "以虛構案例說明參與式治理的研究發現。",
+          "abstractOrig": "A fictional abstract for offline browser tests.",
+          "point": "測試研究重點。",
+          "value": "測試連結。",
+          "deep": "測試實務洞察。"
+        }
+      ]
+    },
+    {
+      "code": "FOC-4",
+      "titleZh": "國際公益夥伴的跨境合作：一個虛構案例的實務觀察",
+      "shortTitle": "國際公益夥伴的跨境合作",
+      "titleOrig": "A fictional nonprofit case: lessons for community partnerships",
+      "authors": "Fixture Author",
+      "publisher": "測試來源 4",
+      "pubDate": "2026-12-23",
+      "url": "https://example.invalid/articles/4",
+      "sourceRegion": "intl",
+      "isBackfill": true,
+      "tldr": "從測試案例看非營利組織如何讓社區成員參與決策，同時保有清楚的責信與回饋機制。",
+      "tags": [
+        "governance"
+      ],
+      "suggestedTags": [
+        {
+          "tag": "research",
+          "reason": "測試理由"
+        }
+      ],
+      "bullets": [
+        {
+          "text": "【共同決策】讓成員有機會參與討論，不只在活動結束後收集意見。",
+          "quote": "This is a fictional quotation about community participation.",
+          "quoteZh": "這是關於社區參與的虛構引文。"
+        },
+        {
+          "text": "【制度設計】將透明資訊、議題討論與回饋機制放進例行流程。"
+        },
+        {
+          "text": "【實踐】以小規模測試逐步調整方案，累積適合在地的做法。"
+        }
+      ],
+      "critiques": [
+        "要留意參與者的代表性與資訊落差。"
+      ],
+      "consultant": "先試行一個討論機制。",
+      "teachingQ": "如何兼顧參與與效率？",
+      "action": "下週可以做的事：檢視既有意見管道。",
+      "refs": [
+        {
+          "code": "REF-4A",
+          "titleZh": "公益組織研究：共同參與與資源分配（測試 4）",
+          "titleOrig": "Fictional study of nonprofit governance",
+          "journal": "Fixture Journal",
+          "year": 2025,
+          "url": "https://example.invalid/references/4A",
+          "abstractZh": "以虛構案例說明參與式治理的研究發現。",
+          "abstractOrig": "",
+          "point": "測試研究重點。",
+          "value": "測試連結。",
+          "deep": "測試實務洞察。"
+        },
+        {
+          "code": "REF-4B",
+          "titleZh": "公益組織研究：治理制度與信任建立（測試 4）",
+          "titleOrig": "Fictional study of nonprofit governance",
+          "journal": "Fixture Journal",
+          "year": 2025,
+          "url": "https://example.invalid/references/4B",
+          "abstractZh": "以虛構案例說明參與式治理的研究發現。",
+          "abstractOrig": "A fictional abstract for offline browser tests.",
+          "point": "測試研究重點。",
+          "value": "測試連結。",
+          "deep": "測試實務洞察。"
+        }
+      ],
+      "backfillNote": "今日日本來源無新文章，由國際補位"
+    }
+  ],
+  "papers": [
+    {
+      "code": "PAP-1",
+      "titleZh": "公益研究：社群信任與組織治理（測試 1）",
+      "titleOrig": "A fictional paper",
+      "journal": "Fixture Research",
+      "pubDate": "2026-12-23",
+      "url": "https://example.invalid/papers/1",
+      "summaryZh": "假資料：研究社群信任與志願參與的關聯。",
+      "abstractZh": "此為瀏覽器測試使用的虛構中文段落。",
+      "abstractOrig": "",
+      "point": ""
+    },
+    {
+      "code": "PAP-2",
+      "titleZh": "公益研究：社群信任與組織治理（測試 2）",
+      "titleOrig": "A fictional paper",
+      "journal": "Fixture Research",
+      "pubDate": "2026-12-23",
+      "url": "https://example.invalid/papers/2",
+      "summaryZh": "假資料：研究社群信任與志願參與的關聯。",
+      "abstractZh": "此為瀏覽器測試使用的虛構中文段落。",
+      "abstractOrig": "A fictional abstract.",
+      "point": "虛構研究重點。"
+    },
+    {
+      "code": "PAP-3",
+      "titleZh": "公益研究：社群信任與組織治理（測試 3）",
+      "titleOrig": "A fictional paper",
+      "journal": "Fixture Research",
+      "pubDate": "2026-12-23",
+      "url": "https://example.invalid/papers/3",
+      "summaryZh": "假資料：研究社群信任與志願參與的關聯。",
+      "abstractZh": "此為瀏覽器測試使用的虛構中文段落。",
+      "abstractOrig": "A fictional abstract.",
+      "point": "虛構研究重點。"
+    }
+  ],
+  "shortfall": "今日測試少篇說明",
+  "exclusions": [
+    "測試排除理由"
+  ]
+}

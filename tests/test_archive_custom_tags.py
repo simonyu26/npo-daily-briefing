@@ -8,6 +8,7 @@ import urllib.parse
 import pytest
 
 from scripts import archive_item as a
+from one_sheet_helpers import render_report
 from test_archive import ROOT, body, fake_issue, git, queue_env, setup
 
 
@@ -129,46 +130,18 @@ def test_zotero_only_new_item_and_invalid_queue_does_not_block_next(setup, monke
     assert 'PRIVATE-invalid' not in capsys.readouterr().out
 
 
-def run_template(report, actions):
-    """Execute the real renderer, Modal and issue URL functions in Node, without a browser or network."""
-    template = (ROOT / 'daily_template_v2.html').read_text()
-    def section(start, end):
-        pos = template.index(start)
-        return template[pos:template.index(end, pos)]
-    shim = '''
-const nodes = {}, opened = [];
-let checked = [];
-const document = {
-    activeElement: null,
-    getElementById(id) {
-        if (!nodes[id]) {
-            const classes = new Set();
-            nodes[id] = {id,innerHTML:"",textContent:"",value:"",style:{},isConnected:true,
-                focus:()=>{document.activeElement=nodes[id];},
-                classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),contains:x=>classes.has(x)},
-                addEventListener:(event, fn)=>{nodes[id][event]=()=>fn({currentTarget:nodes[id]});}};
-        }
-        return nodes[id];
-    },
-    querySelectorAll:()=>checked.map(value=>({value}))
-};
-const window = {__SAVE_REGISTRY:{},open:url=>opened.push(url)};
-function openObsidianModalWithPayload(itemPayload) { window.__OBS_MODAL_DATA={itemPayload}; }
-const report = ''' + json.dumps(report) + ''';
-let activeMeta = {date:report.date}, ARTICLES=report.articles, curArtIdx=0;
-'''
-    program = shim + '\n'.join([
-        section('function escapeHtml(', 'function getWeekdayIdFromDate('),
-        section('function archiveBaseTags(', 'function openObsidianModalWithPayload('),
-        section('function splitHeadingAndBody(', 'function renderServerlessFallback('),
-        section('function buildArchiveIssueUrl(', 'function renderAll() {'),
-        section('function renderAll() {', 'function hitTest('),
-        section('document.getElementById("obs-modal-sync-btn").addEventListener("click", event => {', '\n\n  window.addEventListener'),
-        'renderAll();',
-        actions,
-    ])
-    result = subprocess.run(['node', '-e', program], check=True, capture_output=True, text=True)
-    return json.loads(result.stdout)
+def open_report(page, tmp_path, report):
+    artifact = render_report(tmp_path, report)
+    page.goto(artifact.as_uri())
+
+
+def opened_requests(page):
+    result = []
+    for url, target, features in page.evaluate('opened'):
+        assert target == '_blank' and features == 'noopener'
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+        result.append(a.parse_request(query['title'][0], query['body'][0]))
+    return result
 
 
 @pytest.mark.parametrize('code,own,parent,expected', [
@@ -178,7 +151,7 @@ let activeMeta = {date:report.date}, ARTICLES=report.articles, curArtIdx=0;
     ('REF-1A', [], [], ['strategy', 'innovation']),
     ('FOC-1', None, [], ['strategy', 'innovation']),
 ])
-def test_same_fixture_modal_base_tags_equal_actual_note(setup, code, own, parent, expected):
+def test_same_fixture_modal_base_tags_equal_actual_note(setup, tmp_path, page, code, own, parent, expected):
     s = setup
     path = s.data / f'{DATE}.json'
     report = json.loads(path.read_text())
@@ -186,97 +159,87 @@ def test_same_fixture_modal_base_tags_equal_actual_note(setup, code, own, parent
     if own is not None:
         report['articles'][0]['refs'][0]['tags'] = own
     path.write_text(json.dumps(report))
-    result = run_template(report, f'''
-handleSaveClick("reg_{code}", "both", "status");
-confirmTagModal(false);
-console.log(JSON.stringify({{base:nodes["modal-base-tags"].innerHTML, url:opened[0]}}));
-''')
-    displayed = [html.unescape(value) for value in re.findall(r'<span class="tag-chip"[^>]*>(.*?)</span>', result['base'])]
-    query = urllib.parse.parse_qs(urllib.parse.urlsplit(result['url']).query)
+    open_report(page,tmp_path/'generated',report)
+    page.locator(f'#front [data-archive="{code.lower()}"]').click()
+    displayed = page.locator('#modal-base-tags .tag-chip').all_text_contents()
+    page.locator('#archive-confirm').click()
+    query = urllib.parse.parse_qs(urllib.parse.urlsplit(page.evaluate('opened[0][0]')).query)
     assert query['body'][0] == body(code=code)
     a.archive(query['title'][0], query['body'][0], s.data.parent, [], s.factory, lambda: s.zotero)
     assert displayed == a.frontmatter(note_and_moc(s)[0])['tags'] == s.zotero.items[0]['tags'] == expected
 
 
-def test_modal_all_entries_cancel_confirm_and_fixed_report_date(setup):
+def test_modal_all_entries_cancel_confirm_and_fixed_report_date(setup, tmp_path, page):
     report = json.loads((setup.data / f'{DATE}.json').read_text())
-    report['articles'][0]['suggestedTags'] = [{'tag': 'research', 'reason': 'fake reason'}]
-    result = run_template(report, '''
-const inspect = () => nodes["tag-modal"].classList.contains("show");
-const input = () => nodes["modal-custom-tags"];
-handleSaveClick("reg_FOC-1", "both", "status");
-const suggested = nodes["modal-sug-list"].innerHTML;
-const before = inspect() && opened.length===0;
-closeTagModal(); confirmTagModal(true);
-const canceled = !inspect() && opened.length===0;
-handleSaveClick("reg_FOC-1", "both", "status");
-checked=["research"]; input().value="governance, research, teaching";
-activeMeta.date="2026-12-11";
-confirmTagModal(true); confirmTagModal(true);
-activeMeta.date=report.date;
-checked=[]; handleSaveClick("reg_REF-1A", "zotero", "status");
-input().value="governance";
-confirmTagModal(true);
-openObsidianModalFromKey("reg_REF-1A");
-nodes["obs-modal-sync-btn"].click();
-const preview=inspect() && opened.length===2;
-input().value="new-tag"; confirmTagModal(false);
-console.log(JSON.stringify({before,canceled,preview,suggested,opened}));
-''')
-    assert result['before'] and result['canceled'] and result['preview']
-    assert 'type="checkbox"' in result['suggested'] and ' checked' not in result['suggested']
-    actual = []
-    for url in result['opened']:
-        q = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
-        actual.append(a.parse_request(q['title'][0], q['body'][0]))
-    assert actual == [
-        (DATE, 'FOC-1', 'both', ['research', 'teaching']),
-        (DATE, 'REF-1A', 'zotero', []),
-        (DATE, 'REF-1A', 'both', []),
+    report['articles'][0]['suggestedTags'] = [{'tag':'research','reason':'fake reason'}, {'tag':'BAD','reason':'invalid'}]
+    open_report(page,tmp_path/'generated',report)
+    main = page.locator('#front [data-archive=foc-1]')
+    main.click()
+    assert page.locator('#tag-modal').evaluate('(e)=>e.open') and not page.evaluate('opened')
+    assert page.locator('[data-tag=research]').get_attribute('aria-pressed') == 'false'
+    assert not page.locator('[data-tag=BAD]').count()
+    assert 'fake reason' not in page.locator('#tag-modal').inner_text()
+    page.locator('#archive-cancel').click()
+    assert not page.locator('#tag-modal').evaluate('(e)=>e.open') and not page.evaluate('opened')
+    main.click()
+    page.locator('[data-tag=research]').click()
+    page.locator('#modal-custom-tags').fill('governance, research, teaching')
+    page.evaluate("BRIEFING_META.date='2026-12-11'")
+    page.locator('#archive-confirm').click()
+    page.evaluate("confirmTagModal(); BRIEFING_META.date='2026-12-10'")
+    page.locator('#front [data-archive=ref-1a]').click()
+    page.locator('[data-target=zotero]').click()
+    page.locator('#modal-custom-tags').fill('governance')
+    page.locator('#archive-confirm').click()
+    page.locator('#front [data-read=ref-1a]').click()
+    page.locator('#article [data-archive=ref-1a]').click()
+    assert page.locator('#tag-modal').evaluate('(e)=>e.open')
+    assert page.locator('[data-target=zotero]').get_attribute('aria-pressed') == 'true'
+    page.locator('[data-target=both]').click()
+    page.locator('#archive-confirm').click()
+    assert opened_requests(page) == [
+        (DATE,'FOC-1','both',['research','teaching']),
+        (DATE,'REF-1A','zotero',[]),
+        (DATE,'REF-1A','both',[]),
     ]
 
 
-def test_invalid_frontend_keeps_input_and_modal_open(setup):
+def test_invalid_frontend_keeps_input_and_modal_open(setup, tmp_path, page):
     report = json.loads((setup.data / f'{DATE}.json').read_text())
-    result = run_template(report, '''
-const results=[];
-for (const value of ["A","two words","a,","a,,b","a\\t","a,　b","a\\n","a--b","公益","x".repeat(41),
-    Array.from({length:11},(_,i)=>"tag"+i).join(",")]) {
-    handleSaveClick("reg_FOC-1","both","status");
-    const el=nodes["modal-custom-tags"]; el.value=value;
-    confirmTagModal(true);
-    results.push(nodes["tag-modal"].classList.contains("show") && el.value===value &&
-        !!nodes["modal-tag-error"].textContent && opened.length===0);
-    closeTagModal();
-}
-handleSaveClick("reg_FOC-1","both","status");
-nodes["modal-custom-tags"].value=Array(11).fill("same-tag").join(",");
-confirmTagModal(true);
-console.log(JSON.stringify({results,opened}));
-''')
-    assert all(result['results'])
-    q = urllib.parse.parse_qs(urllib.parse.urlsplit(result['opened'][0]).query)
-    assert a.parse_request(q['title'][0], q['body'][0])[-1] == ['same-tag']
+    open_report(page,tmp_path/'generated',report)
+    values = ["A","two words","a,","a,,b","a\t","a,　b","a\n","a--b","公益","x"*41,
+              ",".join(f"tag{i}" for i in range(11))]
+    for value in values:
+        assert page.evaluate("(v)=>!!collectExtraTags([],[],v).error",value)
+        if "\n" in value:
+            # Native one-line input strips LF; pure validator still rejects it.
+            continue
+        page.locator('#front [data-archive=foc-1]').click()
+        entry = page.locator('#modal-custom-tags')
+        entry.fill(value)
+        page.locator('#archive-confirm').click()
+        assert page.locator('#tag-modal').evaluate('(e)=>e.open') and entry.input_value()==value
+        assert page.locator('#modal-tag-error').inner_text() and not page.evaluate('opened')
+        page.locator('#archive-cancel').click()
+    page.locator('#front [data-archive=foc-1]').click()
+    page.locator('#modal-custom-tags').fill(','.join(['same-tag']*11))
+    page.locator('#archive-confirm').click()
+    assert opened_requests(page)[0][-1] == ['same-tag']
 
-def test_modal_accessible_focus_and_local_invalid_tag(setup):
-    assert 'document.addEventListener("keydown", handleTagModalKeydown)' in (ROOT / "daily_template_v2.html").read_text()
+
+def test_modal_accessible_focus_and_local_invalid_tag(setup, tmp_path, page):
     report = json.loads((setup.data / f'{DATE}.json').read_text())
-    result = run_template(report, '''
-const opener = document.getElementById("opener");
-opener.focus();
-handleSaveClick("reg_FOC-1", "both", "status", opener);
-const entered = document.activeElement.id === "tag-modal-title";
-const value = "<img src=x onerror=alert(1)>";
-nodes["modal-custom-tags"].value = value;
-confirmTagModal(true);
-const error = nodes["modal-tag-error"].textContent;
-const open = nodes["tag-modal"].classList.contains("show");
-document.getElementById("body-after-blank-click").focus();
-let prevented=false, stopped=false;
-handleTagModalKeydown({key:"Escape",preventDefault(){prevented=true;},stopPropagation(){stopped=true;}});
-console.log(JSON.stringify({entered,open,error,opened,prevented,stopped,
-    restored:document.activeElement===opener && !nodes["tag-modal"].classList.contains("show")}));
-''')
-    assert result['entered'] and result['open'] and result['restored']
-    assert result['prevented'] and result['stopped'] and not result['opened']
-    assert '<img src=x onerror=alert(1)>' in result['error']
+    open_report(page,tmp_path/'generated',report)
+    opener = page.locator('#front [data-archive=foc-1]')
+    opener.focus()
+    opener.press('Enter')
+    assert page.evaluate("document.activeElement.id") == 'tag-modal-title'
+    value = '<img src=x onerror=alert(1)>'
+    page.locator('#modal-custom-tags').fill(value)
+    page.locator('#archive-confirm').click()
+    assert page.locator('#tag-modal').evaluate('(e)=>e.open') and not page.evaluate('opened')
+    assert value in page.locator('#modal-tag-error').inner_text()
+    assert page.locator('#modal-tag-error img').count()==0
+    page.keyboard.press('Escape')
+    page.wait_for_function("!document.getElementById('tag-modal').open")
+    page.wait_for_function("document.activeElement.dataset.archive==='foc-1'")
