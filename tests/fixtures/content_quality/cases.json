@@ -1,0 +1,10 @@
+{
+  "short_titles": [
+    {"short": "五年 1,500 萬美元：T", "long": "五年 1,500 萬美元：試驗基金的完整名稱", "expected": "五年 1,500 萬美元"},
+    {"short": "公益資源配置 Transparency reforms", "long": "公益資源配置的改革分析", "expected": "公益資源配置"},
+    {"short": "國際公益基金將捐出 15,000 美元", "long": "國際公益基金將捐出 15,000 美元", "expected": "國際公益基金將捐出"},
+    {"short": "TransparencyInternational", "long": "透明度", "expected": "TransparencyInternational"}
+  ],
+  "invalid_bullets": ["【論點 1】虛構分析", "【論點２】虛構分析", "【 】虛構分析", "沒有小標"],
+  "invalid_analyses": ["連結 FOC-1 的實務", "延伸 REF-2B 的理論", "對應 foc-3 的議題"]
+}

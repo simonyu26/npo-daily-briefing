@@ -45,6 +45,24 @@ def identity(item):
     return result
 
 
+def validate_article_quality(article):
+    """Model-facing checks also enforced by the offline publication gate.
+
+    Fixed error messages deliberately omit any model-produced content.
+    """
+    for bullet in article.get('bullets', []):
+        text = bullet.get('text')
+        match = re.match(r'^\s*【([^】]*)】', text) if isinstance(text, str) else None
+        heading = unicodedata.normalize('NFKC', match.group(1)).strip() if match else ''
+        if not heading or re.fullmatch(r'論點\s*[0-9一二三四五六七八九十]+', heading):
+            raise ValueError('論點小標缺少實質內容')
+    for ref in article.get('refs', []):
+        for field in ('point', 'value', 'deep'):
+            value = ref.get(field)
+            if isinstance(value, str) and re.search(r'(?i)(?:FOC|REF)-[0-9]+[A-Z]?', unicodedata.normalize('NFKC', value)):
+                raise ValueError('文獻評析包含內部代號')
+
+
 def validate_report(report, history, library):
     data = copy.deepcopy(report)
     articles = data['articles']
@@ -59,6 +77,8 @@ def validate_report(report, history, library):
         for item in [article, *article.get('refs', [])]:
             if identity(item) & prior:
                 raise ValueError('主文章或延伸文獻與今天以前的歷史重複')
+    for article in articles:
+        validate_article_quality(article)
     excluded = list(data.get("exclusions", []))
     missing_quotes = 0
     quote_reason = '引句無法在來源文字找到'
