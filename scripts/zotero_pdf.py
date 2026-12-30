@@ -12,6 +12,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+try:
+    from .collect_cdj import canonical, Invalid
+except ImportError:
+    from collect_cdj import canonical, Invalid
+
 LIMIT = 20 * 1024 * 1024
 REASONS = frozenset(('已附上', '已有 PDF', '無開放 PDF', '下載被拒（非 PDF）',
                      '轉址不安全', '檔案過大', '下載逾時', 'Zotero 空間不足', 'Zotero 上傳失敗'))
@@ -48,8 +53,24 @@ def secure(url):
         return False
 
 
+def is_cdj(item):
+    return isinstance(item.get('code'), str) and re.fullmatch(
+        r'CDJ-[1-9][0-9]{0,3}-[1-9][0-9]{0,2}', item['code']) is not None
+
+
+def cdj_pdf_url(url):
+    if not secure(url):
+        return False
+    try:
+        canonical(url, 'FileLoad')
+        return True
+    except Invalid:
+        return False
+
+
 def filename(item):
-    author = re.split(r';|；|\n', str(item.get('authors') or ''))[0].split(',')[0].strip()
+    separator = r';|；|、|\n' if is_cdj(item) else r';|；|\n'
+    author = re.split(separator, str(item.get('authors') or ''))[0].split(',')[0].strip()
     year = str(item.get('year') or '')
     title = str(item.get('titleOrig') or item.get('titleZh') or '')[:40]
     clean = lambda text: re.sub(r'[\\/:*?"<>|\x00-\x1f\x7f-\x9f]', '', text).strip().strip('.')
@@ -83,10 +104,10 @@ def locations(work):
     return result
 
 
-def download(http, url, deadline, clock):
+def download(http, url, deadline, clock, *, allowed=secure):
     redirects = 0
     while True:
-        if not secure(url):
+        if not allowed(url):
             raise PDFError('轉址不安全')
         remaining = deadline - clock()
         if remaining <= 0:
@@ -98,7 +119,10 @@ def download(http, url, deadline, clock):
                 if response.status in (301, 302, 303, 307, 308):
                     if redirects >= 5 or not response.headers.get('Location'):
                         raise PDFError('轉址不安全')
-                    url = urllib.parse.urljoin(url, response.headers['Location'])
+                    try:
+                        url = urllib.parse.urljoin(url, response.headers['Location'])
+                    except ValueError:
+                        raise PDFError('轉址不安全') from None
                     redirects += 1
                     continue
                 if response.status != 200:
@@ -204,6 +228,13 @@ def attach_pdf(api, item, key, contact_email='', *, http=None, clean_http=None, 
         clean_http = clean_http or MemoryHTTP()
         if has_pdf(api, key):
             return True, '已有 PDF'
+        if is_cdj(item):
+            direct = item.get('pdfUrl')
+            if not direct:
+                return False, '無開放 PDF'
+            pdf, final_url = download(http, direct, clock() + 90, clock, allowed=cdj_pdf_url)
+            upload(api, http, clean_http, item, key, pdf, final_url, '', walltime)
+            return True, '已附上'
         doi = re.sub(r'^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)', '', str(item.get('doi') or '').strip(), flags=re.I)
         if not doi:
             return False, '無開放 PDF'

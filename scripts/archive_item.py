@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import time
 from dataclasses import dataclass
+from zoneinfo import ZoneInfo
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -20,8 +21,10 @@ import yaml
 
 try:
     from .zotero_pdf import attach_pdf, REASONS as PDF_REASONS
+    from . import collect_cdj as cdj
 except ImportError:
     from zotero_pdf import attach_pdf, REASONS as PDF_REASONS
+    import collect_cdj as cdj
 
 SOURCE_REPO = 'simonyu26/npo-daily-briefing'
 VAULT_REPO = 'simonyu26/Obsidian-Vault'
@@ -30,6 +33,9 @@ FOLDER = '01_NPO知識庫與每日情報'
 CATALOG = '## 📚 已典藏之 NPO 情報與學術文獻目錄'
 SOFT_DEADLINE = 15 * 60
 GIT_TIMEOUT = 120
+CDJ_CODE = r'CDJ-[1-9][0-9]{0,3}-[1-9][0-9]{0,2}'
+CODE = rf'(?:{CDJ_CODE}|(?!CDJ-)[A-Z]{{2,4}}-[0-9][A-Z]?)'
+CDJ_JOURNAL = '社區發展季刊'
 
 def read_exact(path):
     return path.read_bytes().decode('utf-8')
@@ -54,7 +60,7 @@ def parse_custom_tags(raw):
 
 
 def parse_request(title, body):
-    pattern = r'date: ([0-9]{4}-[0-9]{2}-[0-9]{2})\ncode: ([A-Z]{2,4}-[0-9][A-Z]?)\ntarget: (both|zotero)'
+    pattern = rf'date: ([0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}})\ncode: ({CODE})\ntarget: (both|zotero)'
     normalized = body.replace('\r\n', '\n')
     # Preserve the legacy three-line form (including its outer whitespace).
     match = re.fullmatch(pattern, normalized.strip())
@@ -105,7 +111,7 @@ def parse_batch_block(block):
     if len(lines) < 3:
         raise ArchiveError('格式不符，未處理')
     date = re.fullmatch(r'date: ([0-9]{4}-[0-9]{2}-[0-9]{2})', lines[0])
-    code = re.fullmatch(r'code: ([A-Z]{2,4}-[0-9][A-Z]?)', lines[1])
+    code = re.fullmatch(rf'code: ({CODE})', lines[1])
     if not date or not code:
         raise ArchiveError('格式不符，未處理')
     return parse_request(f'典藏 {date[1]} {code[1]}', block)
@@ -122,7 +128,73 @@ def standard_tags(item, parent=None):
     return ['strategy', 'innovation']
 
 
+def is_cdj(item):
+    return isinstance(item.get('code'), str) and re.fullmatch(CDJ_CODE, item['code']) is not None
+
+
+def taipei_today(now=None):
+    tz = ZoneInfo('Asia/Taipei')
+    return (dt.datetime.now(tz) if now is None else now.astimezone(tz)).date().isoformat()
+
+
+def collection_date(request_date, item, today):
+    return today if is_cdj(item) else request_date
+
+
+def load_cdj_item(root, date, code):
+    """Read only the published, unexcluded article matching the permanent code."""
+    try:
+        n = int(code.split('-')[1])
+        config = cdj.load_config(Path(root) / 'config' / 'cdj_exclusions.json')
+    except (ValueError, cdj.Invalid):
+        raise ArchiveError('排除清單格式不符，未處理') from None
+    if n in config.issues:
+        raise Excluded('已排除，未處理')
+    try:
+        issue = cdj.read_json(Path(root) / 'data' / 'journals' / 'cdj' / f'{n}.json')
+        if (type(issue['issueNumber']) is not int or issue['issueNumber'] != n
+                or cdj.iso_date(issue['pubDate']) != date
+                or issue['publicationMonth'] != date[:7]
+                or not isinstance(issue['articles'], list)):
+            raise ValueError
+        matches = [article for article in issue['articles'] if article.get('code') == code]
+        if len(matches) != 1:
+            raise ValueError
+        article = matches[0]
+        url, ident, _ = cdj.canonical(article['url'], 'Content')
+        if cdj.excluded(n, ident, config):
+            raise Excluded('已排除，未處理')
+        aliases = config.aliases.get(n, {})
+        related = [old if new == ident else new for old, new in aliases.items() if ident in (old, new)]
+        urls = [url, *(cdj.url_for('Content', other) for other in related)]
+        # All bibliographic fields and tags are taken from the trusted period file,
+        # never from the request. Unknown author/abstract remain empty.
+        for name in ('titleZh', 'authors', 'pubDate', 'abstractZh', 'pdfUrl'):
+            if type(article[name]) is not str:
+                raise ValueError
+        if not article['titleZh'].strip() or not isinstance(article['tags'], list) or any(
+                not isinstance(tag, str) or not tag.strip() for tag in article['tags']):
+            raise ValueError
+        pub = cdj.iso_date(article['pubDate']) if article['pubDate'] else date
+        if pub[:7] != date[:7]:
+            raise ValueError
+        # A newly applied bibliography-only override also suppresses stale abstracts.
+        abstract = '' if article.get('bibliographyOnly') is True or cdj.bibliography_only(n, ident, config) else article['abstractZh']
+        tags = list(dict.fromkeys(article['tags']))
+        return {'code': code, 'titleZh': article['titleZh'], 'authors': article['authors'],
+                'abstractZh': abstract, 'url': url, 'pdfUrl': article['pdfUrl'],
+                'issueNumber': n, 'issuePubDate': date, 'publicationMonth': date[:7],
+                'pubDate': pub, 'year': int(date[:4]), 'journal': CDJ_JOURNAL,
+                'tags': tags, '_cdjUrls': urls}, False
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, cdj.Invalid):
+        raise ArchiveError('格式不符，未處理') from None
+
+
 def load_item(root, date, code):
+    if re.fullmatch(CDJ_CODE, code):
+        return load_cdj_item(root, date, code)
+    if not re.fullmatch(CODE, code):
+        raise ArchiveError('格式不符，未處理')
     try:
         report = json.loads((Path(root) / 'data' / f'{date}.json').read_text(encoding='utf-8'))
         matches = [(item, main, article) for article in report['articles']
@@ -141,6 +213,12 @@ def doi(value):
 
 
 def same_item(a, b):
+    if is_cdj(a):
+        # Permanent code and explicitly confirmed URL aliases only, no title guessing.
+        if is_cdj(b) and a['code'] == b['code']:
+            return True
+        if b.get('url') and b['url'] in a.get('_cdjUrls', [a.get('url')]):
+            return True
     return bool((a.get('url') and a['url'] == b.get('url')) or
                 (doi(a.get('doi')) and doi(a.get('doi')) == doi(b.get('doi'))))
 
@@ -168,6 +246,13 @@ def short_title(item):
 
 
 def filename(date, item):
+    if is_cdj(item):
+        prefix = f"{date}_{item['code']}_"
+        title = re.sub(r'[\\/*?:"<>|\[\]#\x00-\x1f\x7f-\x9f]', '', item['titleZh'])
+        title = re.sub(r'\s+', ' ', title).strip()[:60].strip('. ') or 'cdj'
+        limit = 220 - len((prefix + '.md').encode('utf-8'))
+        title = title.encode('utf-8')[:limit].decode('utf-8', errors='ignore').rstrip('. ') or 'cdj'
+        return prefix + title + '.md'
     return f"{date}_{item['code']}_{short_title(item)}.md"
 
 
@@ -177,7 +262,7 @@ def scalar(value):
 
 def publication_date(item):
     """Only use a valid source date or year; never manufacture precision."""
-    value = item.get('pubDate')
+    value = item.get('publicationMonth') if is_cdj(item) else item.get('pubDate')
     if isinstance(value, str) and re.fullmatch(r'[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?', value):
         try:
             parts = [int(part) for part in value.split('-')]
@@ -191,8 +276,52 @@ def publication_date(item):
     return None
 
 
+def md_label(value):
+    # Preserve displayed text while preventing Markdown / HTML control syntax.
+    return re.sub(r'([\\`*_[\]{}!|#~()])', r'\\\1', html.escape(str(value), quote=False))
+
+
+def cdj_markdown(item, date, key, zotero_pdf):
+    title, authors = item['titleZh'], item['authors']
+    display_title = md_label(' '.join(title.split()))
+    display_authors = md_label(' '.join(authors.split()))
+    published = item['publicationMonth']
+    issue = item['issueNumber']
+    abstract = item['abstractZh']
+    source_checked = '只讀到摘要，全文未讀' if abstract.strip() else '只有書目'
+    fields = {'type': 'npo-daily-briefing', 'title': title, 'original_title': title,
+              'code': item['code'], 'authors': authors, 'publisher': CDJ_JOURNAL,
+              'date': date, 'url': item['url'], 'doi': ''}
+    tags = item['tags']
+    lines = ['---', *(f'{name}: {scalar(value)}' for name, value in fields.items()),
+             f'year: {published[:4]}', f'issue: {issue}',
+             'zotero_key: ' + (scalar(key) if key else 'null'),
+             'zotero_pdf: ' + str(bool(zotero_pdf)).lower(),
+             'published: ' + scalar(published), 'source_checked: ' + scalar(source_checked),
+             'tags:' if tags else 'tags: []', *(f'  - {scalar(tag)}' for tag in tags),
+             'status: inbox', '---', '', f'# 📌 {display_title}', '',
+             f'- **📖 原文文獻名稱**：*{display_title}*',
+             f'- **👤 作者／機構**：{display_authors}（*{CDJ_JOURNAL}*，{published}，第 {issue} 期）',
+             f'- **🔗 原始文本連結**：[開啟原始文本]({item["url"]})',
+             '- **🕸️ 概念雙向連結**：' + ' ｜ '.join(
+                 '[[%s]]' % tag for tag in tags if not re.search(r'[\[\]|#\r\n]', tag)),
+             '', '> [!info] 1. 核心事實摘要與實證引句',
+             *('> ' + md_label(line) for line in (abstract if abstract.strip() else '只有書目').splitlines()),
+             f'> 出處：{CDJ_JOURNAL}第 {issue} 期，衛生福利部社會及家庭署',
+             '', '> [!warning] 2. 批判性觀點與台日東亞反思', '> （由 Simon 填寫）',
+             '', '> [!tip] 3. 顧問實務洞察與行動處方', '> （由 Simon 填寫）',
+             '', '> [!question] 4. 課堂備課與研討提問', '> （由 Simon 填寫）',
+             '', '---', '> [!note] 💡 5 分鐘知識產出工作區（Zettelkasten 反思區）',
+             '> - **這篇與我目前哪個研究／機構專案產生連結？**：',
+             '> - **用自己的話重寫一個最核心的洞見**：',
+             '> - **本週可立即實驗或轉化為簡報／文章的題目**：', '']
+    return '\n'.join(lines)
+
+
 def markdown(item, main, date, key, zotero_pdf=False):
     """沿用網頁 buildZettelkastenMarkdown 四個 callout 與反思區。"""
+    if is_cdj(item):
+        return cdj_markdown(item, date, key, zotero_pdf)
     title = item.get('titleZh') or item['code']
     original = item.get('titleOrig') or title
     authors = item.get('authors') or 'Editorial'
@@ -387,7 +516,7 @@ class Zotero:
         return attach_pdf(self.api, item, key, self.contact_email)
 
     def find(self, item):
-        for query in dict.fromkeys(q for q in [doi(item.get('doi')), item.get('url')] if q):
+        for query in dict.fromkeys(q for q in [doi(item.get('doi')), item.get('url'), *(item.get('_cdjUrls', []) if is_cdj(item) else [])] if q):
             start = 0
             while True:
                 page, headers = self.api.request('GET', '/items?' + urllib.parse.urlencode({'q': query, 'qmode': 'everything', 'limit': 100, 'start': start}))
@@ -412,6 +541,10 @@ class Zotero:
                 value['extra'] = 'DOI: ' + doi(item.get('doi'))
         else:
             value.update(DOI=doi(item.get('doi')), publicationTitle=item.get('journal') or item.get('publisher') or '')
+        if is_cdj(item):
+            value.update(date=item['pubDate'], publicationTitle=CDJ_JOURNAL, issue=str(item['issueNumber']),
+                         creators=[{'creatorType': 'author', 'name': author.strip()}
+                                   for author in re.split(r';|；|、|\n', item['authors']) if author.strip()])
         if self.collection:
             value['collections'] = [self.collection]
         write_token = hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()[:32]
@@ -533,7 +666,7 @@ class GitVault:
             safe_path(self.root, name)
             if name == self.moc and status == 'M':
                 catalog_additions(self.git('show', 'origin/main:' + name).stdout, read_exact(safe_path(self.root, name)))
-            elif status != 'A' or name == self.moc or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}_[A-Z]{2,4}-[0-9][A-Z]?_.+\.md', Path(name).name):
+            elif status != 'A' or name == self.moc or not re.fullmatch(rf'[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}_{CODE}_.+\.md', Path(name).name):
                 raise ArchiveError('典藏分支含非新增筆記變更，未處理')
         return changes
 
@@ -550,6 +683,8 @@ class GitVault:
         if at and re.match(r'^- (?:\[[ x]\] )?', lines[at - 1]):
             prefix = re.match(r'^- (?:\[[ x]\] )?', lines[at - 1]).group()
         label = re.sub(r'\s+', ' ', str(item.get('titleZh') or item['code'])).replace(']]', '')
+        if is_cdj(item):
+            label = re.sub(r'[\[\]|]', '', label)
         prior = lines[at - 1] if at else ''
         uri = re.search(r'\]\((obsidian://open\?[^)]+)\)', prior)
         tags = ', '.join('`' + html.escape(re.sub(r'\s+', ' ', str(tag))).replace('`', '') + '`' for tag in item.get('tags', []))
@@ -565,6 +700,8 @@ class GitVault:
             publication = f' ({published})' if published else ''
             entry = f'- **[{item["code"]}]** [{label}]({target}) <br/>  <small>🏛️ {publisher}{publication} ｜ 🏷️ {tags} ｜ Zotero: `{html.escape(key or "")}`</small>'
         else:
+            if is_cdj(item):
+                label = html.escape(label, quote=False)
             published = publication_date(item)
             publication = f'（{published}）' if published else ''
             entry = f'{prefix}[[{path.stem}|{label}]]{publication} <small>🏷️ {tags}</small>'
@@ -701,8 +838,12 @@ def archive_zotero(item, main, new_tags, entries, zotero_factory):
 
 
 def _archive_parsed(request, root, entries, vault_factory, zotero_factory):
+    today = taipei_today()
     date, code, target, extra_tags = request
-    item, main, new_tags = prepared_item(request, root)
+    try:
+        item, main, new_tags = prepared_item(request, root)
+    except Excluded:
+        return '已排除，未處理'
     if is_excluded(item, entries):
         return '已排除，未處理'
     vault = None
@@ -715,7 +856,7 @@ def _archive_parsed(request, root, entries, vault_factory, zotero_factory):
     if message in ('已排除，未處理', '排除清單無法完整核對，未處理'):
         return message
     if vault:
-        vault.add(date, item, main, key, pdf_ok)
+        vault.add(collection_date(date, item, today), item, main, key, pdf_ok)
         number = vault.publish()
         return f'已加入 PR #{int(number)}；{message}'
     return message
@@ -735,6 +876,7 @@ class BatchResult:
 
 
 def archive_batch(blocks, root, entries, vault_factory, zotero_factory, deadline, clock):
+    today = taipei_today()
     results = []
     seen = set()
     vault = None
@@ -759,8 +901,11 @@ def archive_batch(blocks, root, entries, vault_factory, zotero_factory, deadline
         seen.add((date, code))
         try:
             item, main, new_tags = prepared_item(request, root)
-        except ArchiveError:
-            result.message = '格式不符，未處理'
+        except Excluded:
+            result.status, result.message = '略過', '已排除，未處理'
+            continue
+        except ArchiveError as error:
+            result.message = str(error)
             continue
         except Exception:
             continue
@@ -795,7 +940,7 @@ def archive_batch(blocks, root, entries, vault_factory, zotero_factory, deadline
                 result.status = '成功' if zotero_ok else '失敗'
                 continue
             try:
-                vault.add(date, item, main, key, pdf_ok)
+                vault.add(collection_date(date, item, today), item, main, key, pdf_ok)
                 result.staged = True
             except Exception:
                 result.message = '筆記庫未寫入，請重送；' + message
