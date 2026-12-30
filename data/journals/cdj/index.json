@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-29",
+  "checkedAt": "2026-12-30",
   "issues": [
     {
       "issueNumber": 196,
@@ -8,7 +8,7 @@
       "publicationMonth": "2026-12",
       "theme": "志願服務與永續發展",
       "articleCount": 35,
-      "fetchedAt": "2026-12-29",
+      "fetchedAt": "2026-12-30",
       "lastSequence": 35
     },
     {
@@ -20,6 +20,16 @@
       "articleCount": 34,
       "fetchedAt": "2026-12-29",
       "lastSequence": 34
+    },
+    {
+      "issueNumber": 194,
+      "gno": 13371,
+      "pubDate": "2026-06-30",
+      "publicationMonth": "2026-06",
+      "theme": "超高齡社會時代身心障礙者照顧議題",
+      "articleCount": 30,
+      "fetchedAt": "2026-12-30",
+      "lastSequence": 30
     },
     {
       "issueNumber": 193,
@@ -62,6 +72,16 @@
       "lastSequence": 38
     },
     {
+      "issueNumber": 189,
+      "gno": 13208,
+      "pubDate": "2025-03-31",
+      "publicationMonth": "2025-03",
+      "theme": "青銀共融社會發展",
+      "articleCount": 29,
+      "fetchedAt": "2026-12-30",
+      "lastSequence": 29
+    },
+    {
       "issueNumber": 188,
       "gno": 13184,
       "pubDate": "2024-12-30",
@@ -82,5 +102,5 @@
       "lastSequence": 31
     }
   ],
-  "pendingCount": 3
+  "pendingCount": 1
 }
