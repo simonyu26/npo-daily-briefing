@@ -2293,7 +2293,8 @@ def recent_editions(repo_root, current_date):
                 title = headline.get("titleZh")
             if not isinstance(title, str) or not title.strip():
                 continue
-            editions.append({"date": date, "weekday": WEEKDAY_SHORT_ZH[datetime.date.fromisoformat(date).weekday()],
+            topic = report.get("topic")
+            editions.append({"date": date, "topic": topic if isinstance(topic, str) and topic.strip() else "", "weekday": WEEKDAY_SHORT_ZH[datetime.date.fromisoformat(date).weekday()],
                              "title": title, "url": f"archive/{date}.html"})
         except (OSError, ValueError, TypeError, AttributeError):
             continue
@@ -2316,11 +2317,10 @@ def _replace_marked(raw, start, end, content):
     return raw[:left] + "\n" + content + "\n" + raw[right:]
 
 
-def _inline_archive_asset(raw, repo_root, suffix):
-    source = (repo_root / "assets" / f"archive-common.{suffix}").read_text(encoding="utf-8")
+def _inline_asset(raw, repo_root, filename, marker):
+    source = (repo_root / "assets" / filename).read_text(encoding="utf-8")
     if re.search(r"</script|</style|</body>|<title>|const ARTICLES\s*=", source, re.I):
         raise ValueError("共用典藏原始檔含保留字")
-    marker = f"ARCHIVE_COMMON_{suffix.upper()}"
     return _replace_marked(raw, f"/* __{marker}_START__ */",
                            f"/* __{marker}_END__ */", source)
 
@@ -2342,8 +2342,9 @@ def render_html_template(template_path, data, past_records):
     for name, value in payloads.items():
         raw = _replace_marked(raw, f"/* __{name}_START__ */", f"/* __{name}_END__ */",
                               f"const {name} = {_safe_json_for_script(value)};")
-    raw = _inline_archive_asset(raw, template_path.parent, "css")
-    raw = _inline_archive_asset(raw, template_path.parent, "js")
+    raw = _inline_asset(raw, template_path.parent, "skin.js", "SKIN_JS")
+    raw = _inline_asset(raw, template_path.parent, "archive-common.css", "ARCHIVE_COMMON_CSS")
+    raw = _inline_asset(raw, template_path.parent, "archive-common.js", "ARCHIVE_COMMON_JS")
     raw = _replace_marked(raw, "<!-- GROUNDING_FOOTER_START -->", "<!-- GROUNDING_FOOTER_END -->",
                           footer(data))
     check_html(raw)

@@ -4,21 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>非營利晨報</title>
+<script>
+/* __SKIN_JS_START__ */
+/* __SKIN_JS_END__ */
+</script>
 <style>
-:root {
+:root, :root[data-skin="sea"] {
   color-scheme:light; --page:#eef6fa; --sky:#cfe8f3; --sea:#5fa8cf; --card:#fffdf8; --inner:#fbf8f1;
   --tag:#f7f1e5; --ink:#2f2a26; --muted:#5f5a55; --note:#6e5f68; --line:#d8d4ce; --plum:#5b3a6b;
   --plum-light:#ece4f0; --on-plum:#ffffff; --area:#c9a273; --area-ink:#2f2a26; --veil:rgb(47 42 38 / .5);
   --pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Cg fill='none' stroke='%235fa8cf' stroke-width='1.2'%3E%3Cpath d='M-20 20a20 20 0 0 1 40 0M-14 20a14 14 0 0 1 28 0M-7 20a7 7 0 0 1 14 0M20 20a20 20 0 0 1 40 0M26 20a14 14 0 0 1 28 0M33 20a7 7 0 0 1 14 0M0 10a20 20 0 0 1 40 0M6 10a14 14 0 0 1 28 0M13 10a7 7 0 0 1 14 0'/%3E%3C/g%3E%3C/svg%3E");
   --pattern-opacity:.35; --mask-ink:#000000;
 }
-@media(prefers-color-scheme:dark) {
-  :root {
+@media screen {
+  :root[data-skin="sky"] {
+    color-scheme:light; --page:#f2f9fd; --sky:#9fd3f0; --sea:#fffdf8; --card:#fffdf8; --inner:#fbf8f1;
+    --tag:#f7f1e5; --ink:#2f2a26; --muted:#4f4a46; --note:#6e5f68; --line:#d8d4ce; --plum:#5b3a6b;
+    --plum-light:#ece4f0; --on-plum:#ffffff; --area:#c9a273; --area-ink:#2f2a26; --veil:rgb(47 42 38 / .5);
+    --pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='90'%3E%3Crect x='10' y='14' width='120' height='8' rx='4' fill='%23fff'/%3E%3Crect x='90' y='30' width='150' height='8' rx='4' fill='%23fff'/%3E%3Crect x='30' y='56' width='90' height='8' rx='4' fill='%23fff'/%3E%3Crect x='150' y='72' width='110' height='8' rx='4' fill='%23fff'/%3E%3C/svg%3E");
+    --pattern-opacity:.6; --mask-ink:#000000;
+  }
+  :root[data-skin="space"] {
     color-scheme:dark; --page:#0b0e22; --sky:#0b0e22; --sea:#d9a066; --card:#141a3a; --inner:#1b2248;
     --tag:#262d57; --ink:#f1eef6; --muted:#bdb7cc; --note:#bdb7cc; --line:#2c3360; --plum:#d9c6e6;
     --plum-light:#2a2350; --on-plum:#141a3a; --area:#c9a273; --area-ink:#141a3a; --veil:rgb(11 14 34 / .7);
     --pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='96'%3E%3Cg fill='%23dfe6ff'%3E%3Ccircle cx='14' cy='20' r='1'/%3E%3Ccircle cx='52' cy='8' r='.7'/%3E%3Ccircle cx='80' cy='44' r='1.3'/%3E%3Ccircle cx='120' cy='18' r='.8'/%3E%3Ccircle cx='150' cy='62' r='1'/%3E%3Ccircle cx='34' cy='70' r='.8'/%3E%3Ccircle cx='180' cy='30' r='1.2'/%3E%3Ccircle cx='104' cy='84' r='.7'/%3E%3C/g%3E%3C/svg%3E");
-    --pattern-opacity:.6;
+    --pattern-opacity:.6; --mask-ink:#000000;
   }
 }
 * {box-sizing:border-box;min-width:0}
@@ -36,7 +47,9 @@ button {font-family:inherit;cursor:pointer}
 .masthead {background:var(--sky);border-bottom:4px solid var(--sea);position:relative}
 .masthead-inner {max-width:1280px;margin:auto;padding:16px 32px;display:flex;gap:16px;align-items:center}
 .masthead-title {flex:0 1 auto;position:relative;max-width:49%}
-#picks-toggle {margin-left:auto;flex:none;position:relative}
+.masthead-controls {margin-left:auto;display:flex;gap:8px;position:relative;flex:none}
+#skin-select {appearance:auto;display:block;font:inherit;font-size:14px;line-height:1.5;min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 12px;cursor:pointer}
+#picks-toggle {flex:none;position:relative}
 .masthead h1 {font-size:34px;letter-spacing:.12em}
 .masthead p {font-size:14px;color:var(--muted);line-height:1.5}
 .meta-date,.meta-topic {display:inline-block}
@@ -84,7 +97,9 @@ button {font-family:inherit;cursor:pointer}
 .more-refs {margin-top:12px}
 .edition-link {display:flex;flex-direction:column;justify-content:center;min-height:44px;min-width:44px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.5;padding:4px 0}
 .edition-link:hover {text-decoration:underline}
-.edition-link span {font-size:13px;color:var(--muted)}
+.edition-meta {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:13px;color:var(--muted)}
+.edition-meta time {white-space:nowrap}
+.edition-topic {max-width:100%;overflow-wrap:anywhere}
 .edition-link strong {word-break:keep-all;overflow-wrap:anywhere}
 .article-page {margin-bottom:24px}
 .article-reading {width:100%;max-width:760px;margin:0 auto}
@@ -127,7 +142,9 @@ button {font-family:inherit;cursor:pointer}
   .refs-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:720px) {
-  .masthead-inner {padding:12px 16px}
+  .masthead-inner {padding:12px 16px;flex-wrap:wrap;gap:8px}
+  .masthead-title {width:100%}
+  .masthead-controls {margin:0;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .masthead-title {max-width:none}
   .masthead h1 {font-size:24px}
   .masthead p {font-size:13px}
@@ -152,12 +169,16 @@ button {font-family:inherit;cursor:pointer}
 }
 /* __ARCHIVE_COMMON_CSS_START__ */
 /* __ARCHIVE_COMMON_CSS_END__ */
+@media print {
+  .masthead-controls, .article-actions, .article-top button, button, .btn, #tag-modal {display:none!important}
+  body {background:var(--card)}
+}
 </style>
 </head>
 <body>
 <header class="masthead" id="masthead">
   <div class="header-pattern" aria-hidden="true"></div>
-  <div class="masthead-inner"><div class="masthead-title"><h1>非營利晨報</h1><p><time class="meta-date" id="masthead-date"></time><span class="meta-topic" id="masthead-topic"></span></p></div><button type="button" class="btn" id="picks-toggle" disabled>典藏清單 0</button></div>
+  <div class="masthead-inner"><div class="masthead-title"><h1>非營利晨報</h1><p><time class="meta-date" id="masthead-date"></time><span class="meta-topic" id="masthead-topic"></span></p></div><div class="masthead-controls"><select id="skin-select" aria-label="背景"><option value="auto">背景：自動</option><option value="sea">背景：海上</option><option value="sky">背景：空中</option><option value="space">背景：宇宙</option></select><button type="button" class="btn" id="picks-toggle" disabled>典藏清單 0</button></div></div>
 </header>
 <p id="archive-status" role="status"></p>
 <main id="front" class="sheet"></main>
@@ -284,9 +305,12 @@ function pastHref(edition, pathname = location.pathname) {
   if (!validReportDate(edition.date) || edition.url !== `archive/${edition.date}.html`) return "";
   return /\/archive\/[^/]*$/.test(pathname) ? `${edition.date}.html` : edition.url;
 }
+function displayTopic(value) {
+  return typeof value === "string" ? value.trim().replace(/^週[一二三四五六日]\s*[｜|]\s*/,"").trim() : "";
+}
 function editionMarkup(edition) {
   const href = pastHref(edition);
-  return href ? `<a class="edition-link" href="${escapeHtml(href)}"><span><time datetime="${edition.date}">${shortDate(edition.date)}（${weekdayOf(edition.date)}）</time></span><strong>${titleMarkup(edition.title)}</strong></a>` : "";
+  return href ? `<a class="edition-link" href="${escapeHtml(href)}"><span class="edition-meta"><time datetime="${edition.date}">${shortDate(edition.date)}（${weekdayOf(edition.date)}）</time>${displayTopic(edition.topic) ? `<span class="edition-topic">${escapeHtml(displayTopic(edition.topic))}</span>` : ""}</span><strong>${titleMarkup(edition.title)}</strong></a>` : "";
 }
 function configureGrid(sheet, hasBriefs, hasPapers, hasRefs, hasPast, pastRight) {
   const left = hasBriefs || (hasPast && !pastRight), right = hasPapers || (hasPast && pastRight);
@@ -451,7 +475,7 @@ function initBriefing() {
     mastheadDate.dateTime = date;
     mastheadDate.textContent = `${year} 年 ${Number(month)} 月 ${Number(day)} 日 星期${weekdayOf(date)}`;
   } else mastheadDate.textContent = [date,BRIEFING_META.weekday].filter(Boolean).join(" ");
-  document.getElementById("masthead-topic").textContent = String(BRIEFING_META.topic || "").replace(/^週[一二三四五六日]\s*[｜|]\s*/,"");
+  document.getElementById("masthead-topic").textContent = displayTopic(BRIEFING_META.topic);
   renderFront();
   configureArchivePage(BRIEFING_META.date,reading);
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
