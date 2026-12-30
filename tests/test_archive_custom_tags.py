@@ -140,7 +140,7 @@ def opened_requests(page):
     for url, target, features in page.evaluate('opened'):
         assert target == '_blank' and features == 'noopener'
         query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
-        result.append(a.parse_request(query['title'][0], query['body'][0]))
+        result.extend(a.parse_batch_block(block) for block in a.parse_batch(query['title'][0], query['body'][0]))
     return result
 
 
@@ -163,9 +163,14 @@ def test_same_fixture_modal_base_tags_equal_actual_note(setup, tmp_path, page, c
     page.locator(f'#front [data-archive="{code.lower()}"]').click()
     displayed = page.locator('#modal-base-tags .tag-chip').all_text_contents()
     page.locator('#archive-confirm').click()
+    page.locator('#picks-toggle').click()
+    page.locator('#picks-send').click()
     query = urllib.parse.parse_qs(urllib.parse.urlsplit(page.evaluate('opened[0][0]')).query)
-    assert query['body'][0] == body(code=code)
-    a.archive(query['title'][0], query['body'][0], s.data.parent, [], s.factory, lambda: s.zotero)
+    assert query['title'][0] == '典藏 批次 1 則'
+    block, = a.parse_batch(query['title'][0], query['body'][0])
+    assert block == body(code=code)
+    assert a.parse_batch_block(block) == (DATE,code,'both',[])
+    a.archive(f'典藏 {DATE} {code}', block, s.data.parent, [], s.factory, lambda: s.zotero)
     assert displayed == a.frontmatter(note_and_moc(s)[0])['tags'] == s.zotero.items[0]['tags'] == expected
 
 
@@ -191,12 +196,17 @@ def test_modal_all_entries_cancel_confirm_and_fixed_report_date(setup, tmp_path,
     page.locator('[data-target=zotero]').click()
     page.locator('#modal-custom-tags').fill('governance')
     page.locator('#archive-confirm').click()
+    page.locator('#picks-toggle').click()
+    page.locator('#picks-send').click()
+    page.locator('#picks-submitted').click()
     page.locator('#front [data-read=ref-1a]').click()
     page.locator('#article [data-archive=ref-1a]').click()
     assert page.locator('#tag-modal').evaluate('(e)=>e.open')
     assert page.locator('[data-target=zotero]').get_attribute('aria-pressed') == 'true'
     page.locator('[data-target=both]').click()
     page.locator('#archive-confirm').click()
+    page.locator('[data-picks-toggle]').click()
+    page.locator('#picks-send').click()
     assert opened_requests(page) == [
         (DATE,'FOC-1','both',['research','teaching']),
         (DATE,'REF-1A','zotero',[]),
@@ -207,8 +217,10 @@ def test_modal_all_entries_cancel_confirm_and_fixed_report_date(setup, tmp_path,
 def test_invalid_frontend_keeps_input_and_modal_open(setup, tmp_path, page):
     report = json.loads((setup.data / f'{DATE}.json').read_text())
     open_report(page,tmp_path/'generated',report)
-    values = ["A","two words","a,","a,,b","a\t","a,　b","a\n","a--b","公益","x"*41,
+    values = ["a,,b","a\t","a\n","a--b","公益","x"*41,
               ",".join(f"tag{i}" for i in range(11))]
+    for raw, expected in [('A','a'),('two words','two-words'),('a,','a'),('a,　b','a, b')]:
+        assert page.evaluate("(v)=>collectExtraTags([],[],v).normalized",raw)==expected
     for value in values:
         assert page.evaluate("(v)=>!!collectExtraTags([],[],v).error",value)
         if "\n" in value:
@@ -224,6 +236,8 @@ def test_invalid_frontend_keeps_input_and_modal_open(setup, tmp_path, page):
     page.locator('#front [data-archive=foc-1]').click()
     page.locator('#modal-custom-tags').fill(','.join(['same-tag']*11))
     page.locator('#archive-confirm').click()
+    page.locator('#picks-toggle').click()
+    page.locator('#picks-send').click()
     assert opened_requests(page)[0][-1] == ['same-tag']
 
 

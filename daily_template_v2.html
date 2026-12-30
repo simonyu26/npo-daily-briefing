@@ -36,6 +36,7 @@ button {font-family:inherit;cursor:pointer}
 .masthead {background:var(--sky);border-bottom:4px solid var(--sea);position:relative}
 .masthead-inner {max-width:1280px;margin:auto;padding:16px 32px;display:flex;gap:16px;align-items:center}
 .masthead-title {flex:0 1 auto;position:relative;max-width:49%}
+#picks-toggle {margin-left:auto;flex:none;position:relative}
 .masthead h1 {font-size:34px;letter-spacing:.12em}
 .masthead p {font-size:14px;color:var(--muted);line-height:1.5}
 .meta-date,.meta-topic {display:inline-block}
@@ -114,7 +115,7 @@ button {font-family:inherit;cursor:pointer}
 .article-page details>div {font-size:16px;line-height:1.6;padding:0 0 16px 20px}
 .article-page details p {margin-bottom:8px}
 .article-page details p strong {display:block}
-.article-page .related-link {font-size:16px;line-height:1.6;border-top:1px solid var(--line);padding:8px 0}
+.article-page .related-link {text-decoration:underline;text-underline-offset:3px;font-size:16px;line-height:1.6;border-top:1px solid var(--line);padding:8px 0}
 .article-page .related-link:first-child {border-top:0}
 .article-actions {position:sticky;bottom:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #grounding-exclusions,#grounding-shortfall,#archive-status {width:calc(100% - 64px);max-width:1216px;margin:0 auto 8px;font-size:13px;line-height:1.5;color:var(--muted)}
@@ -156,11 +157,11 @@ button {font-family:inherit;cursor:pointer}
 <body>
 <header class="masthead" id="masthead">
   <div class="header-pattern" aria-hidden="true"></div>
-  <div class="masthead-inner"><div class="masthead-title"><h1>非營利晨報</h1><p><time class="meta-date" id="masthead-date"></time><span class="meta-topic" id="masthead-topic"></span></p></div></div>
+  <div class="masthead-inner"><div class="masthead-title"><h1>非營利晨報</h1><p><time class="meta-date" id="masthead-date"></time><span class="meta-topic" id="masthead-topic"></span></p></div><button type="button" class="btn" id="picks-toggle" disabled>典藏清單 0</button></div>
 </header>
+<p id="archive-status" role="status"></p>
 <main id="front" class="sheet"></main>
 <main id="article" class="article-page" hidden></main>
-<p id="archive-status" role="status"></p>
 <script>
 /* __BRIEFING_META_START__ */
 const BRIEFING_META = {};
@@ -239,7 +240,7 @@ function backfillNote(item) {
 }
 const headline = selectHeadline(ARTICLES);
 const briefs = ARTICLES.filter(item => item !== headline);
-const papers = list(PAPERS);
+const papers = list(PAPERS).filter(item => item && typeof item === "object" && !Array.isArray(item));
 const refs = ARTICLES.flatMap(parent => list(parent.refs).map(item => ({item,parent,kind:"ref"})));
 const reading = [...(headline ? [{item:headline,kind:"main"}] : []),
   ...briefs.map(item=>({item,kind:"main"})), ...papers.map(item=>({item,kind:"paper"})), ...refs];
@@ -256,7 +257,7 @@ function titleLink(item, short = false, extra = "") {
 function archiveButton(item, kind, primary = false) {
   // PAP archive support is a later backend feature, not part of this PR.
   const code = codeOf(item);
-  return kind !== "paper" && code ? `<button type="button" class="btn keep${primary ? " primary" : ""}" data-archive="${code}">典藏</button>` : "";
+  return kind !== "paper" && code ? `<button type="button" class="btn keep" data-archive="${code}">典藏</button>` : "";
 }
 function leadMarkup(item) {
   const title = present(item.shortTitle) ? item.shortTitle : item.titleZh || "";
@@ -392,7 +393,7 @@ function renderArticle(entry) {
     ${present(item.authors) ? `<p class="meta">${escapeHtml(item.authors)}</p>` : ""}
     ${articleBody(entry)}
     <div class="article-actions">${archiveButton(item,kind,true)}
-      ${next ? `<a class="btn next" data-read="${codeOf(next.item)}" href="#${codeOf(next.item)}">下一則</a>` : '<button class="btn next" type="button" data-back>看完，回頭版</button>'}</div></div>`;
+      ${next ? `<a class="btn next" data-read="${codeOf(next.item)}" href="#${codeOf(next.item)}">下一則</a>` : '<button class="btn next" type="button" data-back>看完，回頭版</button>'}<button type="button" class="btn" data-picks-toggle disabled>已選 0 則</button></div></div>`;
 }
 let currentCode = "";
 function showView(code, restore = null) {
@@ -404,6 +405,7 @@ function showView(code, restore = null) {
   currentCode = entry ? code : "";
   if (entry) {
     renderArticle(entry);
+    refreshArchiveButtons();
     window.scrollTo(0,0);
     document.getElementById("article-title").focus({preventScroll:true});
   } else if (restore) {
@@ -451,10 +453,12 @@ function initBriefing() {
   } else mastheadDate.textContent = [date,BRIEFING_META.weekday].filter(Boolean).join(" ");
   document.getElementById("masthead-topic").textContent = String(BRIEFING_META.topic || "").replace(/^週[一二三四五六日]\s*[｜|]\s*/,"");
   renderFront();
+  configureArchivePage(BRIEFING_META.date,reading);
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   const hash = location.hash.slice(1).toLowerCase();
   if (!history.state?.briefing) history.replaceState({briefing:true,view:byCode.has(hash)?"article":"front",scroll:0},"");
   syncLocation();
+  refreshArchiveButtons();
   document.addEventListener("click",event=>{
     const reader = event.target.closest("[data-read]");
     if (reader && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
@@ -468,6 +472,8 @@ function initBriefing() {
       if (entry && entry.kind !== "paper") openTagModal(entry.item,entry.parent,BRIEFING_META.date,button);
       return;
     }
+    const picksButton=event.target.closest("[data-picks-toggle]");
+    if (picksButton) { openPickList(picksButton); return; }
     if (event.target.closest("[data-back]")) returnFront();
   });
   window.addEventListener("popstate",syncLocation);
