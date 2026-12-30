@@ -12,6 +12,7 @@
 #tag-modal {box-sizing:border-box; border:1px solid var(--line); border-radius:16px; background:var(--card);color:var(--ink);padding:16px 16px 0;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);scroll-padding-bottom:96px;overflow:auto}
 #tag-modal::backdrop {background:var(--veil)}
 #tag-modal h2 {font-size:20px;letter-spacing:.12em;margin:0}
+#tag-modal h2.submit-confirm-title {letter-spacing:0}
 #tag-modal .dialog-item {font-size:14px;font-weight:700;margin:8px 0;overflow-wrap:anywhere}
 #tag-modal fieldset {border:0;border-top:1px solid var(--line);padding:12px 0 0;margin:12px 0 0;min-width:0}
 #tag-modal legend {float:left;width:100%;font-size:14px;font-weight:700;margin-bottom:8px}

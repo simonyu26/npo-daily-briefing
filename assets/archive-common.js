@@ -44,10 +44,10 @@ function collectExtraTags(base, chosen, input) {
   if (invalid >= 0) {
     const value = invalid < chosen.length ? tags[invalid] : parts[invalid-chosen.length];
     const label = value.length > 40 ? value.slice(0, 40) + "…" : value;
-    return {error: value ? `標籤「${label}」格式不符，請修正後再送出。` : "標籤不可為空，請修正後再送出。"};
+    return {error: value ? `標籤「${label}」不能用，請改成小寫英文、數字或連字號。` : "標籤不可為空，請填寫後再試一次。"};
   }
   const extraTags = [...new Set(tags)].filter(tag => !base.includes(tag));
-  return extraTags.length > 10 ? {error:"最多新增 10 個標籤，請減少後再送出。"} : {extraTags, normalized:normalized.join(", ")};
+  return extraTags.length > 10 ? {error:"最多新增 10 個標籤，請減少後再試一次。"} : {extraTags, normalized:normalized.join(", ")};
 }
 function buildArchiveIssueUrl(date, code, target, extraTags = []) {
   if (!validReportDate(date) || !validArchiveCode(code) || !["both","zotero"].includes(target)) throw new Error("典藏格式不符");
@@ -299,7 +299,7 @@ function confirmTagModal() {
     showArchiveError(error,input,"內容已更換，請取消後重新修改。");return;
   }
   const item=validatePick({...pick,target,extraTags:result.extraTags,rev:revision(),changed:false,current:null});
-  if(!item){showArchiveError(error,input,"典藏格式不符，請確認後再送出。");return;}
+  if(!item){showArchiveError(error,input,"典藏格式不符，請確認後再試一次。");return;}
   if(index>=0)latest[index]=item;else latest.push(item);
   savePicks(latest);saveStored(TARGET_KEY,item.target);
   archivePending=null;refreshArchiveButtons();
@@ -337,8 +337,8 @@ function renderPickList(focusKey=null) {
       ${p.changed?'<p class="pick-warning">內容已更換，請重新確認</p>':""}
       <div class="archive-options">${[...new Set([...p.tags,...p.extraTags])].map(t=>`<span class="tag-chip">${escapeHtml(t)}</span>`).join("")}</div></div>
       <div class="pick-row-actions"><button type="button" class="btn pick-edit">修改</button><button type="button" class="btn pick-remove">移除</button></div></section>`).join("")}</div>
-    ${picks.some(p=>p.changed)?'<p class="dialog-note">內容已更換的項目須重新確認，其他項目仍可送出。</p>':""}
-    <div class="dialog-actions">${extra>0?`<p class="dialog-note pick-length-note">網址長度限制，其餘 ${extra} 則留在清單。</p>`:""}<button type="button" class="btn primary" id="picks-send"${plan.items.length?"":" disabled"}>${extra>0?"先送前 "+plan.items.length+" 則":"送出 "+plan.items.length+" 則"}</button><button class="btn" type="button" id="picks-close">取消</button></div>`,"list");
+    ${picks.some(p=>p.changed)?'<p class="dialog-note">'+(plan.items.length?"內容已更換的項目須重新確認，其他項目仍可送出。":"請先按「修改」確認內容，才能送出。")+'</p>':""}
+    <div class="dialog-actions">${extra>0?`<p class="dialog-note pick-length-note">網址長度限制，其餘 ${extra} 則留在清單。</p>`:""}<button type="button" class="btn primary" id="picks-send"${plan.items.length?"":" disabled"}>${extra>0?"先送前 "+plan.items.length+" 則":"送出 "+plan.items.length+" 則"}</button><button class="btn" type="button" id="picks-close">關閉</button></div>`,"list");
   dialog.querySelectorAll(".pick-row").forEach(row=>{
     row.querySelector(".pick-edit").addEventListener("click",()=>editPick(row.dataset.key));
     row.querySelector(".pick-remove").addEventListener("click",()=>removePick(row.dataset.key));
@@ -357,7 +357,7 @@ function sendPicks() {
 function renderConfirmation() {
   const items=readPending();
   if(!items){renderPickList();return;}
-  const dialog=showArchiveView(`<h2 id="tag-modal-title" tabindex="-1">在 GitHub 按下 Submit 了嗎？</h2>
+  const dialog=showArchiveView(`<h2 id="tag-modal-title" class="submit-confirm-title" tabindex="-1">在 GitHub 按下 Submit 了嗎？</h2>
     <p class="dialog-item">本次送出 ${items.length} 則</p>${warningMarkup()}
     <div class="dialog-actions"><button type="button" class="btn primary" id="picks-submitted">已送出</button><button type="button" class="btn" id="picks-not-yet">還沒</button></div>
     <a class="retry-github" target="_blank" rel="noopener noreferrer" href="${escapeHtml(buildArchiveBatchIssueUrl(items))}">再開一次 GitHub</a>`,"confirm");

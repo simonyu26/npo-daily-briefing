@@ -275,3 +275,48 @@ def test_pending_confirmation_keeps_newer_batch_from_another_tab(page,tmp_path):
     assert page.evaluate("readPending().length")==2
     assert page.evaluate("readPicks().map(p=>p.code)")==["FOC-2"]
     other.close()
+
+
+def test_dialog_copy_and_confirmation_title_widths(page, tmp_path):
+    originals = fake_report()
+    replacement = copy.deepcopy(originals)
+    replacement["articles"][0]["titleZh"] = "內容更新的假標題"
+    route_pages(page.context, tmp_path, {"/index.html": originals, "/replaced.html": replacement})
+    page.goto(ORIGIN+"/index.html")
+    page.locator('#front [data-archive=foc-1]').click()
+    assert page.locator("#archive-cancel").inner_text() == "取消"
+    field = page.locator("#modal-custom-tags")
+    for raw, expected in [
+        ("公益", "標籤「公益」不能用，請改成小寫英文、數字或連字號。"),
+        ("a,,b", "標籤不可為空，請填寫後再試一次。"),
+        (",".join(f"tag{i}" for i in range(11)), "最多新增 10 個標籤，請減少後再試一次。"),
+    ]:
+        field.fill(raw)
+        page.locator("#archive-confirm").click()
+        assert page.locator("#modal-tag-error").inner_text() == expected
+    field.fill("")
+    page.evaluate("archivePending.pick.date='invalid'")
+    page.locator("#archive-confirm").click()
+    assert page.locator("#modal-tag-error").inner_text() == "典藏格式不符，請確認後再試一次。"
+    page.locator("#archive-cancel").click()
+    click_add(page)
+    page.locator("#picks-toggle").click()
+    assert page.locator("#picks-close").inner_text() == "關閉"
+    page.locator("#picks-send").click()
+    title = page.locator("#tag-modal-title")
+    for width in (360, 375, 390):
+        page.set_viewport_size({"width": width, "height": 844})
+        assert title.evaluate("(e)=>getComputedStyle(e).letterSpacing") in ("0px", "normal")
+        assert title.evaluate("(e)=>{let r=document.createRange();r.selectNodeContents(e);return r.getClientRects().length}") == 1
+    page.locator("#picks-not-yet").click()
+    page.locator("#picks-close").click()
+    page.goto(ORIGIN+"/replaced.html")
+    page.locator("#picks-toggle").click()
+    assert "請先按「修改」確認內容，才能送出。" in page.locator("#tag-modal").inner_text()
+    assert "其他項目仍可送出" not in page.locator("#tag-modal").inner_text()
+    assert page.locator("#picks-send").is_disabled()
+    page.locator("#picks-close").click()
+    click_add(page, "foc-2")
+    page.locator("#picks-toggle").click()
+    assert "內容已更換的項目須重新確認，其他項目仍可送出。" in page.locator("#tag-modal").inner_text()
+    assert page.locator("#picks-send").is_enabled()
