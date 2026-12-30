@@ -1,5 +1,18 @@
 {
   "issues": [],
   "articles": [],
-  "aliases": []
+  "aliases": [],
+  "bibliographyOnly": [
+    {
+      "issueNumber": 194,
+      "gno": 13372
+    },
+    {
+      "issueNumber": 194,
+      "gno": 13381
+    }
+  ],
+  "issuePublicationDates": {
+    "189": "2025-03-31"
+  }
 }

@@ -31,9 +31,15 @@ jobs:
           if [ "$status" -eq 1 ] || [ "$status" -gt 2 ]; then
             exit 1
           fi
+          # 0: complete or partial (individual periods are listed in summary).
+          # 2: overall source failure; safely publish any approved removals first.
           echo "status=$status" >> "$GITHUB_OUTPUT"
       - name: 只發布季刊資料
-        run: bash scripts/publish_cdj.sh
-      - name: 回報部分失敗
+        run: |
+          if ! bash scripts/publish_cdj.sh; then
+            echo "- 整體失敗：季刊資料發布失敗" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - name: 回報整體來源失敗
         if: steps.collect.outputs.status == '2'
         run: exit 1
