@@ -14,6 +14,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from contextlib import contextmanager, nullcontext
+from dataclasses import dataclass
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -30,6 +31,22 @@ STABILITY_INTERVAL_DAYS = 6
 LIST_STRUCTURE = "列表結構不符"
 PERIOD_STRUCTURE = "期別頁面結構不符"
 ARTICLE_STRUCTURE = "單篇頁面結構不符"
+# Only fixed codes are allowed in persistent diagnostics and public summaries.
+TEMPORARY_REASONS = frozenset({"連線失敗", "軟截止"})
+MANUAL_REASONS = frozenset({
+    PERIOD_STRUCTURE, ARTICLE_STRUCTURE, "頁面結構不符", "出版年月不符",
+    "期別標記不符", "期別身分變更", "分頁順序不符", "分頁筆數不符",
+    "分頁標記缺漏", "分頁標記不符", "分頁連結不符", "分頁不完整",
+    "分頁異常", "連結格式不符", "重複篇目", "篇目不明減少",
+    "篇目標記不符", "出版日標記不符", "出版日需人工確認",
+    "摘要結構不符", "PDF 連結不符", "序號超過上限",
+    "別名衝突", "別名無既有代碼", "其他期別異常",
+})
+LIST_REASONS = frozenset({
+    LIST_STRUCTURE, "列表不是第一頁", "列表筆數不符", "出版年月不符",
+    "分頁異常", "連結格式不符", "頁面結構不符",
+}) | TEMPORARY_REASONS
+
 INDEX_FIELDS = ("issueNumber", "gno", "pubDate", "publicationMonth", "theme",
                 "articleCount", "fetchedAt", "lastSequence")
 
@@ -299,7 +316,7 @@ def tags(theme):
     return ["社區發展季刊"] + ([tag] if tag and tag != "社區發展季刊" else [])
 
 
-def parse_article(html, period, item):
+def parse_article(html, period, item, *, bibliography_only=False):
     doc = soup(html)
     check_heading(text(one(doc, ".mainArea > .titleH2", ARTICLE_STRUCTURE)), period)
     editor = one(doc, ".intercontentBox > .textEditor", ARTICLE_STRUCTURE)
@@ -319,7 +336,7 @@ def parse_article(html, period, item):
             raise Invalid("出版日標記不符") from None
     editorial = item["titleZh"] == "社論"
     abstract = ""
-    if not editorial:
+    if not editorial and not bibliography_only:
         # The site places the abstract in this isolated editor, apart from
         # the file download and web-update date. Never use description metadata.
         # Reject bare text instead of silently discarding all or part of an
@@ -341,28 +358,69 @@ def parse_article(html, period, item):
     cited_pdf = meta(doc, "citation_pdf_url")
     if cited_pdf:
         require(canonical(cited_pdf, "FileLoad")[0] == pdf, "PDF 連結不符")
-    return {**item, "pubDate": pub, "abstractZh": abstract, "pdfUrl": pdf,
-            "isEditorial": editorial, "tags": tags(period["theme"])}
+    article = {**item, "pubDate": pub, "abstractZh": abstract, "pdfUrl": pdf,
+               "isEditorial": editorial, "tags": tags(period["theme"])}
+    if bibliography_only:
+        article["bibliographyOnly"] = True  # UI: 只有書目, not a verified abstract.
+    return article
+
+
+@dataclass
+class Config:
+    issues: set
+    articles: set
+    aliases: dict
+    bibliography_only: set
+    publication_dates: dict
+
+
+def iso_date(value):
+    require(type(value) is str and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value),
+            "排除設定不符")
+    try:
+        require(dt.date.fromisoformat(value).isoformat() == value, "排除設定不符")
+    except ValueError:
+        raise Invalid("排除設定不符") from None
+    return value
+
+
+def config_pairs(entries):
+    require(isinstance(entries, list), "排除設定不符")
+    pairs = set()
+    for entry in entries:
+        require(isinstance(entry, dict) and set(entry) == {"issueNumber", "gno"}
+                and all(positive(v) for v in entry.values())
+                and entry["issueNumber"] <= 9999, "排除設定不符")
+        pair = (entry["issueNumber"], entry["gno"])
+        require(pair not in pairs, "排除設定不符")
+        pairs.add(pair)
+    return pairs
 
 
 def load_config(path):
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        require(set(data) == {"issues", "articles", "aliases"}, "排除設定不符")
-        require(all(isinstance(data[k], list) for k in data), "排除設定不符")
+        required = {"issues", "articles", "aliases"}
+        optional = {"bibliographyOnly", "issuePublicationDates"}
+        require(isinstance(data, dict) and required <= set(data) <= required | optional,
+                "排除設定不符")
+        require(all(isinstance(data[k], list) for k in required), "排除設定不符")
         issues = set(data["issues"])
         require(len(issues) == len(data["issues"]) and all(positive(i) and i <= 9999 for i in issues),
                 "排除設定不符")
-        articles = set()
+        articles = config_pairs(data["articles"])
+        bibliography = config_pairs(data.get("bibliographyOnly", []))
+        overrides = data.get("issuePublicationDates", {})
+        require(isinstance(overrides, dict), "排除設定不符")
+        dates = {}
+        for key, value in overrides.items():
+            n = number(key, "排除設定不符")
+            require(n <= 9999, "排除設定不符")
+            dates[n] = iso_date(value)
         aliases = {}
-        for entry in data["articles"]:
-            require(set(entry) == {"issueNumber", "gno"} and all(positive(v) for v in entry.values())
-                    and entry["issueNumber"] <= 9999, "排除設定不符")
-            pair = (entry["issueNumber"], entry["gno"])
-            require(pair not in articles, "排除設定不符")
-            articles.add(pair)
         for entry in data["aliases"]:
-            require(set(entry) == {"issueNumber", "fromGno", "toGno"} and all(positive(v) for v in entry.values())
+            require(isinstance(entry, dict) and set(entry) == {"issueNumber", "fromGno", "toGno"}
+                    and all(positive(v) for v in entry.values())
                     and entry["issueNumber"] <= 9999, "排除設定不符")
             group = aliases.setdefault(entry["issueNumber"], {})
             old, new = entry["fromGno"], entry["toGno"]
@@ -370,7 +428,7 @@ def load_config(path):
             group[old] = new
         for group in aliases.values():
             require(not set(group) & set(group.values()), "別名衝突")
-        return issues, articles, aliases
+        return Config(issues, articles, aliases, bibliography, dates)
     except (OSError, ValueError, TypeError, AttributeError):
         raise Invalid("排除設定不符") from None
 
@@ -389,7 +447,16 @@ def article_id(article):
 
 def validate_store(index, state, files):
     """Check identity consistency before any write, including tombstones."""
-    require(set(state) == {"version", "periods"} and state["version"] == 1, "狀態不符")
+    require({"version", "periods"} <= set(state) <= {"version", "periods", "failures"}
+            and state["version"] == 1, "狀態不符")
+    failures = state.get("failures", {})
+    require(isinstance(failures, dict) and set(failures) <= set(state["periods"]), "狀態不符")
+    for failure in failures.values():
+        require(isinstance(failure, dict) and set(failure) == {"category", "reason"},
+                "狀態不符")
+        require(failure["category"] in ("manual", "temporary") and
+                failure["reason"] in (MANUAL_REASONS if failure["category"] == "manual"
+                                      else TEMPORARY_REASONS), "狀態不符")
     require(index is None or index["issues"] == [metadata(files[n]) for n in sorted(files, reverse=True)],
             "索引不符")
     require(index is not None or not files, "索引不符")
@@ -421,6 +488,9 @@ def validate_store(index, state, files):
             ids = [article_id(a) for a in f["articles"]]
             require(len(ids) == len(set(ids)) and set(map(str, ids)) <= set(entry["lastSet"]),
                     "期別檔不符")
+            require(all("bibliographyOnly" not in a or
+                        a["bibliographyOnly"] is True and a["abstractZh"] == ""
+                        for a in f["articles"]), "期別檔不符")
             order = [a["order"] for a in f["articles"]]
             require(order == sorted(set(order)) and all(positive(v) for v in order), "期別檔不符")
             require(all(a["code"] == f"CDJ-{n}-{registry[str(i)]}" for a, i in zip(f["articles"], ids)),
@@ -432,33 +502,47 @@ def load_store(root):
     try:
         if not (root / "state.json").exists():
             require(not root.exists() or not list(root.glob("*.json")), "狀態缺漏")
-            return None, {"version": 1, "periods": {}}, {}
+            return None, {"version": 1, "periods": {}, "failures": {}}, {}
         state = read_json(root / "state.json")
         index = read_json(root / "index.json") if (root / "index.json").exists() else None
         files = {number(p.stem): read_json(p) for p in root.glob("*.json")
                  if p.stem not in ("index", "state")}
         validate_store(index, state, files)
+        state.setdefault("failures", {})  # Migrate existing version-1 stores.
         return index, state, files
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         raise Invalid("資料檔不符") from None
 
 
+def matches_article(n, ident, pairs, config):
+    group = config.aliases.get(n, {})
+    return (n, ident) in pairs or any((n, old) in pairs and new == ident
+                                     or (n, new) in pairs and old == ident
+                                     for old, new in group.items())
+
+
 def excluded(n, ident, config):
-    _, exclusions, aliases = config
-    group = aliases.get(n, {})
-    return (n, ident) in exclusions or any((n, old) in exclusions and new == ident
-                                         or (n, new) in exclusions and old == ident
-                                         for old, new in group.items())
+    return matches_article(n, ident, config.articles, config)
+
+
+def bibliography_only(n, ident, config):
+    return matches_article(n, ident, config.bibliography_only, config)
 
 
 def apply_exclusions(files, config):
     for n in list(files):
-        if n in config[0]:
+        if n in config.issues:
             del files[n]
         else:
             f = files[n]
             f["articles"] = [a for a in f["articles"] if not excluded(n, article_id(a), config)]
             f["articleCount"] = len(f["articles"])
+            # A newly approved bibliography-only decision must not expose a
+            # previously cached abstract, even if the source cannot be reached.
+            for article in f["articles"]:
+                if bibliography_only(n, article_id(article), config):
+                    article["abstractZh"] = ""
+                    article["bibliographyOnly"] = True
 
 
 def collect_period(fetch, period, entry, previous, config, today):
@@ -481,7 +565,7 @@ def collect_period(fetch, period, entry, previous, config, today):
     ids = {ident for ident, _ in catalog}
     # Aliases are explicit and only move an existing code to an unassigned ID.
     # An already applied alias is idempotent. A conflicting pair fails closed.
-    for old, target in config[2].get(n, {}).items():
+    for old, target in config.aliases.get(n, {}).items():
         if str(old) in registry:
             if target in ids:
                 require(old not in ids and str(target) not in registry, "別名衝突")
@@ -507,11 +591,14 @@ def collect_period(fetch, period, entry, previous, config, today):
         if excluded(n, ident, config):
             continue
         old = cached.get(ident)
+        only = bibliography_only(n, ident, config)
         if (old and old["titleZh"] == item["titleZh"] and old["authors"] == item["authors"]
-                and old["pubDate"] and old["pdfUrl"] and (old["abstractZh"] or old["isEditorial"])):
+                and bool(old.get("bibliographyOnly")) == only
+                and old["pubDate"] and old["pdfUrl"]
+                and (old["abstractZh"] or old["isEditorial"] or only)):
             article = {**old, **item, "tags": tags(period["theme"])}
         else:
-            article = parse_article(fetch(item["url"]), period, item)
+            article = parse_article(fetch(item["url"]), period, item, bibliography_only=only)
         article["code"] = f"CDJ-{n}-{registry[k]}"
         if article["pubDate"]:
             dates.add(article["pubDate"])
@@ -519,11 +606,20 @@ def collect_period(fetch, period, entry, previous, config, today):
     # An excluded article may have been the only dated one. The previously
     # confirmed issue date remains authoritative; never invent a new date.
     known = previous["pubDate"] if previous else new.get("pubDate", "")
-    if known:
-        dates.add(known)
-    require(len(dates) == 1, "出版日需人工確認")
-    date = dates.pop()
-    require(date[:7] == period["publicationMonth"], "出版日需人工確認")
+    override = config.publication_dates.get(n)
+    if override:
+        # The explicit issue date is not a rewrite of any individual citation.
+        # An override only resolves disagreement within the verified month.
+        require(override[:7] == period["publicationMonth"] and
+                all(value[:7] == period["publicationMonth"] for value in dates)
+                and (not known or known == override), "出版日需人工確認")
+        date = override
+    else:
+        if known:
+            dates.add(known)
+        require(len(dates) == 1, "出版日需人工確認")
+        date = dates.pop()
+        require(date[:7] == period["publicationMonth"], "出版日需人工確認")
     new["pubDate"] = date
     new["lastSet"] = sorted(map(str, ids), key=int)
     if not entry["watch"]:
@@ -561,23 +657,60 @@ def save(root, index, state, files):
                 path.unlink()
 
 
-def run(root, config_path, fetch, today, log=print):
+def issue_failure(reason):
+    if reason in TEMPORARY_REASONS:
+        return {"category": "temporary", "reason": reason}
+    return {"category": "manual", "reason": reason if reason in MANUAL_REASONS else "其他期別異常"}
+
+
+def report_summary(summary, files, state, pending, completed, overall=None):
+    """Only print fixed codes, issue numbers and counts; never source values."""
+    failures = state["failures"]
+    manual = sum(v["category"] == "manual" for v in failures.values())
+    temporary = sum(v["category"] == "temporary" for v in failures.values())
+    lines = ["## 社區發展季刊資料收集",
+             f"- 本次完成：{completed} 期；已存：{len(files)} 期；待完成：{pending} 期",
+             f"- 待人工處理：{manual} 期；暫時未完成：{temporary} 期"]
+    if overall:
+        lines.append(f"- 整體失敗：{overall}")
+    if failures:
+        lines.extend(["", "| 期數 | 分類 | 固定原因 |", "| --- | --- | --- |"])
+        for n in sorted(failures, key=int, reverse=True):
+            status = failures[n]
+            category = "待人工處理" if status["category"] == "manual" else "暫時未完成"
+            lines.append(f"| {n} | {category} | {status['reason']} |")
+    summary("\n".join(lines) + "\n")
+
+
+def pending_count(periods, files, failures, config):
+    return sum(n not in config.issues and (n not in files or
+               periods[str(n)]["stable"] < 2 or str(n) in failures)
+               for n in map(int, periods))
+
+
+def run(root, config_path, fetch, today, log=print, summary=lambda _: None):
     config = load_config(config_path)
     index, state, files = load_store(root)
-    periods = state["periods"]
+    periods, failures = state["periods"], state["failures"]
     for key, entry in periods.items():
         for old, target in entry.get("aliases", {}).items():
-            require(config[2].get(int(key), {}).get(int(old)) == target, "已確認別名不得移除")
+            require(config.aliases.get(int(key), {}).get(int(old)) == target, "已確認別名不得移除")
     apply_exclusions(files, config)
+    for n in config.issues:
+        failures.pop(str(n), None)
     try:
         listing = parse_list(fetch(START))
     except Invalid as exc:
-        log(f"季刊列表：{exc}")
+        reason = str(exc) if str(exc) in LIST_REASONS else "列表結構不符"
+        log(f"季刊列表：{reason}")
         if isinstance(exc, Deadline):
             log("時間到，請再手動執行")
+        pending = pending_count(periods, files, failures, config)
         if index is not None:
             index["issues"] = [metadata(files[n]) for n in sorted(files, reverse=True)]
+            index["pendingCount"] = pending
             save(root, index, state, files)
+        report_summary(summary, files, state, pending, 0, reason)
         return False
     old_max = max(map(int, periods), default=0)
     for p in listing:
@@ -588,47 +721,79 @@ def run(root, config_path, fetch, today, log=print):
             periods[key] = {"gno": p["gno"], "watch": watch, "stable": 0,
                             "lastSet": [], "codes": {}, "lastSequence": 0, "aliases": {},
                             "lastStableAt": None}
-    # Old, still-unstable complete issues remain eligible even if they roll
-    # off the first list page. Never browse another Search page.
     listed = {p["issueNumber"] for p in listing}
     for n, f in sorted(files.items(), reverse=True):
-        if n not in listed and periods[str(n)]["stable"] < 2:
+        if n not in listed and (periods[str(n)]["stable"] < 2 or str(n) in failures):
             listing.append({k: f[k] for k in ("issueNumber", "gno", "theme", "publicationMonth")})
-    failures = 0
+    completed = retained = attempted = 0
     for p in listing:
         n = p["issueNumber"]
-        entry = periods[str(n)]
-        if n in config[0]:
+        key = str(n)
+        entry = periods[key]
+        if n in config.issues:
             continue
+        attempted += 1
         if entry["gno"] != p["gno"]:
-            failures += 1
+            failures[key] = issue_failure("期別身分變更")
             log(f"季刊第 {n} 期：期別身分變更")
             continue
-        # A manually confirmed alias or removed exclusion can require a fresh
-        # snapshot even for a stable issue; existing exclusions do not.
-        needs_alias = any(str(old) in entry["codes"] for old in config[2].get(n, {}))
+        needs_alias = any(str(old) in entry["codes"] for old in config.aliases.get(n, {}))
         expected_visible = {int(i) for i in entry["lastSet"] if not excluded(n, int(i), config)}
-        visible = {article_id(a) for a in files.get(n, {}).get("articles", [])}
-        if entry["stable"] == 2 and n in files and visible == expected_visible and not needs_alias:
+        previous = files.get(n, {})
+        visible = {article_id(a) for a in previous.get("articles", [])}
+        needs_bibliography = any(bool(a.get("bibliographyOnly")) !=
+                                 bibliography_only(n, article_id(a), config)
+                                 for a in previous.get("articles", []))
+        override = config.publication_dates.get(n)
+        if override is not None and override[:7] != p["publicationMonth"]:
+            failures[key] = issue_failure("出版日需人工確認")
+            log(f"季刊第 {n} 期：出版日需人工確認")
+            continue
+        needs_date = (override is not None and override != previous.get("pubDate")) or (
+            override is None and any(a["pubDate"] and a["pubDate"] != previous.get("pubDate")
+                                     for a in previous.get("articles", [])))
+        if (entry["stable"] == 2 and n in files and visible == expected_visible
+                and not needs_alias and not needs_bibliography and not needs_date and key not in failures):
+            retained += 1
             continue
         try:
             f, new = collect_period(fetch, p, entry, files.get(n), config, today)
-            files[n], periods[str(n)] = f, new
+            files[n], periods[key] = f, new
+            failures.pop(key, None)
+            completed += 1
             log(f"季刊第 {n} 期：完成；筆數 {f['articleCount']}")
         except Deadline:
+            failures[key] = issue_failure("軟截止")
             log(f"季刊第 {n} 期：軟截止")
             log("時間到，請再手動執行")
             break
         except Invalid as exc:
-            failures += 1
-            log(f"季刊第 {n} 期：{exc}")
-    pending = sum(n not in config[0] and (n not in files or periods[str(n)]["stable"] < 2)
-                  for n in map(int, periods))
+            failure = issue_failure(str(exc))
+            failures[key] = failure
+            log(f"季刊第 {n} 期：{failure['reason']}")
+    pending = pending_count(periods, files, failures, config)
     index = {"checkedAt": today, "issues": [metadata(files[n]) for n in sorted(files, reverse=True)],
              "pendingCount": pending}
     save(root, index, state, files)
-    log(f"季刊檢查：已存期數 {len(files)}；待完成 {pending}；失敗 {failures}")
-    return failures == 0
+    manual = sum(v["category"] == "manual" for v in failures.values())
+    temporary = sum(v["category"] == "temporary" for v in failures.values())
+    log(f"季刊檢查：已存期數 {len(files)}；待完成 {pending}；待人工 {manual}；暫時未完成 {temporary}")
+    # No usable result at all is an overall failure; a complete old snapshot
+    # can survive an interrupted refresh. If every listed nonexcluded period
+    # was attempted but nothing could succeed or be retained, flag systemic failure.
+    overall = "無完整期別" if not files and attempted else None
+    eligible = sum(p["issueNumber"] not in config.issues for p in listing)
+    if eligible and attempted == eligible and completed + retained == 0:
+        overall = "全部期別未完成"
+    report_summary(summary, files, state, pending, completed, overall)
+    return overall is None
+
+
+def write_summary(message):
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(message)
 
 
 def main():
@@ -638,12 +803,18 @@ def main():
     args = parser.parse_args()
     try:
         success = run(args.root, args.config, Fetcher().get,
-                      dt.datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat())
-        # A safely staged partial result is published, then the independent
-        # workflow is marked failed so PM sees the fixed diagnostic.
+                      dt.datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat(),
+                      summary=write_summary)
+        # 2 is an overall source failure with a safely staged result (e.g.
+        # removals); publish it before failing the independent workflow.
+        # 1 means invalid state/config/output and must never publish.
         return 0 if success else 2
     except (Invalid, OSError, ValueError, TypeError, KeyError, AttributeError):
         print("季刊收集：資料或設定異常，停止發布")
+        try:
+            write_summary("## 社區發展季刊資料收集\n- 整體失敗：資料或設定異常，停止發布\n")
+        except OSError:
+            pass
         return 1
 
 
