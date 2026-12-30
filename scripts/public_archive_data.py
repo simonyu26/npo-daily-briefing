@@ -1,7 +1,7 @@
 """只公開晨報畫面本來就展示、典藏需要的資料；不帶抓取全文或未知模型欄位。"""
 ITEM_FIELDS = ('code', 'titleZh', 'titleOrig', 'shortTitle', 'authors', 'publisher', 'journal', 'pubDate',
                'year', 'doi', 'url', 'tags', 'concepts', 'action', 'tldr', 'critiques', 'consultant',
-               'teachingQ', 'abstractZh', 'abstractOrig', 'point', 'value', 'deep', 'relevance')
+               'teachingQ', 'abstractZh', 'abstractOrig', 'abstractStatus', 'abstractLang', 'point', 'value', 'deep', 'relevance')
 
 
 def archive_report(report):

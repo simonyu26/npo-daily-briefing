@@ -178,7 +178,7 @@ def test_pipeline_fake_rss_gemini_and_history(tmp_path, monkeypatch, inputs):
         budgets.append(kwargs['retry_budget'])
         return {region: pool[0] for region, pool in candidates.items()}
     monkeypatch.setattr(generator, 'select_best_candidates_with_flash', fake_selection)
-    monkeypatch.setattr(generator, 'fetch_article_full_text', lambda url, summary: (summary, '假 RSS 摘要'))
+    monkeypatch.setattr(generator, 'fetch_article_full_text', lambda url, summary, **kwargs: (summary, '假 RSS 摘要'))
     monkeypatch.setattr(generator, 'fetch_academic_references_pair', lambda *args, **kwargs: ([], set(), set()))
     monkeypatch.setattr(generator, 'build_synthesis_prompt', lambda *args: '假提示')
     def fake_synthesis(*args, **kwargs):
