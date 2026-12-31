@@ -8,7 +8,7 @@ import pytest
 
 import generate_cloud_briefing as g
 from one_sheet_helpers import copy_template
-from scripts.synthesis_quality import COUNTRY_REASON, SHORT_TITLE_REASON, audit_content
+from scripts.synthesis_quality import COUNTRY_REASON, audit_content
 from validate_report_grounding import main as verify
 
 DATA = json.loads((Path(__file__).parent / "fixtures/content_quality/consistency.json").read_text())
@@ -76,8 +76,10 @@ def test_short_title_limit_and_old_word_boundary():
 def test_publisher_wrong_event_and_uncertain_paraphrase():
     report = copy.deepcopy(DATA["model_report"])
     report["articles"][1]["shortTitle"] = "多多益善聚焦人權保障與社區自主權"
+    report["articles"][1]["tldr"] = "保障社區兒童的人權，荷蘭生日箱回應貧窮。"
     rejected, _ = g._audit_synthesis(report, DATA["selected"], DATA["references"])
-    assert rejected == {(1, None): SHORT_TITLE_REASON}
+    assert not rejected
+    assert report["articles"][1]["shortTitle"] == ""
     report["articles"][1]["shortTitle"] = "讓孩子有個快樂生辰"
     rejected, uncertain = g._audit_synthesis(report, DATA["selected"], DATA["references"])
     assert not rejected
@@ -178,19 +180,21 @@ def test_main_removed_contiguous_codes_and_history(pipeline):
     assert COUNTRY_REASON in report["exclusions"]
 
 
-def test_wrong_publisher_short_title_local_exclusion(pipeline):
+def test_wrong_publisher_short_title_cleared_without_retries(pipeline):
     pipeline.model["articles"][1]["shortTitle"] = "多多益善聚焦人權保障與社區自主權"
+    pipeline.model["articles"][1]["tldr"] = "荷蘭生日箱保障社區兒童。"
     pipeline.install(lambda _: pipeline.model)
     g.main()
     report, history = _published(pipeline)
-    assert len(report["articles"]) == 1 and len(history) == 3
-    assert SHORT_TITLE_REASON in report["exclusions"]
-    assert pipeline.calls == ["stage1", *MODELS]
+    assert len(report["articles"]) == 2 and len(history) == 4
+    assert report["articles"][1]["shortTitle"] == ""
+    assert pipeline.calls == ["stage1", MODELS[0]]
 
 
 def test_all_wrong_stops_without_publishing(pipeline):
     pipeline.model["articles"][0]["titleZh"] = "尼日非營利領導"
-    pipeline.model["articles"][1]["shortTitle"] = "多多益善聚焦人權保障與社區自主權"
+    pipeline.selected[1]["summary"] = "Nigeria nonprofit governance. Birthday boxes support children."
+    pipeline.model["articles"][1]["titleZh"] = "尼日兒童治理"
     pipeline.install(lambda _: pipeline.model)
     with pytest.raises(g.GeminiSynthesisError):
         g.main()
@@ -250,3 +254,10 @@ def test_synthesis_fallback_respects_expired_clock(monkeypatch):
     with pytest.raises(g.GeminiSynthesisError):
         g.call_gemini_synthesis("假值", "假提示", MODELS, retry_budget=budget, ref_counts=[2,0],
                                 selected_items=DATA["selected"], ref_pairs=DATA["references"])
+
+@pytest.mark.parametrize("zh", ["印尼日前宣布合作", "印尼日惹公益組織", "突尼日前提出改革"])
+def test_niger_not_part_of_indonesia_or_tunisia(zh):
+    report = {"articles": [{"titleZh": zh, "refs": [], "bullets": []}]}
+    rejected, _ = audit_content(report, [{"title": "Nigeria nonprofit governance."}], [[]])
+    assert not rejected
+    assert report["articles"][0]["titleZh"] == zh

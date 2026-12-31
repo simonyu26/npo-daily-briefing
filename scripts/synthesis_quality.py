@@ -5,7 +5,6 @@ import unicodedata
 from validate_report_grounding import valid_quote
 
 COUNTRY_REASON = "國名譯名不一致"
-SHORT_TITLE_REASON = "短標題與主文不一致"
 # 僅對這些易混淆組別作硬判；表外國家及語義不明的比較不推論。
 COUNTRY_GROUPS = (
     ("Nigeria", "Niger"),
@@ -19,11 +18,14 @@ COUNTRIES = {
 }
 _NAME_MAP = {name: country for country, (canonical, aliases, _) in COUNTRIES.items()
              for name in (canonical, *aliases)}
-_ZH_NAMES = re.compile("|".join(map(re.escape, sorted(_NAME_MAP, key=len, reverse=True))))
+_ZH_NAMES = re.compile("|".join(
+    (r"(?<![印突])" if name.startswith("尼日") else "") + re.escape(name)
+    for name in sorted(_NAME_MAP, key=len, reverse=True)
+))
 _EN_NAMES = {country: re.compile(r"(?<![A-Za-z0-9])(?:" + pattern + r")(?![A-Za-z0-9])", re.I)
              for country, (_, _, pattern) in COUNTRIES.items()}
 # Niger 州、河、三角洲不是獨立國家；兩個語言的地名都排除。
-_NIGER_GEOGRAPHY = re.compile(r"\b(?:Niger\s+(?:River|State|Delta)|River\s+Niger)\b|尼日(?:河|州|三角洲)", re.I)
+_NIGER_GEOGRAPHY = re.compile(r"\b(?:Niger\s+(?:River|State|Delta)|River\s+Niger)\b|(?<![印突])尼日(?:河|州|三角洲)", re.I)
 _COMPARISON = re.compile(r"例如|譬如|假設|若以|相較|相比|比較|對照|對比|借鏡|可參考|不同於|延伸至|假如")
 COUNTRY_PROMPT = "國名使用臺灣譯名：" + "、".join(
     f"{country}＝{canonical}" for country, (canonical, _, _) in COUNTRIES.items()
@@ -89,9 +91,6 @@ def title_alignment(short, title, summary, source_title, source_body, publisher)
                "案例", "消息", "新聞", "報導", "資源", "nonprofit", "news", "the"}
     tokens = _title_tokens(short)
     evidence = _title_tokens(" ".join(map(_text, (title, summary, source_title))))
-    shared = (tokens & evidence) - generic
-    if shared:
-        return "ok"
     # 只採可辨識的來源名稱（中日文至少三字或英文完整名稱）。
     pub = unicodedata.normalize("NFKC", _text(publisher)).casefold()
     names = re.findall(r"[\u3400-\u9fff]{3,}", pub)
@@ -99,11 +98,11 @@ def title_alignment(short, title, summary, source_title, source_body, publisher)
     names += [name for name in english if len(name) >= 5]
     candidate = unicodedata.normalize("NFKC", short).casefold()
     own_title = unicodedata.normalize("NFKC", f"{_text(title)} {_text(source_title)}").casefold()
-    # 來源名稱本身可能就是文章的主角。即使全文含媒體頁尾／署名，
-    # 仍以標題及摘要是否有事件詞相符為準；全文有相同短標則不硬判。
-    own_body = unicodedata.normalize("NFKC", _text(source_body)).casefold()
-    if any(name in candidate and name not in own_title for name in names) and candidate not in own_body:
+    # 先比來源名稱：模型產生的摘要可能沿用同樣錯誤，不能當相符證據。
+    if any(name in candidate and name not in own_title for name in names):
         return "mismatch"
+    if (tokens & evidence) - generic:
+        return "ok"
     return "uncertain" if tokens and evidence and not tokens & evidence else "ok"
 
 
@@ -155,10 +154,9 @@ def audit_content(report, selected, ref_evidence):
 
         alignment = title_alignment(article.get("shortTitle"), article.get("titleZh"),
                                     article.get("tldr"), main_title, main_body, source.get("source"))
-        if alignment == "mismatch":
-            rejected.setdefault((i, None), SHORT_TITLE_REASON)
-        elif alignment == "uncertain":
-            # 無詞面證據不是語義錯配的證明，不另叫 Gemini；保守回退完整標題。
+        if alignment in ("mismatch", "uncertain"):
+            # PM 決定：短標不符或缺相符證據只清空，完整標題回退；
+            # 國名錯配仍保留上面的獨立檢查及現有模型路由。
             uncertain += 1
             if (i, None) not in rejected:
                 article["shortTitle"] = ""

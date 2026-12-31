@@ -1,7 +1,7 @@
 import os
 from scripts.public_archive_data import archive_report
 from scripts.gemini_status import DAILY_QUOTA_NOTICE
-from scripts.synthesis_quality import (COUNTRY_PROMPT, COUNTRY_REASON, SHORT_TITLE_REASON, audit_content)
+from scripts.synthesis_quality import (COUNTRY_PROMPT, COUNTRY_REASON, audit_content)
 from scripts.source_metadata import normalize_abstract, normalize_authors, truncate_abstract, jats_text, article_authors
 from validate_report_grounding import validate_article_quality, validate_report, public_report, footer, check_html, identity
 import sys
@@ -2086,7 +2086,7 @@ def _audit_synthesis(report, selected_items, ref_pairs):
 
 
 def _log_content_rejections(rejected):
-    for reason in (COUNTRY_REASON, SHORT_TITLE_REASON):
+    for reason in (COUNTRY_REASON,):
         count = sum(value == reason for value in rejected.values())
         if count:
             print(f"{reason}：{count} 筆", flush=True)
@@ -2125,7 +2125,7 @@ def _remove_inconsistent_content(report, rejected):
         # 舊缺額原因保留，但篇數以最後實際發布數為準。
         old_reason = previous.split("：", 1)[1] if "：" in previous else ""
         reasons = [old_reason] if old_reason else []
-        reasons.extend(reason for reason in (COUNTRY_REASON, SHORT_TITLE_REASON)
+        reasons.extend(reason for reason in (COUNTRY_REASON,)
                        if any(r is None and value == reason for (_, r), value in rejected.items()))
         report["shortfall"] = f"今日僅 {len(survivors)} 篇：" + "，".join(reasons)
     return report
@@ -2447,7 +2447,8 @@ def recent_editions(repo_root, current_date):
                 title = headline.get("titleZh")
             if not isinstance(title, str) or not title.strip():
                 continue
-            editions.append({"date": date, "weekday": WEEKDAY_SHORT_ZH[datetime.date.fromisoformat(date).weekday()],
+            topic = report.get("topic")
+            editions.append({"date": date, "topic": topic if isinstance(topic, str) and topic.strip() else "", "weekday": WEEKDAY_SHORT_ZH[datetime.date.fromisoformat(date).weekday()],
                              "title": title, "url": f"archive/{date}.html"})
         except (OSError, ValueError, TypeError, AttributeError):
             continue
@@ -2470,11 +2471,10 @@ def _replace_marked(raw, start, end, content):
     return raw[:left] + "\n" + content + "\n" + raw[right:]
 
 
-def _inline_archive_asset(raw, repo_root, suffix):
-    source = (repo_root / "assets" / f"archive-common.{suffix}").read_text(encoding="utf-8")
+def _inline_asset(raw, repo_root, filename, marker):
+    source = (repo_root / "assets" / filename).read_text(encoding="utf-8")
     if re.search(r"</script|</style|</body>|<title>|const ARTICLES\s*=", source, re.I):
         raise ValueError("共用典藏原始檔含保留字")
-    marker = f"ARCHIVE_COMMON_{suffix.upper()}"
     return _replace_marked(raw, f"/* __{marker}_START__ */",
                            f"/* __{marker}_END__ */", source)
 
@@ -2496,8 +2496,9 @@ def render_html_template(template_path, data, past_records):
     for name, value in payloads.items():
         raw = _replace_marked(raw, f"/* __{name}_START__ */", f"/* __{name}_END__ */",
                               f"const {name} = {_safe_json_for_script(value)};")
-    raw = _inline_archive_asset(raw, template_path.parent, "css")
-    raw = _inline_archive_asset(raw, template_path.parent, "js")
+    raw = _inline_asset(raw, template_path.parent, "skin.js", "SKIN_JS")
+    raw = _inline_asset(raw, template_path.parent, "archive-common.css", "ARCHIVE_COMMON_CSS")
+    raw = _inline_asset(raw, template_path.parent, "archive-common.js", "ARCHIVE_COMMON_JS")
     raw = _replace_marked(raw, "<!-- GROUNDING_FOOTER_START -->", "<!-- GROUNDING_FOOTER_END -->",
                           footer(data))
     check_html(raw)
@@ -2655,7 +2656,7 @@ def _generate_briefing(gemini_deadline):
 
     report_data = _remove_inconsistent_content(report_data, rejected)
     if rejected:
-        print(f"合成後排除：{sum(reason in (COUNTRY_REASON, SHORT_TITLE_REASON) for reason in report_data['exclusions'])} 筆", flush=True)
+        print(f"合成後排除：{sum(reason in (COUNTRY_REASON,) for reason in report_data['exclusions'])} 筆", flush=True)
     library = json.loads((repo_root / "verified_refs_library.json").read_text(encoding="utf-8"))
     report_data = validate_report(report_data, past_records, library)
     evidence_path = repo_root / ".grounding" / f"{date_str}.json"
