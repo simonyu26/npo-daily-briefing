@@ -1,0 +1,35 @@
+{
+  "issueNumber": 189,
+  "publicationMonth": "2025-03",
+  "pubDate": "2025-03-31",
+  "gno": 501,
+  "theme": "假社區發展：研究",
+  "articleCount": 3,
+  "lastSequence": 3,
+  "fetchedAt": "2026-12-30",
+  "articles": [
+    {
+      "code": "CDJ-189-1", "order": 1,
+      "titleZh": "虛構研究：社區治理和長期資源配置的分析", "authors": "假作者甲、假作者乙",
+      "pubDate": "2025-03-25", "abstractZh": "假摘要第一段。\n假摘要第二段。",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=10001",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=20001",
+      "isEditorial": false, "tags": ["社區發展季刊", "假社區發展"]
+    },
+    {
+      "code": "CDJ-189-2", "order": 2,
+      "titleZh": "只有書目測試", "authors": "",
+      "pubDate": "", "abstractZh": "", "bibliographyOnly": true,
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=10002",
+      "pdfUrl": "https://cdj.sfaa.gov.tw/Journal/FileLoad?no=20002",
+      "isEditorial": false, "tags": ["社區發展季刊"]
+    },
+    {
+      "code": "CDJ-189-3", "order": 3,
+      "titleZh": "無 PDF 假篇目", "authors": "假作者",
+      "pubDate": "2025-03-31", "abstractZh": "假摘要。",
+      "url": "https://cdj.sfaa.gov.tw/Journal/Content?gno=10003",
+      "pdfUrl": "", "isEditorial": false, "tags": ["社區發展季刊"]
+    }
+  ]
+}
