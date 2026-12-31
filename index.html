@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NPO 每日深度晨報（2026-12-30 週三｜財務管理與永續商業模式 - 100% 防幻覺實證核驗版）</title>
+<title>NPO 每日深度晨報（2026-12-31 週四｜策略募款與捐款人行為 - 100% 防幻覺實證核驗版）</title>
 <style>
 :root {
   color-scheme:light; --page:#eef6fa; --sky:#cfe8f3; --sea:#5fa8cf; --card:#fffdf8; --inner:#fbf8f1;
@@ -36,6 +36,7 @@ button {font-family:inherit;cursor:pointer}
 .masthead {background:var(--sky);border-bottom:4px solid var(--sea);position:relative}
 .masthead-inner {max-width:1280px;margin:auto;padding:16px 32px;display:flex;gap:16px;align-items:center}
 .masthead-title {flex:0 1 auto;position:relative;max-width:49%}
+#picks-toggle {margin-left:auto;flex:none;position:relative}
 .masthead h1 {font-size:34px;letter-spacing:.12em}
 .masthead p {font-size:14px;color:var(--muted);line-height:1.5}
 .meta-date,.meta-topic {display:inline-block}
@@ -114,7 +115,7 @@ button {font-family:inherit;cursor:pointer}
 .article-page details>div {font-size:16px;line-height:1.6;padding:0 0 16px 20px}
 .article-page details p {margin-bottom:8px}
 .article-page details p strong {display:block}
-.article-page .related-link {font-size:16px;line-height:1.6;border-top:1px solid var(--line);padding:8px 0}
+.article-page .related-link {text-decoration:underline;text-underline-offset:3px;font-size:16px;line-height:1.6;border-top:1px solid var(--line);padding:8px 0}
 .article-page .related-link:first-child {border-top:0}
 .article-actions {position:sticky;bottom:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #grounding-exclusions,#grounding-shortfall,#archive-status {width:calc(100% - 64px);max-width:1216px;margin:0 auto 8px;font-size:13px;line-height:1.5;color:var(--muted)}
@@ -164,6 +165,7 @@ button {font-family:inherit;cursor:pointer}
 #tag-modal {box-sizing:border-box; border:1px solid var(--line); border-radius:16px; background:var(--card);color:var(--ink);padding:16px 16px 0;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);scroll-padding-bottom:96px;overflow:auto}
 #tag-modal::backdrop {background:var(--veil)}
 #tag-modal h2 {font-size:20px;letter-spacing:.12em;margin:0}
+#tag-modal h2.submit-confirm-title {letter-spacing:0}
 #tag-modal .dialog-item {font-size:14px;font-weight:700;margin:8px 0;overflow-wrap:anywhere}
 #tag-modal fieldset {border:0;border-top:1px solid var(--line);padding:12px 0 0;margin:12px 0 0;min-width:0}
 #tag-modal legend {float:left;width:100%;font-size:14px;font-weight:700;margin-bottom:8px}
@@ -176,24 +178,37 @@ button {font-family:inherit;cursor:pointer}
 .dialog-actions {position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 0;display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:360px) {#tag-modal{scroll-padding-bottom:136px}.dialog-actions .primary{width:100%}.dialog-actions .btn:not(.primary){flex:1}}
 
+/* Archive list and confirmation use the same paper, type and button tokens. */
+#tag-modal #pick-rows {margin-top:8px}
+.pick-row {border-top:1px solid var(--line);padding:12px 0;display:flex;gap:12px;align-items:flex-start}
+.pick-details {flex:1;min-width:0}
+.pick-details h3 {font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.pick-row-actions {display:flex;gap:8px;flex:none}
+.pick-warning {color:var(--plum);font-size:14px;font-weight:700;margin:4px 0 8px}
+#tag-modal #picks-submitted,#tag-modal #picks-not-yet {flex:0 0 auto}
+.retry-github {min-height:44px;display:flex;align-items:center;color:var(--plum);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+@media(max-width:719px) {.pick-row{display:block}.pick-row-actions{margin-top:8px}}
+
+.pick-length-note {flex-basis:100%;margin:0}
+
 /* __ARCHIVE_COMMON_CSS_END__ */
 </style>
 </head>
 <body>
 <header class="masthead" id="masthead">
   <div class="header-pattern" aria-hidden="true"></div>
-  <div class="masthead-inner"><div class="masthead-title"><h1>非營利晨報</h1><p><time class="meta-date" id="masthead-date"></time><span class="meta-topic" id="masthead-topic"></span></p></div></div>
+  <div class="masthead-inner"><div class="masthead-title"><h1>非營利晨報</h1><p><time class="meta-date" id="masthead-date"></time><span class="meta-topic" id="masthead-topic"></span></p></div><button type="button" class="btn" id="picks-toggle" disabled>典藏清單 0</button></div>
 </header>
+<p id="archive-status" role="status"></p>
 <main id="front" class="sheet"></main>
 <main id="article" class="article-page" hidden></main>
-<p id="archive-status" role="status"></p>
 <script>
 /* __BRIEFING_META_START__ */
 const BRIEFING_META = {
-  "date": "2026-12-30",
-  "weekday": "星期三",
-  "topic": "週三｜財務管理與永續商業模式",
-  "theme_en": "Financial Management & Sustainability"
+  "date": "2026-12-31",
+  "weekday": "星期四",
+  "topic": "週四｜策略募款與捐款人行為",
+  "theme_en": "Fundraising & Philanthropy Trends"
 };
 /* __BRIEFING_META_END__ */
 /* __ARTICLES_START__ */
@@ -201,10 +216,10 @@ const ARTICLES = [
   {
     "code": "FOC-1",
     "region": "🇺🇸 國際智庫與前沿管理",
-    "timestamp": "2026-12-14",
-    "publisher": "Stanford Social Innovation Review (SSIR)",
-    "authors": "Editorial / Senior Contributors",
-    "pubDate": "2026-12-14",
+    "timestamp": "2026-12-21",
+    "publisher": "Alliance Magazine",
+    "authors": "Alliance Magazine",
+    "pubDate": "2026-12-21",
     "year": 2026,
     "tags": [
       "strategy",
@@ -212,40 +227,40 @@ const ARTICLES = [
       "global"
     ],
     "concepts": [
-      "股權專案相關投資",
-      "催化型資本",
-      "影響力創新擴張"
+      "[[社群互助機制]]",
+      "[[社會期待與捐贈義務]]",
+      "[[非正式非營利金融]]"
     ],
-    "shortTitle": "股權專案投資催化影響力",
-    "titleZh": "突破影響力創新資本瓶頸：基金會運用股權專案投資（PRI）撬動傳統市場規模化資金",
-    "titleOrig": "The Case for Equity Program-Related Investments",
-    "tldr": "基金會可運用具高風險承受力的股權專案相關投資（PRI），在傳統創投進駐前注資早期高影響力企業，藉此去風險化並帶動數百億美元級的體制與政策革新。",
+    "shortTitle": "重新定義義務與非正式慈善",
+    "titleZh": "打破強制與自願的邊界：從非洲「黑稅」與非正式互助圈翻轉傳統慈善的流動邏輯",
+    "titleOrig": "No such thing as forced philanthropy?",
+    "tldr": "探討非洲普遍存在的黑稅（Black Tax）與非正式互助體系，指出傳統慈善界將捐款過度定義為絕對自願，忽視了全球普遍存在的社會義務與社群風險池運作。",
     "relevance": "高",
-    "verify": "全文實證擷取 (2,960 字元)",
-    "groundingNote": "全文實證擷取 (2,960 字元)",
-    "action": "下週可以做的一件事：盤點組織或夥伴基金會內部的投資組合與章程，評估是否具備提撥「催化型資本」進行早期高影響力專案股權投資的法規空間與試行方案。",
+    "verify": "全文實證擷取 (3,407 字元)",
+    "groundingNote": "全文實證擷取 (3,407 字元)",
+    "action": "下週可以做的一件事：檢視組織募款論述，設計符合特定社群文化規範與關係互惠機集的募款專案，而非單一強調無償利他。",
     "doi": "",
-    "url": "https://ssir.org/articles/entry/program-related-investements-foundations",
+    "url": "https://www.alliancemagazine.org/blog/no-such-thing-as-forced-philanthropy/",
     "bullets": [
       {
-        "text": "【填補早期資本缺口以催化千億級體制變革】傳統創投對缺乏往績的初期創新模式多持保留態度，但高風險承受力的慈善資本能扮演起步關鍵。以租金準時繳納數據建立信用檔案的早期企業為例，在遭傳統投資人拒絕 326 次後，獲影響力投資基金注資，4年內估值達10億美元，累計釋放500億美元信貸並推動聯邦房貸審查政策改變。",
-        "quote": "They received 326 rejections from investors before my impact-investing fund—a philanthropic entity—said yes and helped them launch the company. Less than four years later, the company was valued at $1 billion. Today, that company has unlocked $50 billion in credit for low- to moderate-income Americans and has helped to change federal policy on how rent data is used in mortgage underwriting to benefit them."
+        "text": "【資源配置與服務成效】非正式社會安全網承擔緊急資助功能：在許多非洲社群中，民眾每月透過照顧親友、支付學費、醫療費與喪葬費進行龐大的資金流動。這種非機構化的資源再分配雖然帶有社會壓力，卻能在沒有補助計畫到達前，快速回應緊急需求。",
+        "quote": "Across the continent, ordinary people move enormous amounts of money to others every single month, not through formal giving institutions, but through obligation."
       },
       {
-        "text": "【以股權 PRI 突破債務與讓步性回報的結構限制】影響力創新常受限於資本匱乏及初創期無法承擔債務的現實。基金會非傳統資本結構與「影響力優先」定位，能在傳統投資胃納成熟前提供 differentiated support（差異化支持）。此類投資要求商業模型具備與影響力相符的強勁財務成長潛力，而非尋求讓步性回報，進而符合美國國稅局（IRS）規範。",
-        "quote": "Foundations can dramatically increase scalable impact innovation by using equity PRIs to fund the creation and growth of high-impact business models ahead of traditional investor appetite and a company’s ability to access and service debt. With their nontraditional capital structure and impact-first orientation, foundations are also uniquely positioned to provide differentiated support and guidance to impact businesses"
+        "text": "【治理制度與組織應變】社會期待 blurring 強制與利他的界線：傳統慈善強調自由選擇與自願性，但在喪禮簽名簿等公開場域中，捐款金額與姓名被公佈，形成了強烈的社會規範約束。這種社會期待在全球普遍存在，只是非洲地區更直白地體現了這一點。",
+        "quote": "The definition of philanthropy leans on one idea: giving is voluntary. You choose the cause, the amount, and the moment. Choice is what makes it generous. But ask anyone who has stood in a funeral home with a donation book open in front of them and the pressure is very different."
       },
       {
-        "text": "【早期去風險化以承接主流創投資金放大規模】影響力擴張的天花板取決於其後續能否吸引主流成長資本。PRI 投資人（如 Sorenson Impact Foundation）專注於具備普惠潛力的年輕企業，透過早期注資完成去風險化，使企業得以步入創投路徑，最終嘉惠數十萬乃至數百萬弱勢人口。",
-        "quote": "These are models that, once sufficiently de-risked, could follow a more traditional venture path and attract growth capital that would enable the company to benefit hundreds of thousands, if not millions, of lives. The ceiling on the potential impact of these models is determined in large part by their ability ultimately to attract growth capital from traditional investors to scale."
+        "text": "【協作機制與利害關係人】非正式互助金融運作為社群風險儲蓄池：如迦納的 susu、南非的 stokvel、肯亞的 harambee 與衣索比亞的 equb，均展現出將今日的付出轉化為未來保障的共濟制度，具體扮演了微型保險與儲蓄信用系統的角色。",
+        "quote": "This is why so many African communities have built versions of the same instinct: the susu in Ghana (informal rotating savings and credit system); the stokvel in South Africa (a member-run rotating savings and investment club including 11 to 11.5 million people , approximately 40 percent of the adult population); the harambee in Kenya (community self-help and collective fundraising); the equb in Ethiopia (traditional rotating savings and credit association)."
       }
     ],
     "critiques": [
-      "【組織內部運作盲點】基金會決策層常習慣於傳統「單向補助（Grants）」思維，視投資為單純的資產保值工具，缺乏早期股權估值、盡職調查及商業去風險化的專業人才，容易導致股權 PRI 評估停滯或錯失介入時機。",
-      "【在地制度與實務借鏡】在台灣《財團法人法》嚴格限制財產運用範圍（偏向保本定存與特定債券）的架構下，基金會直接以慈善本金進行股權投資面臨極高法令壁壘，難以複製美國 IRS 規範下合規且具活力的股權 PRI 機制。"
+      "【組織內部運作盲點】傳統 NPO 往往固守「自願捐款」的單一架構，忽視了社群內部本就運作良好的非正式互助網絡與關係約束力，導致設計的募款方案無法對接在地真實的互惠心理。",
+      "【在地制度與實務借鏡】專業機構若忽視傳統互助圈（如 stokvel 或互助會）的風險分散價值，強行以西方大型基金會模式取代在地制度，可能破壞原生社群網絡的彈性與信任基礎。"
     ],
-    "consultant": "建議 NPO 決策層：(1) 在既有法規許可框架下，探索成立或串聯外部影響力投資有限合夥基金，作為承接早期社會創新的資金載體；(2) 建立「催化資本」專案小組，設計結合補助與影響力驗證的階段性孵化工具，協助潛力社會企業克服前300次市場融資拒絕期。",
-    "teachingQ": "當基金會涉足早期股權投資並要求市場級財務回報以吸引後續創投時，董事會應如何建立防火牆，防範組織使命在商業化擴張中被稀釋？",
+    "consultant": "建議 NPO 決策層：(1) 重新梳理組織推動之服務是否能結合傳統社群網絡的互助機制；(2) 募款策略應考量「關係互惠」與「社群榮譽感」，提供符合在地社會期待的捐款反饋體系。",
+    "teachingQ": "當社群內部的「義務型捐贈」效率高於機構型慈善時，NPO 該如何定價自身的不可替代性？",
     "suggestedTags": [
       {
         "tag": "strategy",
@@ -255,18 +270,18 @@ const ARTICLES = [
     "refs": [
       {
         "code": "REF-1A",
-        "titleZh": "非營利醫療照護中的私募股權策略",
-        "titleOrig": "Private Equity Strategies in Nonprofit Health Care",
-        "authors": "Zachary Gallin, Emily L. Xu",
-        "journal": "The AMA Journal of Ethic",
-        "year": 2025,
-        "doi": "10.1001/amajethics.2025.354",
-        "url": "https://doi.org/10.1001/amajethics.2025.354",
-        "abstractOrig": "Private equity firms exacerbate health inequity by driving hospital closures in historically underserved communities. Now nonprofit health systems seem to be adopting private equity practices to do the same. Drawing on a case study of one nonprofit hospital system that has adopted private equity business practices to acquire and close community hospitals, this article argues that nonprofit hospitals' adoption of private equity acquisition and closure practices sacrifices their missions, prioritizes profit, and works to the detriment of local communities. This article construes this set of practices as a breach of organizational ethics that must be addressed via policy changes, specifically by placing guardrails on closures and promoting responsible health care investments.",
-        "abstractZh": "私募股權公司透過關閉歷來醫療資源匱乏社區的醫院，加劇了健康不平等；如今非營利醫療系統似乎也採取了相同的私募策略。本文透過一家非營利醫院系統採取私募股權商業模式收購並關閉社區醫院的案例，指出非營利醫院採用此類收購與關閉策略犧牲了其使命，將利潤置於首位，損害了在地社區利益。文章認為這違反了組織倫理，必須透過政策變革予以解決，特別是設置關院防護欄並倡導負責任的醫療投資。",
-        "point": "揭示非營利組織引入資本運作工具時，若缺乏使命防護欄，極易異化為利潤導向而犧牲公共利益。",
-        "value": "對比《突破影響力創新資本瓶頸》所強調的資本催化正面效益，此文提醒台灣與國際非營利醫療機構在運用股權或併購策略時，需防範損及偏遠社群基本服務。",
-        "deep": "深入解析了金融資本工具的雙面刃特性：當非營利組織為追求財務擴張或效率而套用私募併購邏輯時，若未在治理結構中綁定在地服務指標，組織倫理將遭商業回報侵蝕。",
+        "titleZh": "超越「識字聖戰」：新殖民主義、非營利工業複合體與撤資的可能性",
+        "titleOrig": "Beyond 'Literacy Crusading': Neocolonialism, the Nonprofit Industrial Complex, and Possibilities of Divestment",
+        "authors": "Anna Zeemont",
+        "journal": "Community Literacy Journal",
+        "year": 2021,
+        "doi": "10.25148/clj.15.1.009365",
+        "url": "https://doi.org/10.25148/clj.15.1.009365",
+        "abstractOrig": "This article highlights how contemporary structural forces-the intertwined systems of racism, xenophobia, gentrification, and capitalism-have material consequences for the nature of community literacy education. As a case study, I interrogate the rhetoric and infrastructure of a San Francisco K-12 literacy nonprofit in the context of tech-boom gentrification, triggering the mass displacement of Latinx residents.I locate the nonprofit in longer histories of settler colonialism and migration in the Bay Area to analyze how the organization's rhetoric-the founder's TED talk, its website, the mural on the building's façade-are structured by racist logics that devalue and homogenize the literacy and agency of the local community, perpetuating white \"possessive investments\" (Lipsitz) in land, literacy, and education. Drawing on abolitionist and decolonial education theory, I prose a praxis encouraging literacy scholar-practitioners to question and ultimately divest from institutional rhetorics and funding sources that continue to forward racism, xenophobia, imperialism, and raciolinguistic supremacy built upon them.",
+        "abstractZh": "本文探討種族主義、排外主義、士紳化與資本主義等結構力如何塑造社區識字教育。以舊金山一家 K-12 識字 NPO 為例，分析組織論述如何貶低在地社區的主體性與識字能力，並提出擺脫新殖民主義與非營利工業複合體的實踐路徑。",
+        "point": "機構化非營利組織常主導社會服務話語權，並以外來者的優越視角同質化在地社區，無視在地居民現有的主體性與互助機制。",
+        "value": "對《重新定義義務與非正式慈善》形成關鍵學術批判，提醒 NPO 在引入外部資源時，不能抹煞社群原有的互助安全網與自發動能。",
+        "deep": "深入揭示了「外來機構慈善」與「在地社群互助」之間的權力不對等，指出機構落入非營利工業複合體陷阱後容易剝奪在地主體權益。",
         "suggestedTags": [
           {
             "tag": "theory",
@@ -276,18 +291,18 @@ const ARTICLES = [
       },
       {
         "code": "REF-1B",
-        "titleZh": "慈善事業與經濟發展：新角色與新策略",
-        "titleOrig": "Philanthropy and Economic Development: New Roles and Strategies",
-        "authors": "Robert P. Giloth",
-        "journal": "Economic Development Quarterly",
-        "year": 2019,
-        "doi": "10.1177/0891242419839464",
-        "url": "https://doi.org/10.1177/0891242419839464",
-        "abstractOrig": "Philanthropic investments in economic development—including grants, technical assistance, program-related investments, policy advocacy, and civic leadership—have increased during the past decades. Philanthropic support for economic development provides flexible, timely resources for innovation, capacity building, and policy advocacy. While philanthropy is often associated with social equity approaches, philanthropic investments in economic development are quite diverse—downtown development, place-based renewal, social enterprises, and economic development networks. This study reviews existing data about philanthropy and economic development, vignettes of foundation investments, and nonprofit perspectives about new foundation roles. Overall, place-rooted foundations are most engaged in economic development, while many national foundations are formulating broader strategic frameworks related to economic inclusion. Foundations are helping achieve concrete economic development results; future research requires improvements in data and in-depth case studies of places with significant philanthropic engagement.",
-        "abstractZh": "過去幾十年間，慈善事業在經濟發展領域的投資顯著增加，涵蓋補助、技術援助、專案相關投資（PRI）、政策倡議與公民領導力。慈善資金為創新、能力建構及政策倡議提供了靈活及時的資源。儘管慈善事業通常與社會公平途徑相關，但其在經濟發展中的投資形式相當多樣，包括市中心開發、在地振興、社會企業及經濟發展網絡。本研究梳理基金會投資案例與非營利組織視角，指出深耕在地的基金會最積極參與經濟發展，而全國性基金會則建構更廣泛的經濟包容性策略框架。",
-        "point": "系統性論證基金會運用專案相關投資（PRI）與倡議等多重工具，能有效推動在地創生與包容性經濟發展。",
-        "value": "呼應《突破影響力創新資本瓶頸》中關於慈善資本介入早期創新的主張，為非營利機構拓展多元財務機制提供了總體策略框架。",
-        "deep": "剖析了基金會從單純「支票開立者（Grantmaker）」轉型為「生態系推動者（Catalyst）」的演化路徑，說明 PRI 與技術援助的結合能為創新生態系注入高容錯資本。",
+        "titleZh": "巴爾的摩市非營利組織領導力：非營利領導力動態與多元化議題之分析",
+        "titleOrig": "Baltimore City Nonprofit Leadership: an analysis of the dynamics of nonprofit leadership and issues of diversity",
+        "authors": "Dickey, Dexter Allan",
+        "journal": "Maryland Shared Open Access Repository (USMAI Consortium)",
+        "year": 2012,
+        "doi": "10.13016/m2bn6k",
+        "url": "https://doi.org/10.13016/m2bn6k",
+        "abstractOrig": "Nonprofit organizations 501(c) (3)'s serve as valuable assets in their communities. They utilize various revenue and resource streams to accomplish their missions. Many have board members, executives, managers, staff (paid and unpaid), and volunteer employees. Stakeholders in and around the city have a vested interest in contributing to and/or receiving services nonprofits offer. Nonprofit organizations possess a wide variety of functions and structures. They serve many purposes within their communities. Their leaders should possess personal and professional experiences that would benefit a diverse population of citizens. This descriptive study is designed to examine various issues of diversity as they relate to Baltimore City nonprofit leaders. How leaders respond to issues of diversity in Baltimore City is crucial to the existence and effective performance of nonprofits. Dealing with disparities of diversity in leadership positions within their organizations is important to future revenue and resource acquisition. Baltimore City nonprofit leader responses to diversity issues and disparities (i.e., lack of diversity or underrepresentation in leadership) may yield key findings to help determine how demographic changes affect their organizations and what their perspectives are toward changing the current climate of minority leadership disparity. Embracing or resisting change can easily be determined by the way in which current leaders view diversity. Their views have a profound impact on future leadership transitions within nonprofits. One of the best ways to analyze such vi",
+        "abstractZh": "本研究調查美國巴爾的摩市非營利組織領導者對多元化議題的反應，探討領導層缺乏多元性對資源獲取與組織運作的深遠影響。",
+        "point": "非營利組織領導層的代表性與多元化程度，直接影響其組織回應多元社群需求及獲取未來資源的能力。",
+        "value": "呼應《重新定義義務與非正式慈善》中關於理解少數與在地社群運作價值的訴求，強調領導階層多樣性對理解在地文化約束力的重要性。",
+        "deep": "解析了決策層的背景偏誤如何導致組織無法感知多元捐款模式與社群文化中的真實動機，從而阻礙資源鏈結。",
         "suggestedTags": [
           {
             "tag": "theory",
@@ -303,10 +318,10 @@ const ARTICLES = [
   {
     "code": "FOC-2",
     "region": "🇺🇸 國際智庫與前沿管理",
-    "timestamp": "2026-12-29",
+    "timestamp": "2026-12-28",
     "publisher": "Alliance Magazine",
-    "authors": "Editorial / Senior Contributors",
-    "pubDate": "2026-12-29",
+    "authors": "Shafi Musaddique",
+    "pubDate": "2026-12-28",
     "year": 2026,
     "tags": [
       "strategy",
@@ -314,40 +329,40 @@ const ARTICLES = [
       "global"
     ],
     "concepts": [
-      "CSR資源錯配",
-      "非傳染性疾病",
-      "地下水生態韌性"
+      "[風險資本投資]",
+      "[南南合作平台]",
+      "[創新醫療融資]"
     ],
-    "shortTitle": "印度CSR資源錯配與挑戰",
-    "titleZh": "年增15%背後的資源錯位：印度法定CSR資金失衡，關鍵發展挑戰陷資源匱乏",
-    "titleOrig": "India’s corporate social responsibility funding falling short of meeting ‘critical challenges’",
-    "tldr": "印度 CSR 資金雖十年間年增 15%，但 Sattva 最新智庫報告指出其資金嚴重偏離非傳染性疾病、青年就業及地下水資源過度開發等迫切挑戰，缺乏敏捷與耐受風險度。",
+    "shortTitle": "卡達與蓋茲深化婦幼健康合作",
+    "titleZh": "跨國催化型資助與風險資本：卡達與蓋茲基金會深化南方國家婦幼醫療創新夥伴關係",
+    "titleOrig": "Qatar and Gates Foundation deepen ties on maternal healthcare",
+    "tldr": "卡達與蓋茲基金會擴大在非洲與南亞的婦幼健康合作，強調透過風險資本、AI超音波技術與混合融資平台，催化政府主導的公共衛生體系升級。",
     "relevance": "高",
-    "verify": "全文實證擷取 (2,168 字元)",
-    "groundingNote": "全文實證擷取 (2,168 字元)",
-    "action": "下週可以做的一件事：檢視組織承接的企業合作專案，對比在地社區真正的痛點數據，主動向企業出資方提出一份「填補結構性缺口」的調整倡議書。",
+    "verify": "全文實證擷取 (1,950 字元)",
+    "groundingNote": "全文實證擷取 (1,950 字元)",
+    "action": "下週可以做的一件事：盤點組織現有核心技術或創新服務，定位出專屬的「風險資本」試驗範疇，向企業或家族基金會尋求早期催化資金。",
     "doi": "",
-    "url": "https://www.alliancemagazine.org/blog/indias-corporate-social-responsibility-funding-falling-short-of-meeting-critical-challenges/",
+    "url": "https://www.alliancemagazine.org/blog/qatar-and-gates-foundation-deepen-ties-on-maternal-healthcare/",
     "bullets": [
       {
-        "text": "【規模增長下的結構性缺口】諮詢機構 Sattva 第八份年度報告指出，過去十年印度企業社會責任（CSR）資金以年均 15% 的幅度穩定增長，但資金分配未能對應國家發展挑戰的規模與地理分佈，在非傳染性疾病、校園過渡就業、女性經濟賦權、地下水韌性及科研創新領域出現嚴重落差。",
-        "quote": "Sattva said that while funding had increased by 15 percent year on year over the past decade, ‘the distribution of CSR funding does not always correspond to the scale and geography of India’s development challenges, with gaps emerging across several critical areas’."
+        "text": "【資源配置與服務成效】重點布局高科技醫療與混合融資模式：雙方共同探索具人工智慧（AI）功能的超音波技術與創新醫療融資管道，協助非洲及南亞國家提升孕產婦與嬰幼兒的健康成效。",
+        "quote": "According to Hari Menon, president of global growth and opportunity at the Gates Foundation, the US-based foundation and Qatar are exploring AI-powered ultrasound technology and innovative healthcare financing."
       },
       {
-        "text": "【重大公衛與就業轉型之配置失衡】非傳染性疾病占印度總死亡人數的 60%，其中心血管疾病占三分之一，但絕大多數 CSR 資金卻湧向癌症防治；在教育與就業方面，印度大專畢業生失業率超過四分之一，但過半就業轉銜 CSR 資金僅投注於學術與技能培訓，忽視整體職涯過渡生態系統建設。",
-        "quote": "Non-communicable diseases, also described as diseases that cannot be passed onto others, account for 60 percent of deaths in India. Cardiovascular diseases alone account for one-third of such deaths. Despite the high proportion, the majority of CSR funding for such conditions goes towards fighting cancer."
+        "text": "【治理制度與組織應變】建立跨國常態化政策與技術對接平台：透過 2024 年發起的多邊南南合作平台「杜哈健康倡議」（Doha Health Initiative），串聯全球南方 9 個國家、世界衛生組織（WHO）與伊斯蘭開發銀行，實施每季工作小組會議與技術大師班。",
+        "quote": "The Doha Health Initiative, a South–South health policy and cooperation platform launched in 2024 by the Middle East Council on Global Affairs in partnership with the Gates Foundation and the Qatari government, brings together nine Global South countries."
       },
       {
-        "text": "【地理極化與耐心資本的缺位】旁遮普省、拉賈斯坦省與哈里亞納省占印度嚴重超抽地下水評估單元的近 49%，卻僅獲得約 7% 的 CSR 地下水韌性資金。Sattva 執行長指出，CSR 帶來了規模與可預測性，現階段亟需敏捷性；企業的核心問題不再是「投入多少金額」，而是「資金是否抵達能促成改變的問題核心」。",
-        "quote": "The states of Punjab, Rajasthan and Haryana account for nearly 49 percent of the country’s critical or over-exploited assessment units, but receive only around 7 percent of identifiable groundwater resilience from CSR funding. ‘CSR has brought size and predictability to funding. It now needs agility. CSR cannot replace the government, but it can be patient and risk-tolerant in ways other capital often cannot,’"
+        "text": "【協作機制與利害關係人】定位慈善資金為政府公共支出的風險催化資本：蓋茲基金會主管明確定位慈善組織的角色並非取代政府或國際援助支出，而是提供風險資本、投資早期創新、驗證實證並降低成本，進而撬動更廣泛的公共與多邊資金。",
+        "quote": "Governments remain the principal funders of public healthcare. Philanthropy cannot replace government spending or international development assistance. Our distinctive role is to provide risk capital, invest in early-stage innovation, generate evidence, reduce costs and mobilise additional financing"
       }
     ],
     "critiques": [
-      "【組織內部運作盲點】非營利組織常為了順利獲取企業贊助，傾向迎合企業公關偏好的「高曝光、單純易包裝項目」（如特定癌症宣導或短期技能營），而忽視長期且複雜的系統性議題（如心血管公衛與地下水超抽），淪為資源錯配的協同者。",
-      "【在地制度與實務借鏡】台灣現行推動的 ESG 與永續指標評鑑同樣存在「集中於植樹、減碳與淨灘等單一顯性指標」的盲區，缺乏針對中南部水資源失衡或特定弱勢就業生態系統的精準導流誘因。"
+      "【組織內部運作盲點】許多 NPO 習慣將慈善資源視為常態運營資金，缺乏將其定位為「實驗與驗證資本」的策略思維，導致專案長期依賴贊助而無法由政府政策接棒。",
+      "【在地制度與實務借鏡】跨國多邊合作平台若流於高層會談，缺乏在地公私立醫療體系的法規調適與基層衛生人員培訓，創新技術（如 AI 診斷）將難以落地成實質服務。"
     ],
-    "consultant": "建議 NPO 決策層：(1) 在與企業洽談 ESG 專案時，引入精準數據分析，向企業展示未被滿足的「深水區問題」（如結構性失業與氣候韌性缺口）；(2) 推動「聯合影響力基金」，引導多個企業 CSR 資本共同分攤高風險、需長期耐心的結構性改善專案。",
-    "teachingQ": "當企業出資方偏好短期易見光、具公關光環的議題，而社會最嚴峻的痛點卻是隱性且複雜的體制問題時，NPO 領導人該如何重塑專案提案架構？",
+    "consultant": "建議 NPO 決策層：(1) 在擬定大型募款計畫時，應清楚劃分「風險資本驗證期」與「規模化轉移期」；(2) 積極建立與政府倡議、多邊機構交流的常態工作小組，確保創新成果能被公共政策吸收。",
+    "teachingQ": "慈善資金應如何定位自身的「退場機制」，才能有效催化政府承接長期的公共服務負擔？",
     "suggestedTags": [
       {
         "tag": "strategy",
@@ -357,18 +372,18 @@ const ARTICLES = [
     "refs": [
       {
         "code": "REF-2A",
-        "titleZh": "LV Prasad 眼科研究所：管理企業社會責任合作夥伴關係",
-        "titleOrig": "LV Prasad eye institute: managing corporate social responsibility partnerships",
-        "authors": "Nimruji Prasad Jammulamadaka",
-        "journal": "Emerald Emerging Markets Case Studies",
+        "titleZh": "美國基金會與全球慈善時代：巴西在資助競賽中的表現",
+        "titleOrig": "American Foundations and the Age of Global Philanthropy: How Brazil Fares in the Grant$ Race",
+        "authors": "Lisa Jasinski, Coreen Davis, Patrícia Somers",
+        "journal": "Educação",
         "year": 2016,
-        "doi": "10.1108/eemcs-01-2016-0011",
-        "url": "https://doi.org/10.1108/eemcs-01-2016-0011",
-        "abstractOrig": "Subject area Corporate social responsibility, specifically nonprofit business collaborations from a nonprofit’s perspective. Study level/applicability Graduate level programs in nonprofit management, corporate social responsibility and development management; it can also be used for executive education. Case overview Social enterprises and nonprofits at present increasingly look to corporate firms for grant funds to finance their activities and assets. This case features the experiences of one of the largest nonprofit eye care providers in India, LV Prasad Eye Institute based in Hyderabad in accessing corporate financial support in the form of corporate social responsibility funding. The case deals with the organization challenges, stresses and strains that arise in a nonprofit–corporate partnership. Specifically, it focuses on the strategic and operational challenges that emerge from the partnerships. The partnerships reviewed in the case pertain to rehabilitation. Expected learning outcomes After solving the case, the participants will be able to understand the stages in developing collaborations between nonprofits and businesses for corporate social responsibility. They will also be able to understand the internal implications for nonprofits operations and strategy from such collaborations. Supplementary materials Teaching notes are available for educators only. Please contact your library to gain login details or email support@emeraldinsight.com to request teaching notes. Subject code CSS11: Strategy.",
-        "abstractZh": "本案例從非營利組織視角探討企業社會責任合作。案例以印度海德拉巴大型非營利眼科醫療機構 LV Prasad 眼科研究所為對象，探討其爭取企業 CSR 資金資助復健活動與資產建置的歷程。文章聚焦於非營利與企業夥伴關係中產生的策略與營運層面張力、組織挑戰及壓力，解析跨部門合作各階段對非營利組織內部營運與長遠策略帶來的實質影響。",
-        "point": "深入剖析非營利組織在接軌企業 CSR 資金時，必須承擔的營運摩擦、目標調整與自主性維護挑戰。",
-        "value": "提供實務落地視角，對照《印度CSR資源錯配與挑戰》的宏觀失衡，展現 NPO 在微觀執行上如何與企業資本達成策略妥協與平衡。",
-        "deep": "揭示了跨部門合作中的「代理人衝突」與「目標置換風險」：NPO 必須建立強大的內部策略管控機制，避免企業過度干預其專業服務核心。",
+        "doi": "10.15448/1981-2582.2016.2.21946",
+        "url": "https://doi.org/10.15448/1981-2582.2016.2.21946",
+        "abstractOrig": "This article examines U.S. private foundation giving to non-governmental organizations (NGOs) and educational institutions in Brazil during and after the global recession (2006-2012). Using a national database of grants, the authors identify the U.S. private foundations that give the most money to Brazil, name the causes that receive the most international support, and identify how foundation giving in Brazil has been impacted by the worldwide financial crisis. The sections of the article describe the history of funding to education, the research literature on global philanthropy, the methodology for the study, the results, and recommendations to Brazilian scholars on how to more effectively pursue grants.",
+        "abstractZh": "本研究分析 2006 至 2012 年金融危機期間，美國私立基金會資助巴西 NGO 與教育機構的流向與變動，揭示國際資助偏好的議題及其面對經濟衰退時的耐受度。",
+        "point": "大型私人基金會的跨國資助往往高度集中於特定領域與策略合作者，且易受全球宏觀經濟衝擊與基金會自身戰略轉移影響。",
+        "value": "對照《卡達與蓋茲深化婦幼健康合作》，提醒各國 NPO 在尋求跨國基金會風險資本時，需建立長期可持續的在地共同資助機制，避免戰略斷層。",
+        "deep": "深入解析國際基金會資金的結構性偏好，揭示若缺乏在地政府的匹配資金，單靠跨國資助無法建立永續系統。",
         "suggestedTags": [
           {
             "tag": "theory",
@@ -378,18 +393,18 @@ const ARTICLES = [
       },
       {
         "code": "REF-2B",
-        "titleZh": "後法定期限策略管理與企業社會責任對企業績效之影響：來自印度的實證",
-        "titleOrig": "Impact of strategic management, corporate social responsibility on firm performance in the post mandate period: evidence from India",
-        "authors": "Nayan Mitra",
-        "journal": "International Journal of Corporate Social Responsibility",
-        "year": 2021,
-        "doi": "10.1186/s40991-020-00052-4",
-        "url": "https://doi.org/10.1186/s40991-020-00052-4",
-        "abstractOrig": "Corporate Social Responsibility (CSR) is like a chameleon, that changes its colour according to the context it is in. In the developed economy, it takes the form of sustainability and/ or philanthropy, whereas, in emerging economies, it speaks the language of religious, political and/ or mandated CSR. India, in recent times came into the limelight with its mandated CSR policy that was incorporated into its Companies Act 2013, which became operational from the financial year 2014 - 2015. Mandated CSR is thus a new area of study that is based on the philosophy that ‘CSR should contribute to the national agenda in emerging economies,’ under some statutory guidelines as laid down by the Government. But, business houses, do look for maximising its profit. Profit can be financial and/ or non-financial. If not money, then at least the effort must be compensated with reputation, image, that helps in brand building! And, to have this as an objective, their efforts should be strategic! But, does all strategies work? With these questions and conceptual thinking, this empirical research aims to identify the key aspects of Strategic Management, CSR and Firm Performance and establish relationship between them; apart from developing a valid and reliable scale to do so. This is indeed one of the first researches and documentations done among the large Indian firms in India immediately in the post mandate period and thus forms a base for understanding the CSR dynamics in the years to come.",
-        "abstractZh": "CSR 如同變色龍，在發達經濟體呈現永續或慈善型態，在浮現型經濟體則體現為宗教、政治或法定 CSR。印度在 2013 年《公司法》中納入法定 CSR 規範，其核心理念為 CSR 應在政府指導原則下服務於國家發展議程。然而企業仍追求利潤最大化（包括財務回報與聲譽形象等非財務回報），因此其 CSR 舉措必須具備策略性。本研究針對大型企業進行實證調查，構建測量量表並探討策略管理、CSR 與公司績效間的關聯。",
-        "point": "證實法定 CSR 制度下企業依然以聲譽建立與策略性品牌利益為核心，導致資金更傾向投向具行銷宣傳效益的項目。",
-        "value": "從企業動機理論解釋了《印度CSR資源錯配與挑戰》中所描述的錯配成因，印證資金流向易宣傳議題是企業追求聲譽最大化的必然結果。",
-        "deep": "解析「法定責任」與「自利動機」的制度張力：當政策強制要求支出而未設精準績效導向時，企業本能地將資源配置於能極大化公關效益的特定領域，造成重大公共議題邊緣化。",
+        "titleZh": "宏觀經濟對百萬美元級鉅額捐款的影響研究",
+        "titleOrig": "Economic Effects on Million Dollar Giving",
+        "authors": "Una O. Osili, Jacqueline Ackerman, Yannan Li",
+        "journal": "Nonprofit and Voluntary Sector Quarterly",
+        "year": 2019,
+        "doi": "10.1177/0899764018800791",
+        "url": "https://doi.org/10.1177/0899764018800791",
+        "abstractOrig": "This study investigates the impact of economic conditions on the number of charitable gifts of 1 million dollars or more within the United States using the Million Dollar List (MDL) data set. We investigate key donor types—individuals, corporations, and foundations—using quarterly data. Results indicate that individual donors are significantly responsive to underlying economic conditions, foundation giving tends to be countercyclical, and corporate giving is less closely linked with aggregate macroeconomic conditions. We also find that economic conditions vary in their influence on million dollar giving to subsectors, and gifts to public benefit and human services organizations increase significantly during periods of recession, holding other factors constant. In contrast, million dollar giving to arts and education organizations is significantly associated with favorable economic conditions, holding other factors constant. Findings have direct implications for philanthropists, fundraisers, and policy makers as they seek to understand how economic conditions affect large gifts.",
+        "abstractZh": "本研究利用美國百萬美元捐款資料庫，分析景氣循環對個人、企業與基金會大額捐贈的影響。研究發現基金會資助具備反景氣循環特性，而個人大額捐贈對經濟景氣極為敏感。",
+        "point": "基金會的資助行為相較於個人捐款更具「反景氣循環（countercyclical）」特性，能在經濟衰退時期發揮安定社會與風險承擔功能。",
+        "value": "佐證了《卡達與蓋茲深化婦幼健康合作》中基金會承擔「風險資本」的角色，說明大型基金會在面對極端環境時投入公共服務的戰略防禦價值。",
+        "deep": "實證說明不同捐款來源（個人 vs. 基金會 vs. 企業）在景氣波動中的互補機制，為 NPO 規劃抗風險多元收入結構提供依據。",
         "suggestedTags": [
           {
             "tag": "theory",
@@ -405,10 +420,10 @@ const ARTICLES = [
   {
     "code": "FOC-3",
     "region": "🇹🇼 台灣在地實踐與法規責信",
-    "timestamp": "2026-12-29",
-    "publisher": "報導者 The Reporter",
-    "authors": "Editorial / Senior Contributors",
-    "pubDate": "2026-12-29",
+    "timestamp": "2026-12-30",
+    "publisher": "Right Plus 多多益善",
+    "authors": "Right Plus 多多益善編輯部",
+    "pubDate": "2026-12-30",
     "year": 2026,
     "tags": [
       "taiwan",
@@ -416,40 +431,40 @@ const ARTICLES = [
       "advocacy"
     ],
     "concepts": [
-      "直播打賞規範",
-      "政治獻金模糊地帶",
-      "民代兼職金流透明度"
+      "[庇護工場轉型]",
+      "[CRPD權利保障]",
+      "[社區自決與轉銜]"
     ],
-    "shortTitle": "民代直播抖內與政治獻金",
-    "titleZh": "數位串流打賞衝擊法規邊界：民代直播「抖內」引爆政治獻金、勞務所得與兼職治理爭議",
-    "titleOrig": "民代直播收「抖內」：政治獻金還是兼職收入？跨黨派立委表態支持修法，各國怎麼管？",
-    "tldr": "民進黨立委沈伯洋直播收受550萬元「抖內」引發政治獻金與兼職收入爭議，突顯數位平台匿名金流、境外資金風險及非選舉期間民代金流監管漏洞，促使跨黨派支持修法。",
+    "shortTitle": "社福轉型與身障職場轉銜",
+    "titleZh": "擺脫慈善撫慰落入權利保障：從庇護工場轉型、CRPD 檢視到障礙者社區自決",
+    "titleOrig": "New Otika／庇護工場要轉型？談社福團體的負擔、身心障礙者的職場轉銜",
+    "tldr": "針對台灣庇護工場轉型困境、身障者職場轉銜、企業志工參與、CRPD審查及失智與心智障礙者的社區自決進行綜合探討，主張單靠善意不足以改變生活，政府與機構應落實權利保障。",
     "relevance": "高",
-    "verify": "全文實證擷取 (3,415 字元)",
-    "groundingNote": "全文實證擷取 (3,415 字元)",
-    "action": "下週可以做的一件事：盤點組織在 YouTube、社群串流或數位平台上的各類贊助、超級留言與群眾募資管道，落實實名勾稽與會計科目明確分類，避免觸及灰色法規邊界。",
+    "verify": "全文實證擷取 (209 字元)",
+    "groundingNote": "全文實證擷取 (209 字元)",
+    "action": "下週可以做的一件事：重新審視組織服務對象的「自決機制」，確保服務計畫書包含使用者直接參與決策的具體流程。",
     "doi": "",
-    "url": "https://www.twreporter.org/a/politicians-accepting-donations-through-livestreaming",
+    "url": "https://rightplus.org/2026/12/30/sheltered-workshop-2/",
     "bullets": [
       {
-        "text": "【數位打賞金額激增引爆定性爭議】立委沈伯洋九合一敗選後於 YouTube 開啟「超級留言（Super Chat）」功能，兩集節目累計獲取 550 萬元，引發款項究屬政治獻金抑或個人勞務所得之激烈爭辯。YouTube 平台扣除稅金及手續費後，將 70% 分潤給創作者，但平台具備匿名性且難以查驗境外資金，引發公眾對利益輸送與資金合規的強烈質疑。",
-        "quote": "民進黨立委沈伯洋在九合一大選後於YouTube直播開啟「超級留言（Super Chat）」（俗稱「抖內」〔 donate〕）功能，兩集節目就收到新台幣550萬元，空降成為台灣直播頻道抖內金額最多的政治人物，引發政治獻金合法與否爭議。"
+        "text": "【資源配置與服務成效】從單純保護性就業轉向職場轉銜與自決：檢討庇護工場營運負擔，強調身心障礙者與失智長輩應能自主選擇喜歡的日常生活並融入社區，而非被長期隔離於保護性設施中。",
+        "quote": "失智長輩和心智障礙者，如何真正生活在社區、自己決定喜歡的日常？"
       },
       {
-        "text": "【法規漏洞與非選舉期間金流監管真空】現行《政治獻金法》將規範嚴格綁定於選舉期間之特定專戶申報，對於現職民意代表在非選舉期間的日常政治募款缺乏動態管理。內政部民政司指出網路直播抖內無法勾稽且有境外資金疑慮，修法方向傾向全面禁止，行政院與各黨派雖支持修法，但放寬收受期限或全面禁止各有利弊與配套難題。",
-        "quote": "內政部民政司 表示 ，網路平台直播抖內的資料調取無法勾稽，且有境外資金的疑慮，與會機關認為「朝禁止（抖內）的方向」比較能達到政治獻金需要透明化的目的。"
+        "text": "【治理制度與組織應變】法規責信必須落實國際人權公約：引述國際人權專家在 CRPD（身心障礙者權利公約）國際審查中的建言，強調政府與社福團體必須跳脫施捨心態，將照顧轉化為具備制度保障的權利。",
+        "quote": "國際人權專家：「光靠善意無法改變一個人的生活，臺灣政府應落實保障」／CRPD 國際審查"
       },
       {
-        "text": "【民代兼職體制與公民監督深層反思】公督盟執行長張宏林指出，爭議核心不單是抖內行為，而在於台灣現行法制對具實權民意代表兼職極度寬容，缺乏像公務員般的嚴格限制與強制利益揭露。若單純解除政治獻金收受期限而無嚴格配套（如每月揭露、限額與第三方監察），恐衍生常態性收受掩護貪腐的道德風險。",
-        "quote": "在張宏林眼中，沈伯洋以現職立法委員身分接受抖內，固然需要修《政治獻金法》予以明確規範，但他認為公職民代另一個荒謬的現象──民意代表合法兼職，也需要一併檢討。"
+        "text": "【協作機制與利害關係人】建立企業志工與社區視角的深化合作：思考環保團體與產生廢棄物企業之間的對話機制，並倡導企業志工應站在社區視角參與公益，避免形式化的公關活動。",
+        "quote": "環保團體跟產生垃圾的企業如何合作？企業志工如何站在社區視角參與公益？"
       }
     ],
     "critiques": [
-      "【組織內部運作盲點】許多具政治倡議性或具網紅特質的 NPO 人員，常混淆「個人創作勞務所得」與「組織公益捐款/公職政治募款」界線，未落實金流分離，在面對社會公信力檢驗時將面臨嚴重名譽崩塌。",
-      "【在地制度與實務借鏡】現行《政治獻金法》與《公益勸募條例》均存在「重防弊、滯後於數位科技」的共通瓶頸。監管機關面對去中心化打賞機制，傾向採取「一律禁止」防堵思維，反倒抑制了健康的微型數位小額公民贊助機制發展。"
+      "【組織內部運作盲點】許多國內社福機構過度依賴傳統庇護工場與代工模式，忽視職場轉銜需要的個案自決與社區支持網絡建構，導致服務陷入低薪與無法獨立的惡性循環。",
+      "【在地制度與實務借鏡】政府過度將障礙者照顧責任委外給社福團體，若無相應的法規彈性與轉銜資源注入，社福機構將承受過重負擔而難以推動轉型創新。"
     ],
-    "consultant": "建議 NPO 決策層：(1) 清查所有自媒體傳播與倡議頻道的金流接收管道，確立「以組織為主體、禁止個人掛帳」的受贈原則；(2) 建立數位小額贊助與捐贈的第三方資料保存制度，確保任何贊助皆能追溯原始付款來源，避免捲入洗錢或非法資金疑雲。",
-    "teachingQ": "在自媒體內容變現與群眾微型贊助普及的時代，非營利倡議團體如何清晰劃定「知識有償勞務」與「公共捐贈/政治獻金」的倫理及法規界線？",
+    "consultant": "建議 NPO 決策層：(1) 在服務設計中全面導入「個人自決」與「社區融合」指標；(2) 重新設計企業志工參與方案，引導企業員工從社區視角參與倡議，而非僅提供一次性勞力。",
+    "teachingQ": "當公部門對 NPO 的委辦績效要求仍停留在「保護人數」時，組織該如何爭取轉向「轉銜與社區生活自決」的評鑑指標？",
     "suggestedTags": [
       {
         "tag": "taiwan",
@@ -459,39 +474,18 @@ const ARTICLES = [
     "refs": [
       {
         "code": "REF-3A",
-        "titleZh": "YouTube 推出全新系列募款工具",
-        "titleOrig": "YouTube rolls out suite of new fundraising tools",
-        "authors": "Peer-Reviewed Scholar",
-        "journal": "Nonprofit Business Advisor",
-        "year": 2018,
-        "doi": "10.1002/nba.30519",
-        "url": "https://doi.org/10.1002/nba.30519",
-        "abstractOrig": "Online video platform YouTube has launched a new suite of tools that aim to help charities and users of the company's site raise funds for social causes. According to the company, YouTube Giving will include several new ways that YouTube content creators and fans can fundraise and otherwise support the over 1 million nonprofits registered on the site. These include.",
-        "abstractZh": "線上影音平台 YouTube 推出全新工具套件，旨在協助慈善機構與平台用戶為社會公益籌集資金。YouTube Giving 提供了創作者與粉絲籌款的多元新途徑，用以支持該平台上註冊的超過百萬家非營利組織。",
-        "point": "介紹影音串流平台專為非營利機構量身打造的合規公益募款機制（YouTube Giving），區隔個人打賞與機構公益贊助。",
-        "value": "對比《民代直播抖內與政治獻金》中的個人抖內爭議，突顯制度化、具組織認證的平台工具才能保障數位金流合法性。",
-        "deep": "探討串流巨頭如何透過建立「平台審核認證清單」與直接撥款機制，繞過創作者個人帳戶，降低資金挪用與洗錢風險，確立公益合規架構。",
-        "suggestedTags": [
-          {
-            "tag": "theory",
-            "reason": "學術理論對照"
-          }
-        ]
-      },
-      {
-        "code": "REF-3B",
-        "titleZh": "推動藝術愛好者捐款之助推機制研究",
-        "titleOrig": "Nudging Art Lovers to Donate",
-        "authors": "Boram Lee, Ian Fraser, Ian Fillis",
+        "titleZh": "非營利組織治理與責信：多元價值與權力關係之批判視角",
+        "titleOrig": "Nonprofit Governance and Accountability",
+        "authors": "Christopher Cornforth",
         "journal": "Nonprofit and Voluntary Sector Quarterly",
-        "year": 2017,
-        "doi": "10.1177/0899764017703708",
-        "url": "https://doi.org/10.1177/0899764017703708",
-        "abstractOrig": "Many nonprofit organizations face revenue uncertainty due to funding cuts. It is crucial for them to supplement existing revenue streams by private donations, and apply thoughtful market segmentation in their pursuit of donors. We introduce the behavioral concept of “nudge” based on the possibility of loss aversion affecting willingness-to-donate, and investigate its implications for fund-raising strategies. Potential donors are nudged to donate by the hypothetical scenario of “losing” an existing exhibition, and also by that of “gaining” an additional exhibition. We observe significant loss aversion effects as frequent gallery-goers donate more to avoid losing an exhibition. While both prospective gain and loss scenarios are effective in nudging nonfrequent gallery-goers, the prospect of enjoying “one more” event is observed to be stronger. We argue that there may be scope to increase support for nonprofit organizations, particularly in the cultural sector, by exploiting the psychological characteristics of prospective donors.",
-        "abstractZh": "非營利組織常因補助削減面臨收入不確定性，需透過私人捐贈補充既有收入並精細劃分捐款人市場。本研究引入基於「損失厭惡」影響捐贈意願的行為科學「助推（Nudge）」概念，探討其對募款策略的啟示。研究設定「失去既有展覽」與「增加額外展覽」情境，發現頻繁觀展者因損失厭惡而捐得更多以防展覽被取消；對於非頻繁觀展者，獲得「多一場活動」的激勵效果更強。研究指出可善用潛在捐款人的心理特質擴大支持。",
-        "point": "運用行為經濟學的「助推」與「損失厭惡」原理，解構群眾小額贊助與捐贈決策背後的心理驅動機制。",
-        "value": "解釋了《民代直播抖內與政治獻金》中直播觀眾「即時情緒性抖內」的行為心理動機，為 NPO 規範小額捐款溝通介面提供學理支撐。",
-        "deep": "細緻剖析數位時代捐款人即時反饋感與互動關係對贈與行為的放大效果，說明數位小額打賞為何具備高轉換率，並指出制度上需設計相應的冷靜與審查防護機制。",
+        "year": 2013,
+        "doi": "10.1177/0899764013503906",
+        "url": "https://doi.org/10.1177/0899764013503906",
+        "abstractOrig": "Drawing on comparative case studies, this article critiques the positioning of accountability as a benign and straightforward governance function. From a critical management studies perspective, I offer a conceptualization of the relationship between governance and accountability in which issues of power, beliefs about the nature of organizing, and social relations are integral features. The article clarifies how principal-agent governance assumptions, based on a central logic of unitarism, can drive narrow compliance-based interpretations of accountability. Such an approach appears at odds with the values embedded in the social missions of many nonprofits insofar as they prioritize small sections of powerful stakeholders over sustained periods of time. Conversely, a pluralist logic appears to create space for broad accountability to multiple stakeholders. Here, expressive, values-based accountability is seen as a source of legitimacy and can produce complex relationships, which challenge the instrumental orientation to social relations that principal-agent theories assume.",
+        "abstractZh": "本文從批判管理學視角檢視非營利組織的治理與責信機制，指出若僅採取合規導向的委託代理邏輯，會忽視多方利害關係人的價值，主張應建立多元主義（pluralist）的責信觀點。",
+        "point": "合規導向的狹隘責信（compliance-based accountability）容易讓 NPO 僅向資助者或政府合約負責，卻忽視了服務對象（如身障者）的價值與自決權利。",
+        "value": "對《社福轉型與身障職場轉銜》提供治理層面的理論支持，說明社福機構若要落實 CRPD 權利保障，必須建立涵蓋服務對象主體聲音的多元責信體系。",
+        "deep": "分析了傳統「委託人-代理人」模式如何限制 NPO 的使命展現，促使組織重新尋求基於價值（values-based）與權利訴求的正當性來源。",
         "suggestedTags": [
           {
             "tag": "theory",
@@ -507,10 +501,10 @@ const ARTICLES = [
   {
     "code": "FOC-4",
     "region": "🇯🇵 日本與東亞生態變革",
-    "timestamp": "2026-12-24",
-    "publisher": "日本NPOセンター",
-    "authors": "Editorial / Senior Contributors",
-    "pubDate": "2026-12-24",
+    "timestamp": "2026-12-11",
+    "publisher": "JANIC 國際協力NGOセンター",
+    "authors": "JANIC 編輯部",
+    "pubDate": "2026-12-11",
     "year": 2026,
     "tags": [
       "japan",
@@ -518,40 +512,40 @@ const ARTICLES = [
       "co-creation"
     ],
     "concepts": [
-      "組織基盤強化",
-      "民間資金支援方案",
-      "非營利營運需求調查"
+      "[中間支援組織價值]",
+      "[互助協同生態系]",
+      "[NGO跨界人才流動]"
     ],
-    "shortTitle": "日本NPO基盤強化支援需求",
-    "titleZh": "直擊營運脆弱痛點：日本 NPO 中心發布 2026 組織基盤強化調查，引導民間資金對接治理體質",
-    "titleOrig": "非営利団体・組織基盤強化の支援ニーズに関するアンケート 報告書2026年",
-    "tldr": "特定非營利活動法人日本 NPO 中心針對 105 家團體完成 2026 組織基盤強化調查，旨在精準掌握內部營運難題，開發以民間資金對接組織體質強化的支援方案。",
+    "shortTitle": "日本 JANIC 募款與生態塑造",
+    "titleZh": "強化中間支援力量以最大化 NGO 影響力：JANIC 的冬季募款倡議與跨界協作生態",
+    "titleOrig": "ご支援のお願い「NGOの力を最大化するための」応援寄付キャンペーン",
+    "tldr": "日本國際協力 NGO 戰略中心（JANIC）發起冬季應援募款活動，聚焦於提升全體 NGO 的整體能力，並透過外務省 NGO 研究會推動「互助與協同生態系」及跨界人才交流。",
     "relevance": "高",
-    "verify": "全文實證擷取 (480 字元)",
-    "groundingNote": "全文實證擷取 (480 字元)",
-    "action": "下週可以做的一件事：參照組織基盤體質自我檢核指標，在內部召開主管會議，盤點組織在人事留任、財務治理與數位轉型上的核心脆弱點，列出外部資源需求清單。",
+    "verify": "全文實證擷取 (1,040 字元)",
+    "groundingNote": "全文實證擷取 (1,040 字元)",
+    "action": "下週可以做的一件事：發動與同行 NPO 的跨組織交流，評估共同向外發起倡議或分享共享後勤資源的可行性。",
     "doi": "",
-    "url": "https://www.jnpoc.ne.jp/1100/20261224/?utm_source=rss&utm_medium=rss&utm_campaign=20261224",
+    "url": "https://www.janic.org/blog/2026/12/11/2026-winter-campaign/?utm_source=rss&utm_medium=rss&utm_campaign=2026-winter-campaign",
     "bullets": [
       {
-        "text": "【聚焦組織營運瓶頸與外部支援需求】日本 NPO 中心於 2026 年底正式發布針對非營利組織體質強化的專案報告，核心目的在於系統性掌握 NPO 在日常組織運營過程中所面臨的痛點，並據此定義具體且迫切的外部支援型態，以擺脫傳統僅關注單一專案服務而忽略後勤營運能力的困局。",
-        "quote": "非営利団体が抱える組織運営上の課題や、必要な外部支援のあり方を把握するため、アンケートを実施しました。"
+        "text": "【資源配置與服務成效】推動「最大化 NGO 力量」的跨組織基建募款：JANIC 啟動 2026 年冬季應援募款活動，呼籲社會大眾捐款支持中間支援組織，以健全整體國際協力 NGO 網絡的影響力基礎。",
+        "quote": "ご支援のお願い「NGOの力を最大化するための」応援寄付キャンペーン DEC.11.2026"
       },
       {
-        "text": "【導引民間資金重塑組織體質建設計畫】該項調查的統整成果將直接應用於推動並開發「以民間資金為財源」的組織基盤強化支援計畫。這代表中介組織正試圖引導企業或基金會等民間資本，將資源從傳統的「專款專用活動補助」轉向支持 NPO 人才育成、制度健全與管理升級的長期體質建構。",
-        "quote": "集計結果は、民間資金による非営利団体向けの組織基盤強化支援プログラムの開発・提案などに役立ててまいります。"
+        "text": "【治理制度與組織應變】建立跨界共享經濟與政策對話網絡：發布外務省 NGO 研究會『互助與協同生態系』中間報告，探討國際協力 NGO 與企業之間的共享經濟（sharing economy）機制，並就國家安保政策中的國際協力定位發表理事長談話。",
+        "quote": "【開催報告】国際協力NGO×企業のシェアリング・エコノミー～外務省NGO研究会『互助と協働のエコシステム』中間報告＆専門家レビュー～"
       },
       {
-        "text": "【105家組織實務回饋形塑前瞻政策】本次問卷自 2026 年 11 月 17 日至 12 月 6 日透過網路任意填答形式進行，成功取得 105 家第一線非營利組織的有效樣本回饋。此批實證數據為東亞非營利部門在面對後疫情時代營運成本上升與人力短缺時，提供了厚實的實質需求依據。",
-        "quote": "（無原文引句）"
+        "text": "【協作機制與利害關係人】促進跨行業人才轉銜與真實薪酬溝通：舉辦跨行業轉職年輕員工對談，公開探討從其他行業跳槽至國際協力 NGO 的工作經驗、薪酬現實與生涯發展，促進非營利領域 Talent Pool 的擴張。",
+        "quote": "JANIC若手スタッフ対談：異業種から国際協力NGOに飛び込んだ二人が語る、仕事・お給料のリアルとキャリアのヒント"
       }
     ],
     "critiques": [
-      "【組織內部運作盲點】NPO 普遍患有「行政管理飢渴症（Nonprofit Starvation Cycle）」，因害怕被出資者批評營運費用過高，不敢主動申請或投資於自身組織治理、IT 系統與人才薪資，造成核心體質長期虛弱。",
-      "【在地制度與實務借鏡】相較於日本中介組織主動引導民間資金開發「基盤強化專用補貼」，台灣多數政府標案與民間基金會補助款仍嚴格將人事與行政管理費壓制在 10%-15% 以下，嚴重扼殺 NPO 組織體質升級與永續經營空間。"
+      "【組織內部運作盲點】大眾常將捐款資源直接投射於單一第一線專案，中間支援組織（Infrastructural NPO）的基建倡議往往較難向個人捐款人說明其「槓桿效應」。",
+      "【在地制度與實務借鏡】若缺乏跨界人才流動與合理的薪酬透明機制，NPO 將難以吸引跨領域專業人才，進而限制了組織規模化與與企業平起平坐進行「共享經濟」協作的能力。"
     ],
-    "consultant": "建議 NPO 決策層：(1) 主動將組織運營瓶頸（如數位工具折舊、財務稽核與人才留任）量化為具體的投資回報計畫，在申請贊助時爭取「核心營運非限制性補助」；(2) 串聯中介組織推動倡議，呼籲台灣企業與主管機關重視「組織基盤投資」對社會影響力的乘數效果。",
-    "teachingQ": "在出資方普遍迷信「零行政成本」迷思的情況下，NPO 理事會與管理層應如何向社會與捐款人證明：投資組織治理與基礎設施才是創造社會成效的前提？",
+    "consultant": "建議 NPO 決策層：(1) 向捐款人與企業精確溝通「中間支援與基礎建設」對整體生態系的倍增價值；(2) 建立透明且具競爭力的職涯進路，吸引異業人才跨界投入服務。",
+    "teachingQ": "當捐款人習慣追求「每一分錢都用在第一線個案」時，中間支援機構如何論述自身的「生態系升級價值」？",
     "suggestedTags": [
       {
         "tag": "japan",
@@ -561,18 +555,18 @@ const ARTICLES = [
     "refs": [
       {
         "code": "REF-4A",
-        "titleZh": "NPO 網路責信度：我們如何知曉非營利組織是否在做好事？",
-        "titleOrig": "NPO Web-Based Accountability: How Can We Know If NPOs Are Doing Good Things?",
-        "authors": "Vien Chu, Belinda Luke",
-        "journal": "Nonprofit and Voluntary Sector Quarterly",
-        "year": 2023,
-        "doi": "10.1177/08997640211062856",
-        "url": "https://doi.org/10.1177/08997640211062856",
-        "abstractOrig": "This study develops a comprehensive but practical framework for not-for-profit organization (NPO) web-based accountability involving (a) disclosure of operations, financial performance, and social performance, and (b) dialogue; and investigates it in the practices of five Australian NPO award finalists and 160 NPOs more broadly. The findings highlight NPOs’ web-based accountability focused on operational disclosure, promoting NPOs’ activities and mission. However, financial and social performance disclosure was lacking, despite financial performance information being publicly available on the government regulator’s website. Furthermore, the use of online platforms to promote dialogue and exchange was limited. The study suggests that regulatory requirements play an important role in strengthening NPOs’ accountability, and the lack of social performance reporting means it is still unclear what “good things” NPOs are doing.",
-        "abstractZh": "本研究建構了包含營運、財務績效、社會績效揭露以及利害關係人對話的非營利組織網路責信實用框架，並調查了 160 家澳洲 NPO 與 5 家得獎機構。研究發現 NPO 的網路責信主要側重於活動與使命等營運面宣傳，但在財務與實質社會績效的揭露上顯著不足，且運用線上平台促進雙向對話的程度十分有限。研究指出法規要求在強化責信中具關鍵作用，缺乏社會成效報告導致大眾仍難以確知 NPO 是否真正做好事。",
-        "point": "揭露非營利組織在公共溝通上往往重活動宣傳、輕財務與社會成效數據揭露，制約了公眾信任與資源導入。",
-        "value": "對比《日本NPO基盤強化支援需求》強調的內部體質強化，指出健全的財務與成效揭露能力是 NPO 獲取民間基盤資金的前提。",
-        "deep": "構建了「揭露維度」與「對話維度」的雙軸責信模型，深入剖析當前 NPO 缺乏結構化社會影響力評估能力的制度性原因。",
+        "titleZh": "名人倡議中非營利專家背書的信號發射效果：來自日本的實驗實證",
+        "titleOrig": "Signaling Nonprofit Experts’ Endorsement in Celebrity Advocacy: Experimental Evidence from Japan",
+        "authors": "Waku Ogiso, Yoshiyuki Mano",
+        "journal": "Voluntas: International Journal of Voluntary and Nonprofit Organizations",
+        "year": 2025,
+        "doi": "10.1007/s11266-025-00717-3",
+        "url": "https://doi.org/10.1007/s11266-025-00717-3",
+        "abstractOrig": "This study examines the signaling effect of support from nonprofit experts on celebrity credibility regarding advocacy efforts. Furthermore, we provide detailed insights into celebrity–nonprofit partnerships by exploring the congruence between the celebrity and advocacy content, and examining whether the impact of support from nonprofit experts differs based on the celebrities’ source characteristics. A survey experiment manipulating the support of nonprofit organizations for celebrity advocacy was conducted, and data from 776 Japanese respondents collected through an online panel were analyzed. The results indicated that signals of nonprofits’ support significantly enhanced perceptions of celebrity expertise but only when strong congruence existed between the celebrity and advocacy content. However, these signals did not enhance the perception of celebrity trustworthiness. We present a causal explanation of how nonprofit experts’ support affects perceived celebrity expertise, which ultimately leads to increased cognitive involvement in social issues. The findings integrate signaling theory and the source credibility model to explain the mechanisms underlying celebrity–nonprofit partnerships in advocacy efforts.",
+        "abstractZh": "本研究利用日本 776 名受訪者的線上實驗，檢驗非營利組織專家背書對名人倡議可信度的信號效果。研究發現只有在名人與倡議主題具高度契合度時，NPO 背書才能顯著提升大眾對該名人在該領域專業性的認知。",
+        "point": "NPO 專家的專業背書具備強烈的「信號發射」功能，能有效提升對外宣傳或倡議專案的公眾認知參與度。",
+        "value": "能補足《日本 JANIC 募款與生態塑造》中的外部倡議策略，說明中間組織與專業 NGO 若要對外進行推廣或企業協作，需展現不可替代的專業權威信號。",
+        "deep": "將信號理論與來源可信度模型整合，剖析了專業機構背書如何影響公眾對社會議題的認知投入（cognitive involvement）。",
         "suggestedTags": [
           {
             "tag": "theory",
@@ -582,18 +576,18 @@ const ARTICLES = [
       },
       {
         "code": "REF-4B",
-        "titleZh": "特權還是平等？非營利組織財產權的法律保護——兼論「公益財產權」概念的內涵與局限",
-        "titleOrig": "Special Privileges or Equality? Legal Protection for NPO Property Rights ‐ With a Discussion of the Meaning and Limitations of the “Public-Interest Property Rights” Concept",
-        "authors": "Jin Jinping",
-        "journal": "The China Nonprofit Review",
-        "year": 2010,
-        "doi": "10.1163/187650910x12605098378932",
-        "abstractOrig": "The concept of “public-interest property rights” () has helped to clarify the jurisdiction over NPOs’ assets and has also underscored some special issues related to their use. At the same time, however, the concept may cause misconceptions about the legal status of NPOs’ property rights; NPOs’ exceptional characteristics should not negate their own property rights, nor should NPOs be granted any special legal status relative to other private law entities on their basis.",
-        "url": "https://doi.org/10.1163/187650910x12605098378932",
-        "abstractZh": "「公益財產權」概念有助於釐清非營利組織資產的管轄權，並凸顯了與其使用相關的特殊議題。然而，該概念也可能引發對 NPO 財產權法律地位的誤解；非營利組織的特殊性不應否定其自身的財產權利，亦不應以此為由賦予其相較於其他私法主體特殊的法律特權地位。",
-        "point": "探討非營利組織資產的法律屬性，強調公益性不應削弱組織對自身資產與營運基礎設施的自主支配權利。",
-        "value": "為《日本NPO基盤強化支援需求》中主張組織應強化自有基盤與資產建構提供了法理法制層面的權利防護基礎。",
-        "deep": "深入辨析私法法人財產權與公眾利益信託邊界，論證非營利組織必須具備獨立、不受外在單一利益扭曲的財產權利與治理根基，方能達成永續存續。",
+        "titleZh": "日本非營利教育：擴展軌跡與新方向",
+        "titleOrig": "Nonprofit Education in Japan: Trace of Expansion and New Directions",
+        "authors": "Aya Okada, Yu Ishida",
+        "journal": "Journal of Nonprofit Education and Leadership",
+        "year": 2022,
+        "doi": "10.18666/jnel-2021-11122",
+        "url": "https://doi.org/10.18666/jnel-2021-11122",
+        "abstractOrig": "In response to the rapid growth of the nonprofit sector, universities in Japan have increasingly recognized nonprofits as an important arena to include in their curricula. This paper reports on the current status of nonprofit education in Japan through analyses of three data sets: institutions, courses and faculty. The paper finds that over 25% of universities in Japan today offer at least one nonprofit course. Economics, management, and global/international studies are the top three departments or majors in which these courses are offered. We identified 411 courses taught by 328 faculty. Over half of these courses provide an overview of the nonprofit sector in comparison to the public and private sectors. We also find that while academics comprise more than half of the faculty, a good number of practitioners and pracademics are also engaged in teaching nonprofit courses.",
+        "abstractZh": "本研究調查日本大學提供非營利教育的現況，發現超過 25% 的日本大學開設非營利相關課程，且許多實務工作者（practitioners）與學術實務雙棲者（pracademics）參與教學。",
+        "point": "非營利領域的專業化發展仰賴高等教育體系的培育，以及實務工作者進入教學場域形成人才培育迴圈。",
+        "value": "呼應《日本 JANIC 募款與生態塑造》中關於異業人才流入與職涯培育的對談，證明日本社會已逐漸建立非營利領域的學術與實務人才供給鏈。",
+        "deep": "實證說明了學術機構與實務界（pracademics）的結合，是如何成為非營利生態系人才資本升級的重要基礎結構。",
         "suggestedTags": [
           {
             "tag": "theory",
@@ -614,6 +608,12 @@ const PAPERS = [];
 /* __PAST_EDITIONS_START__ */
 const PAST_EDITIONS = [
   {
+    "date": "2026-12-30",
+    "weekday": "週三",
+    "title": "印度CSR資源錯配與挑戰",
+    "url": "archive/2026-12-30.html"
+  },
+  {
     "date": "2026-12-29",
     "weekday": "週二",
     "title": "由下而上的賦權治理變革",
@@ -630,17 +630,11 @@ const PAST_EDITIONS = [
     "weekday": "週五",
     "title": "莫特基金會百年戰略與現金移轉",
     "url": "archive/2026-12-25.html"
-  },
-  {
-    "date": "2026-12-24",
-    "weekday": "週四",
-    "title": "街頭募款外包爭議",
-    "url": "archive/2026-12-24.html"
   }
 ];
 /* __PAST_EDITIONS_END__ */
 /* __ARCHIVE_COMMON_JS_START__ */
-/* Shared archive contract, escaping and the native single-item dialog. */
+/* Shared archive contract, safe local picks and the native dialog. */
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -659,7 +653,7 @@ function validReportDate(date) {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0,10) === date;
 }
 function validArchiveCode(code) {
-  return typeof code === "string" && /^[A-Z]{2,4}-[0-9][A-Z]?$/.test(code) && !/[\r\n]/.test(code);
+  return typeof code === "string" && !/[\r\n]/.test(code) && (code.startsWith("CDJ-") ? /^CDJ-[1-9][0-9]{0,3}-[1-9][0-9]{0,2}$/.test(code) : /^[A-Z]{2,4}-[0-9][A-Z]?$/.test(code));
 }
 function archiveBaseTags(item, parent) {
   for (const source of [item, parent]) {
@@ -678,15 +672,18 @@ function suggestedArchiveTags(item, base) {
     .map(entry => entry && entry.tag).filter(tag => validArchiveTag(tag) && !base.includes(tag)))];
 }
 function collectExtraTags(base, chosen, input) {
-  const tags = [...chosen];
-  if (input !== "") tags.push(...input.split(",").map(tag => tag.replace(/^ +| +$/g, "")));
-  const invalid = tags.find(tag => !validArchiveTag(tag));
-  if (invalid !== undefined) {
-    const label = invalid.length > 40 ? invalid.slice(0, 40) + "…" : invalid;
-    return {error: invalid ? `標籤「${label}」格式不符，請修正後再送出。` : "標籤不可為空，請修正後再送出。"};
+  const raw = input.replace(/[，、]/g, ",").replace(/(?:[ 　]*,)+[ 　]*$/, "");
+  const parts = raw === "" || /^[ 　]*$/.test(raw) ? [] : raw.split(",").map(tag => tag.replace(/^[ 　]+|[ 　]+$/g, ""));
+  const normalized = parts.map(tag => tag.toLowerCase().replace(/([a-z])[ 　]+(?=[a-z])/g, "$1-"));
+  const tags = [...chosen, ...normalized];
+  const invalid = tags.findIndex(tag => !validArchiveTag(tag));
+  if (invalid >= 0) {
+    const value = invalid < chosen.length ? tags[invalid] : parts[invalid-chosen.length];
+    const label = value.length > 40 ? value.slice(0, 40) + "…" : value;
+    return {error: value ? `標籤「${label}」不能用，請改成小寫英文、數字或連字號。` : "標籤不可為空，請填寫後再試一次。"};
   }
   const extraTags = [...new Set(tags)].filter(tag => !base.includes(tag));
-  return extraTags.length > 10 ? {error:"最多新增 10 個標籤，請減少後再送出。"} : {extraTags};
+  return extraTags.length > 10 ? {error:"最多新增 10 個標籤，請減少後再試一次。"} : {extraTags, normalized:normalized.join(", ")};
 }
 function buildArchiveIssueUrl(date, code, target, extraTags = []) {
   if (!validReportDate(date) || !validArchiveCode(code) || !["both","zotero"].includes(target)) throw new Error("典藏格式不符");
@@ -698,108 +695,323 @@ function buildArchiveIssueUrl(date, code, target, extraTags = []) {
     "&title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
 }
 
-const TARGET_KEY = "npo-daily-briefing:archive-target:v1";
-let archiveDialog, archivePending, archiveOpener, lastTarget = "both";
+const ARCHIVE_PREFIX = "npo-daily-briefing:";
+const TARGET_KEY = ARCHIVE_PREFIX + "archive-target:v1";
+const PICKS_KEY = ARCHIVE_PREFIX + "picks:v1";
+const PENDING_KEY = ARCHIVE_PREFIX + "pending:v1";
+const SENT_KEY = ARCHIVE_PREFIX + "sent:v1";
+const MAX_PICKS = 20, MAX_ISSUE_URL = 6000;
+const archiveMemory = new Map(), archiveVolatile = new Set();
+let archiveDialog, archivePending, archiveOpener, archiveView="", archiveListOrigin=false;
+let archiveDate="", archiveEntries=new Map(), storageWarning=false;
+
+function stored(key, fallback) {
+  if (archiveVolatile.has(key)) return archiveMemory.get(key) ?? fallback;
+  try {
+    const raw=localStorage.getItem(key);
+    return raw===null ? fallback : JSON.parse(raw);
+  } catch (_) {
+    // Corrupt JSON is an empty record; denied access also leaves this page usable.
+    try { localStorage.getItem(key); } catch (_) { storageWarning=true; return archiveMemory.get(key) ?? fallback; }
+    return fallback;
+  }
+}
+function saveStored(key, value) {
+  archiveMemory.set(key,value);
+  try {
+    localStorage.setItem(key,JSON.stringify(value));
+    archiveVolatile.delete(key);
+  } catch (_) { archiveVolatile.add(key); storageWarning=true; }
+}
+function lastArchiveTarget() {
+  // The previous single-item implementation stored a plain string.
+  try {
+    const raw=localStorage.getItem(TARGET_KEY);
+    if (!archiveVolatile.has(TARGET_KEY) && ["both","zotero"].includes(raw)) return raw;
+  } catch (_) { storageWarning=true; }
+  const target=stored(TARGET_KEY,"both");
+  return ["both","zotero"].includes(target)?target:"both";
+}
+function validDisplayString(value, limit=1000) {
+  return typeof value==="string" && value.trim() && value.length<=limit && !/[\r\n]/.test(value);
+}
+function displayTags(tags) {
+  return [...new Set(Array.isArray(tags)?tags.filter(t=>validDisplayString(t,200)):[])].slice(0,100);
+}
+function validateDisplay(raw) {
+  if (!raw || !validDisplayString(raw.title)) return null;
+  return {title:raw.title,tags:displayTags(raw.tags),
+    suggestions:[...new Set(Array.isArray(raw.suggestions)?raw.suggestions.filter(validArchiveTag):[])].slice(0,100)};
+}
+function validatePick(raw) {
+  if (!raw || !validReportDate(raw.date) || !validArchiveCode(raw.code) || !["both","zotero"].includes(raw.target) ||
+      !Array.isArray(raw.extraTags) || raw.extraTags.length>10 || !raw.extraTags.every(validArchiveTag)) return null;
+  const display=validateDisplay(raw);
+  if (!display) return null;
+  const current=validateDisplay(raw.current);
+  return {date:raw.date,code:raw.code,target:raw.target,extraTags:[...new Set(raw.extraTags)],...display,
+    rev:typeof raw.rev==="string" && raw.rev.length<=100?raw.rev:"",
+    changed:raw.changed===true,...(current?{current}:{})};
+}
+const pickKey = item => item.date+"|"+item.code;
+function validPicks(value) {
+  if (!Array.isArray(value)) return [];
+  const result=new Map();
+  for (const raw of value) {
+    const item=validatePick(raw);
+    if (item && !result.has(pickKey(item))) result.set(pickKey(item),item);
+  }
+  return [...result.values()].slice(0,MAX_PICKS);
+}
+function readPicks(){ return validPicks(stored(PICKS_KEY,[])); }
+function savePicks(picks){saveStored(PICKS_KEY,picks);}
+function revision(){return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);}
+function readSent() {
+  const value=stored(SENT_KEY,[]);
+  return Array.isArray(value)?value.filter(x=>x&&validReportDate(x.date)&&validArchiveCode(x.code)&&validDisplayString(x.title)).slice(-200):[];
+}
+function readPending() {
+  const value=stored(PENDING_KEY,null);
+  if (!value || !Array.isArray(value.items) || !value.items.length || value.items.length>MAX_PICKS) return null;
+  const items=validPicks(value.items);
+  return items.length===value.items.length && items.every(x=>!x.changed) && buildArchiveBatchIssueUrl(items).length<=MAX_ISSUE_URL?items:null;
+}
+function buildArchiveBatchIssueUrl(items) {
+  if (!Array.isArray(items) || items.length<1 || items.length>MAX_PICKS) throw new Error("典藏格式不符");
+  const body=items.map(item=>{
+    if (!validReportDate(item.date)||!validArchiveCode(item.code)||!["both","zotero"].includes(item.target)||
+        !Array.isArray(item.extraTags)||item.extraTags.length>10||!item.extraTags.every(validArchiveTag)) throw new Error("典藏格式不符");
+    const tags=[...new Set(item.extraTags)];
+    return `date: ${item.date}\ncode: ${item.code}\ntarget: ${item.target}`+(tags.length?`\ntags: ${tags.join(", ")}`:"");
+  }).join("\n\n");
+  return "https://github.com/simonyu26/npo-daily-briefing/issues/new?labels="+encodeURIComponent("典藏")+
+    "&title="+encodeURIComponent(`典藏 批次 ${items.length} 則`)+"&body="+encodeURIComponent(body);
+}
+function archiveSendPlan(picks) {
+  const eligible=picks.filter(p=>!p.changed), items=[];
+  for (const item of eligible) {
+    if (buildArchiveBatchIssueUrl([...items,item]).length>MAX_ISSUE_URL) break;
+    items.push(item);
+  }
+  return {items,eligible:eligible.length,url:items.length?buildArchiveBatchIssueUrl(items):""};
+}
+function snapshot(item,parent) {
+  return {title:item.titleZh || item.titleOrig || item.code,tags:archiveBaseTags(item,parent),
+    suggestions:suggestedArchiveTags(item,archiveBaseTags(item,parent))};
+}
+function reconcilePicks() {
+  const picks=readPicks(); let changed=false;
+  for (const pick of picks) {
+    if (pick.date!==archiveDate || !archiveEntries.has(pick.code)) continue;
+    const current=archiveEntries.get(pick.code), mismatch=pick.title!==current.title;
+    if (pick.changed!==mismatch || (mismatch && JSON.stringify(pick.current)!==JSON.stringify(current))) {
+      pick.changed=mismatch;pick.rev=revision();
+      if (mismatch) pick.current=current; else delete pick.current;
+      changed=true;
+    }
+  }
+  if(changed) savePicks(picks);
+  return picks;
+}
+function configureArchivePage(date, entries) {
+  archiveDate=date;
+  archiveEntries=new Map(entries.filter(e=>e.kind!=="paper" && validArchiveCode(e.item.code)).map(e=>[e.item.code,snapshot(e.item,e.parent)]));
+  reconcilePicks();
+  document.getElementById("picks-toggle")?.addEventListener("click",event=>openPickList(event.currentTarget));
+  window.addEventListener("storage",event=>{
+    if (![null,PICKS_KEY,PENDING_KEY,SENT_KEY].includes(event.key)) return;
+    reconcilePicks();refreshArchiveButtons();
+    if (archiveDialog?.open && archiveView==="list") renderPickList();
+    // Do not discard the current form's unsaved input or pending confirmation.
+  });
+  refreshArchiveButtons();
+}
+function refreshArchiveButtons() {
+  const picks=readPicks(),sent=readSent(),items=new Map(picks.map(p=>[pickKey(p),p]));
+  const toggle=document.getElementById("picks-toggle");
+  if(toggle) {toggle.textContent="典藏清單 "+picks.length;toggle.disabled=!picks.length&&!readPending();}
+  document.querySelectorAll("[data-picks-toggle]").forEach(b=>{b.textContent="已選 "+picks.length+" 則";b.disabled=!picks.length&&!readPending();});
+  document.querySelectorAll("[data-archive]").forEach(button=>{
+    const code=button.dataset.archive.toUpperCase(), key=archiveDate+"|"+code;
+    const chosen=items.has(key), complete=sent.some(x=>pickKey(x)===key && x.title===archiveEntries.get(code)?.title);
+    button.textContent=chosen?"✓ 已選入":complete?"已送出":"典藏";
+    button.setAttribute("aria-pressed",String(chosen));
+    button.classList.toggle("primary",false);
+  });
+  const status=document.getElementById("archive-status");
+  if(status)status.textContent=storageWarning?"這台裝置無法記住清單，請在離開前送出":"";
+}
 function archiveSelect(button, selected) {
-  button.setAttribute("aria-pressed", String(selected));
-  button.textContent = (selected ? "✓ " : "") + button.dataset.label;
+  button.setAttribute("aria-pressed",String(selected));
+  button.textContent=(selected?"✓ ":"")+button.dataset.label;
 }
 function setupArchiveDialog() {
-  if (archiveDialog) return archiveDialog;
-  archiveDialog = document.createElement("dialog");
-  archiveDialog.id = "tag-modal";
+  if(archiveDialog)return archiveDialog;
+  archiveDialog=document.createElement("dialog");
+  archiveDialog.id="tag-modal";
   archiveDialog.setAttribute("aria-labelledby","tag-modal-title");
-  archiveDialog.innerHTML = `
-    <h2 id="tag-modal-title" tabindex="-1">典藏</h2>
+  document.body.append(archiveDialog);
+  archiveDialog.addEventListener("cancel",event=>{event.preventDefault();cancelArchiveView();});
+  archiveDialog.addEventListener("close",()=>{
+    archivePending=null;archiveView="";
+    const target=archiveOpener?.isConnected&&!archiveOpener.disabled?archiveOpener:document.querySelector("#article:not([hidden]) #article-title") || document.querySelector("#masthead h1");
+    if(target){if(target.matches("h1"))target.tabIndex=-1;target.focus({preventScroll:true});}
+    archiveOpener=null;archiveListOrigin=false;
+  });
+  return archiveDialog;
+}
+function showArchiveView(html, view) {
+  const dialog=setupArchiveDialog();archiveView=view;
+  dialog.innerHTML=html;
+  if(!dialog.open)dialog.showModal();
+  dialog.scrollTop=0;
+  dialog.querySelector("#tag-modal-title").focus({preventScroll:true});
+  return dialog;
+}
+function warningMarkup(){return storageWarning?'<p class="dialog-note" role="status">這台裝置無法記住清單，請在離開前送出</p>':"";}
+function archiveForm(pick, original, fromList) {
+  archivePending={pick, key:original?pickKey(original):null, fromList, original, target:pick.target};
+  const sent=readSent().some(v=>pickKey(v)===pickKey(pick)&&v.title===pick.title);
+  const heading=original?"修改典藏":sent?"再次典藏":"典藏";
+  const chosen=pick.extraTags.filter(t=>pick.suggestions.includes(t)),custom=pick.extraTags.filter(t=>!chosen.includes(t));
+  const dialog=showArchiveView(`
+    <h2 id="tag-modal-title" tabindex="-1">${heading}</h2>
     <p id="modal-item-title" class="dialog-item"></p>
+    ${original?.changed?'<p class="dialog-note">內容已更換，請重新確認</p>':""}${warningMarkup()}
     <fieldset><legend>存到哪裡</legend><div class="archive-options">
       <button class="btn" type="button" data-target="both" data-label="筆記庫＋Zotero" aria-pressed="false">筆記庫＋Zotero</button>
       <button class="btn" type="button" data-target="zotero" data-label="僅 Zotero" aria-pressed="false">僅 Zotero</button>
     </div></fieldset>
     <fieldset><legend>自動加上</legend><div id="modal-base-tags" class="archive-options"></div></fieldset>
     <fieldset id="modal-suggested" hidden><legend>建議標籤</legend><div id="modal-sug-list" class="archive-options"></div></fieldset>
-    <fieldset>
-      <label for="modal-custom-tags">自己加標籤（選填）</label>
+    <fieldset><label for="modal-custom-tags">自己加標籤（選填）</label>
       <div id="modal-tag-error" role="alert"></div>
       <input id="modal-custom-tags" type="text" autocomplete="off" aria-describedby="modal-tag-error modal-tag-note">
       <p id="modal-tag-note" class="dialog-note">以逗號分隔，最多新增 10 個小寫英數及連字號標籤。標籤會公開，請不要寫私人內容。</p>
     </fieldset>
-    <div class="dialog-actions"><button type="button" class="btn primary" id="archive-confirm">前往 GitHub 送出</button>
-      <button type="button" class="btn" id="archive-cancel">取消</button></div>`;
-  document.body.append(archiveDialog);
-  archiveDialog.querySelectorAll("[data-target]").forEach(button => button.addEventListener("click", () => {
-    if (!archivePending) return;
-    archivePending.target = button.dataset.target;
-    archiveDialog.querySelectorAll("[data-target]").forEach(b => archiveSelect(b, b === button));
-  }));
-  archiveDialog.querySelector("#modal-sug-list").addEventListener("click", event => {
-    const button = event.target.closest("button[data-tag]");
-    if (button) archiveSelect(button, button.getAttribute("aria-pressed") !== "true");
+    <div class="dialog-actions"><button type="button" class="btn primary" id="archive-confirm">${original?"儲存修改":"加入清單"}</button>
+      ${original?'<button type="button" class="btn" id="archive-remove">從清單移除</button>':""}
+      <button type="button" class="btn" id="archive-cancel">取消</button></div>`,"form");
+  dialog.querySelector("#modal-item-title").textContent=pick.title;
+  dialog.querySelectorAll("[data-target]").forEach(b=>{
+    archiveSelect(b,b.dataset.target===pick.target);
+    b.addEventListener("click",()=>{archivePending.target=b.dataset.target;dialog.querySelectorAll("[data-target]").forEach(x=>archiveSelect(x,x===b));});
   });
-  archiveDialog.querySelector("#archive-confirm").addEventListener("click", confirmTagModal);
-  archiveDialog.querySelector("#archive-cancel").addEventListener("click", () => archiveDialog.close());
-  archiveDialog.querySelector("#modal-custom-tags").addEventListener("keydown", event => {
-    if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) {
-      event.preventDefault();
-      confirmTagModal();
-    }
-  });
-  archiveDialog.addEventListener("close", () => {
-    archivePending = null;
-    if (archiveOpener && archiveOpener.isConnected) archiveOpener.focus({preventScroll:true});
-    archiveOpener = null;
-  });
-  return archiveDialog;
-}
-function openTagModal(item, parent, date, opener = document.activeElement) {
-  const dialog = setupArchiveDialog();
-  if (dialog.open) return;
-  try {
-    const stored = localStorage.getItem(TARGET_KEY);
-    if (["both","zotero"].includes(stored)) lastTarget = stored;
-  } catch (_) { /* storage may be disabled; current session still works */ }
-  const tags = archiveBaseTags(item, parent);
-  archivePending = {date, code:item.code, target:lastTarget, tags};
-  archiveOpener = opener;
-  dialog.querySelector("#modal-item-title").textContent = item.titleZh || item.code;
-  dialog.querySelectorAll("[data-target]").forEach(b => archiveSelect(b, b.dataset.target === lastTarget));
-  dialog.querySelector("#modal-base-tags").innerHTML = tags.map(tag => `<span class="tag-chip">${escapeHtml(tag)}</span>`).join("");
-  const suggestions = suggestedArchiveTags(item, tags);
-  dialog.querySelector("#modal-suggested").hidden = !suggestions.length;
-  dialog.querySelector("#modal-sug-list").innerHTML = suggestions.map(tag =>
+  dialog.querySelector("#modal-base-tags").innerHTML=pick.tags.map(tag=>`<span class="tag-chip">${escapeHtml(tag)}</span>`).join("");
+  dialog.querySelector("#modal-suggested").hidden=!pick.suggestions.length;
+  dialog.querySelector("#modal-sug-list").innerHTML=pick.suggestions.map(tag=>
     `<button type="button" class="btn" data-tag="${escapeHtml(tag)}" data-label="${escapeHtml(tag)}" aria-pressed="false">${escapeHtml(tag)}</button>`).join("");
-  dialog.querySelector("#modal-custom-tags").value = "";
-  dialog.querySelector("#modal-tag-error").textContent = "";
-  dialog.showModal();
-  dialog.querySelector("#tag-modal-title").focus();
+  dialog.querySelectorAll("[data-tag]").forEach(b=>{
+    archiveSelect(b,chosen.includes(b.dataset.tag));
+    b.addEventListener("click",()=>archiveSelect(b,b.getAttribute("aria-pressed")!=="true"));
+  });
+  const input=dialog.querySelector("#modal-custom-tags");input.value=custom.join(", ");
+  input.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.isComposing&&event.keyCode!==229){event.preventDefault();confirmTagModal();}});
+  dialog.querySelector("#archive-confirm").addEventListener("click",confirmTagModal);
+  dialog.querySelector("#archive-cancel").addEventListener("click",cancelArchiveView);
+  dialog.querySelector("#archive-remove")?.addEventListener("click",()=>removePick(archivePending.key,fromList));
 }
-function showArchiveError(error, input, message) {
-  error.textContent = message;
-  input.focus({preventScroll:true});
-  input.scrollIntoView({block:"nearest"});
-  error.scrollIntoView({block:"nearest"});
+function openTagModal(item,parent,date,opener=document.activeElement) {
+  if(setupArchiveDialog().open)return;
+  archiveOpener=opener;archiveListOrigin=false;
+  const original=reconcilePicks().find(p=>p.date===date&&p.code===item.code);
+  archiveForm({date,code:item.code,target:original?.target||lastArchiveTarget(),extraTags:original?.extraTags||[],...snapshot(item,parent)},original,false);
+}
+function showArchiveError(error,input,message) {
+  error.textContent=message;input.focus({preventScroll:true});
+  input.scrollIntoView({block:"nearest"});error.scrollIntoView({block:"nearest"});
 }
 function confirmTagModal() {
-  if (!archivePending || !archiveDialog.open) return;
-  const error = archiveDialog.querySelector("#modal-tag-error");
-  const input = archiveDialog.querySelector("#modal-custom-tags");
-  const chosen = Array.from(archiveDialog.querySelectorAll("[data-tag][aria-pressed=true]"), button => button.dataset.tag);
-  const result = collectExtraTags(archivePending.tags, chosen, input.value);
-  if (result.error) {
-    showArchiveError(error, input, result.error);
-    return;
+  if(!archivePending||archiveView!=="form"||!archiveDialog.open)return;
+  const error=archiveDialog.querySelector("#modal-tag-error"),input=archiveDialog.querySelector("#modal-custom-tags");
+  const chosen=Array.from(archiveDialog.querySelectorAll("[data-tag][aria-pressed=true]"),b=>b.dataset.tag);
+  const {pick,target,fromList}=archivePending,result=collectExtraTags(pick.tags,chosen,input.value);
+  if(result.error){showArchiveError(error,input,result.error);return;}
+  input.value=result.normalized;
+  const latest=reconcilePicks(), index=latest.findIndex(p=>pickKey(p)===pickKey(pick));
+  if(index<0&&latest.length>=MAX_PICKS){showArchiveError(error,input,"清單已滿 20 則，請先送出。");return;}
+  // A simultaneous content replacement must be reviewed rather than overwritten.
+  if(index>=0 && latest[index].changed && latest[index].current?.title!==pick.title){
+    showArchiveError(error,input,"內容已更換，請取消後重新修改。");return;
   }
-  try {
-    const url = buildArchiveIssueUrl(archivePending.date, archivePending.code, archivePending.target, result.extraTags);
-    lastTarget = archivePending.target;
-    try { localStorage.setItem(TARGET_KEY, lastTarget); } catch (_) { }
-    window.open(url, "_blank", "noopener");
-    archiveDialog.close();
-    const status = document.getElementById("archive-status");
-    if (status) status.textContent = "請在 GitHub 按 Submit，才會送出典藏要求；完成後請看 issue 回覆。";
-  } catch (_) {
-    showArchiveError(error, input, "典藏格式不符，請確認後再送出。");
-  }
+  const item=validatePick({...pick,target,extraTags:result.extraTags,rev:revision(),changed:false,current:null});
+  if(!item){showArchiveError(error,input,"典藏格式不符，請確認後再試一次。");return;}
+  if(index>=0)latest[index]=item;else latest.push(item);
+  savePicks(latest);saveStored(TARGET_KEY,item.target);
+  archivePending=null;refreshArchiveButtons();
+  if(fromList)renderPickList(pickKey(item));else archiveDialog.close();
+}
+function openPickList(opener) {
+  if(setupArchiveDialog().open)return;
+  archiveOpener=opener;archiveListOrigin=true;
+  if(readPending())renderConfirmation();else renderPickList();
+}
+function cancelArchiveView() {
+  if(archiveView==="form"&&archivePending?.fromList){const key=archivePending.key;archivePending=null;renderPickList(key);}
+  else archiveDialog.close();
+}
+function removePick(key,fromList=true) {
+  const picks=reconcilePicks(),index=picks.findIndex(p=>pickKey(p)===key);
+  if(index>=0)picks.splice(index,1);
+  savePicks(picks);archivePending=null;refreshArchiveButtons();
+  if(!picks.length||!fromList)archiveDialog.close();
+  else renderPickList(picks[index]?pickKey(picks[index]):null);
+}
+function editPick(key) {
+  const item=reconcilePicks().find(p=>pickKey(p)===key);
+  if(!item){renderPickList();return;}
+  const info=archiveDate===item.date&&archiveEntries.has(item.code)?archiveEntries.get(item.code):item.current||item;
+  archiveForm({...item,...info,changed:false},item,true);
+}
+function renderPickList(focusKey=null) {
+  const picks=reconcilePicks(), plan=archiveSendPlan(picks),crossDate=new Set(picks.map(p=>p.date)).size>1;
+  const extra=plan.eligible-plan.items.length;
+  const dialog=showArchiveView(`<h2 id="tag-modal-title" tabindex="-1">典藏清單 ${picks.length}</h2>${warningMarkup()}
+    <div id="pick-rows">${picks.map(p=>`<section class="pick-row" data-key="${escapeHtml(pickKey(p))}">
+      <div class="pick-details"><h3>${escapeHtml(p.title)}</h3>
+      <p class="dialog-note">${crossDate||p.date!==archiveDate?escapeHtml(p.date)+"・":""}${p.target==="both"?"筆記庫＋Zotero":"僅 Zotero"}</p>
+      ${p.changed?'<p class="pick-warning">內容已更換，請重新確認</p>':""}
+      <div class="archive-options">${[...new Set([...p.tags,...p.extraTags])].map(t=>`<span class="tag-chip">${escapeHtml(t)}</span>`).join("")}</div></div>
+      <div class="pick-row-actions"><button type="button" class="btn pick-edit">修改</button><button type="button" class="btn pick-remove">移除</button></div></section>`).join("")}</div>
+    ${picks.some(p=>p.changed)?'<p class="dialog-note">'+(plan.items.length?"內容已更換的項目須重新確認，其他項目仍可送出。":"請先按「修改」確認內容，才能送出。")+'</p>':""}
+    <div class="dialog-actions">${extra>0?`<p class="dialog-note pick-length-note">網址長度限制，其餘 ${extra} 則留在清單。</p>`:""}<button type="button" class="btn primary" id="picks-send"${plan.items.length?"":" disabled"}>${extra>0?"先送前 "+plan.items.length+" 則":"送出 "+plan.items.length+" 則"}</button><button class="btn" type="button" id="picks-close">關閉</button></div>`,"list");
+  dialog.querySelectorAll(".pick-row").forEach(row=>{
+    row.querySelector(".pick-edit").addEventListener("click",()=>editPick(row.dataset.key));
+    row.querySelector(".pick-remove").addEventListener("click",()=>removePick(row.dataset.key));
+  });
+  dialog.querySelector("#picks-close").addEventListener("click",()=>dialog.close());
+  dialog.querySelector("#picks-send").addEventListener("click",sendPicks);
+  if(focusKey)Array.from(dialog.querySelectorAll(".pick-row")).find(row=>row.dataset.key===focusKey)?.querySelector(".pick-edit").focus();
+}
+function sendPicks() {
+  const plan=archiveSendPlan(reconcilePicks());
+  if(!plan.items.length){renderPickList();return;}
+  saveStored(PENDING_KEY,{items:plan.items});
+  window.open(plan.url,"_blank","noopener");
+  renderConfirmation();
+}
+function renderConfirmation() {
+  const items=readPending();
+  if(!items){renderPickList();return;}
+  const dialog=showArchiveView(`<h2 id="tag-modal-title" class="submit-confirm-title" tabindex="-1">在 GitHub 按下 Submit 了嗎？</h2>
+    <p class="dialog-item">本次送出 ${items.length} 則</p>${warningMarkup()}
+    <div class="dialog-actions"><button type="button" class="btn primary" id="picks-submitted">已送出</button><button type="button" class="btn" id="picks-not-yet">還沒</button></div>
+    <a class="retry-github" target="_blank" rel="noopener noreferrer" href="${escapeHtml(buildArchiveBatchIssueUrl(items))}">再開一次 GitHub</a>`,"confirm");
+  dialog.querySelector("#picks-submitted").addEventListener("click",()=>{
+    const sent=readSent(), snapshots=new Map(items.map(p=>[pickKey(p),p]));
+    const remaining=reconcilePicks().filter(p=>{
+      const former=snapshots.get(pickKey(p));
+      return !former||JSON.stringify(p)!==JSON.stringify(former);
+    });
+    for(const item of items){
+      const i=sent.findIndex(x=>pickKey(x)===pickKey(item));if(i>=0)sent.splice(i,1);
+      sent.push({date:item.date,code:item.code,title:item.title});
+    }
+    savePicks(remaining);saveStored(SENT_KEY,sent.slice(-200));
+    if(JSON.stringify(readPending())===JSON.stringify(items))saveStored(PENDING_KEY,null);
+    refreshArchiveButtons();if(remaining.length)renderPickList();else dialog.close();
+  });
+  dialog.querySelector("#picks-not-yet").addEventListener("click",()=>{if(JSON.stringify(readPending())===JSON.stringify(items))saveStored(PENDING_KEY,null);renderPickList();});
 }
 
 /* __ARCHIVE_COMMON_JS_END__ */
@@ -866,7 +1078,7 @@ function backfillNote(item) {
 }
 const headline = selectHeadline(ARTICLES);
 const briefs = ARTICLES.filter(item => item !== headline);
-const papers = list(PAPERS);
+const papers = list(PAPERS).filter(item => item && typeof item === "object" && !Array.isArray(item));
 const refs = ARTICLES.flatMap(parent => list(parent.refs).map(item => ({item,parent,kind:"ref"})));
 const reading = [...(headline ? [{item:headline,kind:"main"}] : []),
   ...briefs.map(item=>({item,kind:"main"})), ...papers.map(item=>({item,kind:"paper"})), ...refs];
@@ -883,7 +1095,7 @@ function titleLink(item, short = false, extra = "") {
 function archiveButton(item, kind, primary = false) {
   // PAP archive support is a later backend feature, not part of this PR.
   const code = codeOf(item);
-  return kind !== "paper" && code ? `<button type="button" class="btn keep${primary ? " primary" : ""}" data-archive="${code}">典藏</button>` : "";
+  return kind !== "paper" && code ? `<button type="button" class="btn keep" data-archive="${code}">典藏</button>` : "";
 }
 function leadMarkup(item) {
   const title = present(item.shortTitle) ? item.shortTitle : item.titleZh || "";
@@ -1019,7 +1231,7 @@ function renderArticle(entry) {
     ${present(item.authors) ? `<p class="meta">${escapeHtml(item.authors)}</p>` : ""}
     ${articleBody(entry)}
     <div class="article-actions">${archiveButton(item,kind,true)}
-      ${next ? `<a class="btn next" data-read="${codeOf(next.item)}" href="#${codeOf(next.item)}">下一則</a>` : '<button class="btn next" type="button" data-back>看完，回頭版</button>'}</div></div>`;
+      ${next ? `<a class="btn next" data-read="${codeOf(next.item)}" href="#${codeOf(next.item)}">下一則</a>` : '<button class="btn next" type="button" data-back>看完，回頭版</button>'}<button type="button" class="btn" data-picks-toggle disabled>已選 0 則</button></div></div>`;
 }
 let currentCode = "";
 function showView(code, restore = null) {
@@ -1031,6 +1243,7 @@ function showView(code, restore = null) {
   currentCode = entry ? code : "";
   if (entry) {
     renderArticle(entry);
+    refreshArchiveButtons();
     window.scrollTo(0,0);
     document.getElementById("article-title").focus({preventScroll:true});
   } else if (restore) {
@@ -1078,10 +1291,12 @@ function initBriefing() {
   } else mastheadDate.textContent = [date,BRIEFING_META.weekday].filter(Boolean).join(" ");
   document.getElementById("masthead-topic").textContent = String(BRIEFING_META.topic || "").replace(/^週[一二三四五六日]\s*[｜|]\s*/,"");
   renderFront();
+  configureArchivePage(BRIEFING_META.date,reading);
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   const hash = location.hash.slice(1).toLowerCase();
   if (!history.state?.briefing) history.replaceState({briefing:true,view:byCode.has(hash)?"article":"front",scroll:0},"");
   syncLocation();
+  refreshArchiveButtons();
   document.addEventListener("click",event=>{
     const reader = event.target.closest("[data-read]");
     if (reader && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
@@ -1095,6 +1310,8 @@ function initBriefing() {
       if (entry && entry.kind !== "paper") openTagModal(entry.item,entry.parent,BRIEFING_META.date,button);
       return;
     }
+    const picksButton=event.target.closest("[data-picks-toggle]");
+    if (picksButton) { openPickList(picksButton); return; }
     if (event.target.closest("[data-back]")) returnFront();
   });
   window.addEventListener("popstate",syncLocation);
@@ -1105,7 +1322,7 @@ function initBriefing() {
 document.addEventListener("DOMContentLoaded", initBriefing);
 </script>
 <!-- GROUNDING_FOOTER_START -->
-<footer id="grounding-exclusions">今日已排除 1 筆：引句無法在來源文字找到</footer>
+<footer id="grounding-exclusions">今日已排除 1 筆：未找到合格延伸文獻</footer>
 <!-- GROUNDING_FOOTER_END -->
 </body>
 </html>

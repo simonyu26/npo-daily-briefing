@@ -1,0 +1,332 @@
+{
+  "date": "2026-12-31",
+  "title": "NPO 每日深度晨報（2026-12-31 週四｜策略募款與捐款人行為 - 100% 防幻覺實證核驗版）",
+  "weekday": "星期四",
+  "topic": "週四｜策略募款與捐款人行為",
+  "theme_en": "Fundraising & Philanthropy Trends",
+  "articles": [
+    {
+      "code": "FOC-1",
+      "titleZh": "打破強制與自願的邊界：從非洲「黑稅」與非正式互助圈翻轉傳統慈善的流動邏輯",
+      "titleOrig": "No such thing as forced philanthropy?",
+      "shortTitle": "重新定義義務與非正式慈善",
+      "authors": "Alliance Magazine",
+      "publisher": "Alliance Magazine",
+      "pubDate": "2026-12-21",
+      "year": 2026,
+      "doi": "",
+      "url": "https://www.alliancemagazine.org/blog/no-such-thing-as-forced-philanthropy/",
+      "tags": [
+        "strategy",
+        "innovation",
+        "global"
+      ],
+      "concepts": [
+        "[[社群互助機制]]",
+        "[[社會期待與捐贈義務]]",
+        "[[非正式非營利金融]]"
+      ],
+      "action": "下週可以做的一件事：檢視組織募款論述，設計符合特定社群文化規範與關係互惠機集的募款專案，而非單一強調無償利他。",
+      "tldr": "探討非洲普遍存在的黑稅（Black Tax）與非正式互助體系，指出傳統慈善界將捐款過度定義為絕對自願，忽視了全球普遍存在的社會義務與社群風險池運作。",
+      "critiques": [
+        "【組織內部運作盲點】傳統 NPO 往往固守「自願捐款」的單一架構，忽視了社群內部本就運作良好的非正式互助網絡與關係約束力，導致設計的募款方案無法對接在地真實的互惠心理。",
+        "【在地制度與實務借鏡】專業機構若忽視傳統互助圈（如 stokvel 或互助會）的風險分散價值，強行以西方大型基金會模式取代在地制度，可能破壞原生社群網絡的彈性與信任基礎。"
+      ],
+      "consultant": "建議 NPO 決策層：(1) 重新梳理組織推動之服務是否能結合傳統社群網絡的互助機制；(2) 募款策略應考量「關係互惠」與「社群榮譽感」，提供符合在地社會期待的捐款反饋體系。",
+      "teachingQ": "當社群內部的「義務型捐贈」效率高於機構型慈善時，NPO 該如何定價自身的不可替代性？",
+      "relevance": "高",
+      "region": "🇺🇸 國際智庫與前沿管理",
+      "focusLabel": "FOCUS 01 國際",
+      "sourceRegion": "intl",
+      "isBackfill": false,
+      "bullets": [
+        {
+          "text": "【資源配置與服務成效】非正式社會安全網承擔緊急資助功能：在許多非洲社群中，民眾每月透過照顧親友、支付學費、醫療費與喪葬費進行龐大的資金流動。這種非機構化的資源再分配雖然帶有社會壓力，卻能在沒有補助計畫到達前，快速回應緊急需求。",
+          "quote": "Across the continent, ordinary people move enormous amounts of money to others every single month, not through formal giving institutions, but through obligation."
+        },
+        {
+          "text": "【治理制度與組織應變】社會期待 blurring 強制與利他的界線：傳統慈善強調自由選擇與自願性，但在喪禮簽名簿等公開場域中，捐款金額與姓名被公佈，形成了強烈的社會規範約束。這種社會期待在全球普遍存在，只是非洲地區更直白地體現了這一點。",
+          "quote": "The definition of philanthropy leans on one idea: giving is voluntary. You choose the cause, the amount, and the moment. Choice is what makes it generous. But ask anyone who has stood in a funeral home with a donation book open in front of them and the pressure is very different."
+        },
+        {
+          "text": "【協作機制與利害關係人】非正式互助金融運作為社群風險儲蓄池：如迦納的 susu、南非的 stokvel、肯亞的 harambee 與衣索比亞的 equb，均展現出將今日的付出轉化為未來保障的共濟制度，具體扮演了微型保險與儲蓄信用系統的角色。",
+          "quote": "This is why so many African communities have built versions of the same instinct: the susu in Ghana (informal rotating savings and credit system); the stokvel in South Africa (a member-run rotating savings and investment club including 11 to 11.5 million people , approximately 40 percent of the adult population); the harambee in Kenya (community self-help and collective fundraising); the equb in Ethiopia (traditional rotating savings and credit association)."
+        }
+      ],
+      "refs": [
+        {
+          "code": "REF-1A",
+          "titleZh": "超越「識字聖戰」：新殖民主義、非營利工業複合體與撤資的可能性",
+          "titleOrig": "Beyond 'Literacy Crusading': Neocolonialism, the Nonprofit Industrial Complex, and Possibilities of Divestment",
+          "authors": "Anna Zeemont",
+          "journal": "Community Literacy Journal",
+          "year": 2021,
+          "doi": "10.25148/clj.15.1.009365",
+          "url": "https://doi.org/10.25148/clj.15.1.009365",
+          "abstractZh": "本文探討種族主義、排外主義、士紳化與資本主義等結構力如何塑造社區識字教育。以舊金山一家 K-12 識字 NPO 為例，分析組織論述如何貶低在地社區的主體性與識字能力，並提出擺脫新殖民主義與非營利工業複合體的實踐路徑。",
+          "abstractOrig": "This article highlights how contemporary structural forces-the intertwined systems of racism, xenophobia, gentrification, and capitalism-have material consequences for the nature of community literacy education. As a case study, I interrogate the rhetoric and infrastructure of a San Francisco K-12 literacy nonprofit in the context of tech-boom gentrification, triggering the mass displacement of Latinx residents.I locate the nonprofit in longer histories of settler colonialism and migration in the Bay Area to analyze how the organization's rhetoric-the founder's TED talk, its website, the mural on the building's façade-are structured by racist logics that devalue and homogenize the literacy and agency of the local community, perpetuating white \"possessive investments\" (Lipsitz) in land, literacy, and education. Drawing on abolitionist and decolonial education theory, I prose a praxis encouraging literacy scholar-practitioners to question and ultimately divest from institutional rhetorics and funding sources that continue to forward racism, xenophobia, imperialism, and raciolinguistic supremacy built upon them.",
+          "point": "機構化非營利組織常主導社會服務話語權，並以外來者的優越視角同質化在地社區，無視在地居民現有的主體性與互助機制。",
+          "value": "對《重新定義義務與非正式慈善》形成關鍵學術批判，提醒 NPO 在引入外部資源時，不能抹煞社群原有的互助安全網與自發動能。",
+          "deep": "深入揭示了「外來機構慈善」與「在地社群互助」之間的權力不對等，指出機構落入非營利工業複合體陷阱後容易剝奪在地主體權益。",
+          "bullets": [],
+          "refs": []
+        },
+        {
+          "code": "REF-1B",
+          "titleZh": "巴爾的摩市非營利組織領導力：非營利領導力動態與多元化議題之分析",
+          "titleOrig": "Baltimore City Nonprofit Leadership: an analysis of the dynamics of nonprofit leadership and issues of diversity",
+          "authors": "Dickey, Dexter Allan",
+          "journal": "Maryland Shared Open Access Repository (USMAI Consortium)",
+          "year": 2012,
+          "doi": "10.13016/m2bn6k",
+          "url": "https://doi.org/10.13016/m2bn6k",
+          "abstractZh": "本研究調查美國巴爾的摩市非營利組織領導者對多元化議題的反應，探討領導層缺乏多元性對資源獲取與組織運作的深遠影響。",
+          "abstractOrig": "Nonprofit organizations 501(c) (3)'s serve as valuable assets in their communities. They utilize various revenue and resource streams to accomplish their missions. Many have board members, executives, managers, staff (paid and unpaid), and volunteer employees. Stakeholders in and around the city have a vested interest in contributing to and/or receiving services nonprofits offer. Nonprofit organizations possess a wide variety of functions and structures. They serve many purposes within their communities. Their leaders should possess personal and professional experiences that would benefit a diverse population of citizens. This descriptive study is designed to examine various issues of diversity as they relate to Baltimore City nonprofit leaders. How leaders respond to issues of diversity in Baltimore City is crucial to the existence and effective performance of nonprofits. Dealing with disparities of diversity in leadership positions within their organizations is important to future revenue and resource acquisition. Baltimore City nonprofit leader responses to diversity issues and disparities (i.e., lack of diversity or underrepresentation in leadership) may yield key findings to help determine how demographic changes affect their organizations and what their perspectives are toward changing the current climate of minority leadership disparity. Embracing or resisting change can easily be determined by the way in which current leaders view diversity. Their views have a profound impact on future leadership transitions within nonprofits. One of the best ways to analyze such vi",
+          "point": "非營利組織領導層的代表性與多元化程度，直接影響其組織回應多元社群需求及獲取未來資源的能力。",
+          "value": "呼應《重新定義義務與非正式慈善》中關於理解少數與在地社群運作價值的訴求，強調領導階層多樣性對理解在地文化約束力的重要性。",
+          "deep": "解析了決策層的背景偏誤如何導致組織無法感知多元捐款模式與社群文化中的真實動機，從而阻礙資源鏈結。",
+          "bullets": [],
+          "refs": []
+        }
+      ]
+    },
+    {
+      "code": "FOC-2",
+      "titleZh": "跨國催化型資助與風險資本：卡達與蓋茲基金會深化南方國家婦幼醫療創新夥伴關係",
+      "titleOrig": "Qatar and Gates Foundation deepen ties on maternal healthcare",
+      "shortTitle": "卡達與蓋茲深化婦幼健康合作",
+      "authors": "Shafi Musaddique",
+      "publisher": "Alliance Magazine",
+      "pubDate": "2026-12-28",
+      "year": 2026,
+      "doi": "",
+      "url": "https://www.alliancemagazine.org/blog/qatar-and-gates-foundation-deepen-ties-on-maternal-healthcare/",
+      "tags": [
+        "strategy",
+        "innovation",
+        "global"
+      ],
+      "concepts": [
+        "[風險資本投資]",
+        "[南南合作平台]",
+        "[創新醫療融資]"
+      ],
+      "action": "下週可以做的一件事：盤點組織現有核心技術或創新服務，定位出專屬的「風險資本」試驗範疇，向企業或家族基金會尋求早期催化資金。",
+      "tldr": "卡達與蓋茲基金會擴大在非洲與南亞的婦幼健康合作，強調透過風險資本、AI超音波技術與混合融資平台，催化政府主導的公共衛生體系升級。",
+      "critiques": [
+        "【組織內部運作盲點】許多 NPO 習慣將慈善資源視為常態運營資金，缺乏將其定位為「實驗與驗證資本」的策略思維，導致專案長期依賴贊助而無法由政府政策接棒。",
+        "【在地制度與實務借鏡】跨國多邊合作平台若流於高層會談，缺乏在地公私立醫療體系的法規調適與基層衛生人員培訓，創新技術（如 AI 診斷）將難以落地成實質服務。"
+      ],
+      "consultant": "建議 NPO 決策層：(1) 在擬定大型募款計畫時，應清楚劃分「風險資本驗證期」與「規模化轉移期」；(2) 積極建立與政府倡議、多邊機構交流的常態工作小組，確保創新成果能被公共政策吸收。",
+      "teachingQ": "慈善資金應如何定位自身的「退場機制」，才能有效催化政府承接長期的公共服務負擔？",
+      "relevance": "高",
+      "region": "🇺🇸 國際智庫與前沿管理",
+      "focusLabel": "FOCUS 02 國際",
+      "sourceRegion": "intl",
+      "isBackfill": false,
+      "bullets": [
+        {
+          "text": "【資源配置與服務成效】重點布局高科技醫療與混合融資模式：雙方共同探索具人工智慧（AI）功能的超音波技術與創新醫療融資管道，協助非洲及南亞國家提升孕產婦與嬰幼兒的健康成效。",
+          "quote": "According to Hari Menon, president of global growth and opportunity at the Gates Foundation, the US-based foundation and Qatar are exploring AI-powered ultrasound technology and innovative healthcare financing."
+        },
+        {
+          "text": "【治理制度與組織應變】建立跨國常態化政策與技術對接平台：透過 2024 年發起的多邊南南合作平台「杜哈健康倡議」（Doha Health Initiative），串聯全球南方 9 個國家、世界衛生組織（WHO）與伊斯蘭開發銀行，實施每季工作小組會議與技術大師班。",
+          "quote": "The Doha Health Initiative, a South–South health policy and cooperation platform launched in 2024 by the Middle East Council on Global Affairs in partnership with the Gates Foundation and the Qatari government, brings together nine Global South countries."
+        },
+        {
+          "text": "【協作機制與利害關係人】定位慈善資金為政府公共支出的風險催化資本：蓋茲基金會主管明確定位慈善組織的角色並非取代政府或國際援助支出，而是提供風險資本、投資早期創新、驗證實證並降低成本，進而撬動更廣泛的公共與多邊資金。",
+          "quote": "Governments remain the principal funders of public healthcare. Philanthropy cannot replace government spending or international development assistance. Our distinctive role is to provide risk capital, invest in early-stage innovation, generate evidence, reduce costs and mobilise additional financing"
+        }
+      ],
+      "refs": [
+        {
+          "code": "REF-2A",
+          "titleZh": "美國基金會與全球慈善時代：巴西在資助競賽中的表現",
+          "titleOrig": "American Foundations and the Age of Global Philanthropy: How Brazil Fares in the Grant$ Race",
+          "authors": "Lisa Jasinski, Coreen Davis, Patrícia Somers",
+          "journal": "Educação",
+          "year": 2016,
+          "doi": "10.15448/1981-2582.2016.2.21946",
+          "url": "https://doi.org/10.15448/1981-2582.2016.2.21946",
+          "abstractZh": "本研究分析 2006 至 2012 年金融危機期間，美國私立基金會資助巴西 NGO 與教育機構的流向與變動，揭示國際資助偏好的議題及其面對經濟衰退時的耐受度。",
+          "abstractOrig": "This article examines U.S. private foundation giving to non-governmental organizations (NGOs) and educational institutions in Brazil during and after the global recession (2006-2012). Using a national database of grants, the authors identify the U.S. private foundations that give the most money to Brazil, name the causes that receive the most international support, and identify how foundation giving in Brazil has been impacted by the worldwide financial crisis. The sections of the article describe the history of funding to education, the research literature on global philanthropy, the methodology for the study, the results, and recommendations to Brazilian scholars on how to more effectively pursue grants.",
+          "point": "大型私人基金會的跨國資助往往高度集中於特定領域與策略合作者，且易受全球宏觀經濟衝擊與基金會自身戰略轉移影響。",
+          "value": "對照《卡達與蓋茲深化婦幼健康合作》，提醒各國 NPO 在尋求跨國基金會風險資本時，需建立長期可持續的在地共同資助機制，避免戰略斷層。",
+          "deep": "深入解析國際基金會資金的結構性偏好，揭示若缺乏在地政府的匹配資金，單靠跨國資助無法建立永續系統。",
+          "bullets": [],
+          "refs": []
+        },
+        {
+          "code": "REF-2B",
+          "titleZh": "宏觀經濟對百萬美元級鉅額捐款的影響研究",
+          "titleOrig": "Economic Effects on Million Dollar Giving",
+          "authors": "Una O. Osili, Jacqueline Ackerman, Yannan Li",
+          "journal": "Nonprofit and Voluntary Sector Quarterly",
+          "year": 2019,
+          "doi": "10.1177/0899764018800791",
+          "url": "https://doi.org/10.1177/0899764018800791",
+          "abstractZh": "本研究利用美國百萬美元捐款資料庫，分析景氣循環對個人、企業與基金會大額捐贈的影響。研究發現基金會資助具備反景氣循環特性，而個人大額捐贈對經濟景氣極為敏感。",
+          "abstractOrig": "This study investigates the impact of economic conditions on the number of charitable gifts of 1 million dollars or more within the United States using the Million Dollar List (MDL) data set. We investigate key donor types—individuals, corporations, and foundations—using quarterly data. Results indicate that individual donors are significantly responsive to underlying economic conditions, foundation giving tends to be countercyclical, and corporate giving is less closely linked with aggregate macroeconomic conditions. We also find that economic conditions vary in their influence on million dollar giving to subsectors, and gifts to public benefit and human services organizations increase significantly during periods of recession, holding other factors constant. In contrast, million dollar giving to arts and education organizations is significantly associated with favorable economic conditions, holding other factors constant. Findings have direct implications for philanthropists, fundraisers, and policy makers as they seek to understand how economic conditions affect large gifts.",
+          "point": "基金會的資助行為相較於個人捐款更具「反景氣循環（countercyclical）」特性，能在經濟衰退時期發揮安定社會與風險承擔功能。",
+          "value": "佐證了《卡達與蓋茲深化婦幼健康合作》中基金會承擔「風險資本」的角色，說明大型基金會在面對極端環境時投入公共服務的戰略防禦價值。",
+          "deep": "實證說明不同捐款來源（個人 vs. 基金會 vs. 企業）在景氣波動中的互補機制，為 NPO 規劃抗風險多元收入結構提供依據。",
+          "bullets": [],
+          "refs": []
+        }
+      ]
+    },
+    {
+      "code": "FOC-3",
+      "titleZh": "擺脫慈善撫慰落入權利保障：從庇護工場轉型、CRPD 檢視到障礙者社區自決",
+      "titleOrig": "New Otika／庇護工場要轉型？談社福團體的負擔、身心障礙者的職場轉銜",
+      "shortTitle": "社福轉型與身障職場轉銜",
+      "authors": "Right Plus 多多益善編輯部",
+      "publisher": "Right Plus 多多益善",
+      "pubDate": "2026-12-30",
+      "year": 2026,
+      "doi": "",
+      "url": "https://rightplus.org/2026/12/30/sheltered-workshop-2/",
+      "tags": [
+        "taiwan",
+        "policy",
+        "advocacy"
+      ],
+      "concepts": [
+        "[庇護工場轉型]",
+        "[CRPD權利保障]",
+        "[社區自決與轉銜]"
+      ],
+      "action": "下週可以做的一件事：重新審視組織服務對象的「自決機制」，確保服務計畫書包含使用者直接參與決策的具體流程。",
+      "tldr": "針對台灣庇護工場轉型困境、身障者職場轉銜、企業志工參與、CRPD審查及失智與心智障礙者的社區自決進行綜合探討，主張單靠善意不足以改變生活，政府與機構應落實權利保障。",
+      "critiques": [
+        "【組織內部運作盲點】許多國內社福機構過度依賴傳統庇護工場與代工模式，忽視職場轉銜需要的個案自決與社區支持網絡建構，導致服務陷入低薪與無法獨立的惡性循環。",
+        "【在地制度與實務借鏡】政府過度將障礙者照顧責任委外給社福團體，若無相應的法規彈性與轉銜資源注入，社福機構將承受過重負擔而難以推動轉型創新。"
+      ],
+      "consultant": "建議 NPO 決策層：(1) 在服務設計中全面導入「個人自決」與「社區融合」指標；(2) 重新設計企業志工參與方案，引導企業員工從社區視角參與倡議，而非僅提供一次性勞力。",
+      "teachingQ": "當公部門對 NPO 的委辦績效要求仍停留在「保護人數」時，組織該如何爭取轉向「轉銜與社區生活自決」的評鑑指標？",
+      "relevance": "高",
+      "region": "🇹🇼 台灣在地實踐與法規責信",
+      "focusLabel": "FOCUS 03 台灣",
+      "sourceRegion": "tw",
+      "isBackfill": false,
+      "bullets": [
+        {
+          "text": "【資源配置與服務成效】從單純保護性就業轉向職場轉銜與自決：檢討庇護工場營運負擔，強調身心障礙者與失智長輩應能自主選擇喜歡的日常生活並融入社區，而非被長期隔離於保護性設施中。",
+          "quote": "失智長輩和心智障礙者，如何真正生活在社區、自己決定喜歡的日常？"
+        },
+        {
+          "text": "【治理制度與組織應變】法規責信必須落實國際人權公約：引述國際人權專家在 CRPD（身心障礙者權利公約）國際審查中的建言，強調政府與社福團體必須跳脫施捨心態，將照顧轉化為具備制度保障的權利。",
+          "quote": "國際人權專家：「光靠善意無法改變一個人的生活，臺灣政府應落實保障」／CRPD 國際審查"
+        },
+        {
+          "text": "【協作機制與利害關係人】建立企業志工與社區視角的深化合作：思考環保團體與產生廢棄物企業之間的對話機制，並倡導企業志工應站在社區視角參與公益，避免形式化的公關活動。",
+          "quote": "環保團體跟產生垃圾的企業如何合作？企業志工如何站在社區視角參與公益？"
+        }
+      ],
+      "refs": [
+        {
+          "code": "REF-3A",
+          "titleZh": "非營利組織治理與責信：多元價值與權力關係之批判視角",
+          "titleOrig": "Nonprofit Governance and Accountability",
+          "authors": "Christopher Cornforth",
+          "journal": "Nonprofit and Voluntary Sector Quarterly",
+          "year": 2013,
+          "doi": "10.1177/0899764013503906",
+          "url": "https://doi.org/10.1177/0899764013503906",
+          "abstractZh": "本文從批判管理學視角檢視非營利組織的治理與責信機制，指出若僅採取合規導向的委託代理邏輯，會忽視多方利害關係人的價值，主張應建立多元主義（pluralist）的責信觀點。",
+          "abstractOrig": "Drawing on comparative case studies, this article critiques the positioning of accountability as a benign and straightforward governance function. From a critical management studies perspective, I offer a conceptualization of the relationship between governance and accountability in which issues of power, beliefs about the nature of organizing, and social relations are integral features. The article clarifies how principal-agent governance assumptions, based on a central logic of unitarism, can drive narrow compliance-based interpretations of accountability. Such an approach appears at odds with the values embedded in the social missions of many nonprofits insofar as they prioritize small sections of powerful stakeholders over sustained periods of time. Conversely, a pluralist logic appears to create space for broad accountability to multiple stakeholders. Here, expressive, values-based accountability is seen as a source of legitimacy and can produce complex relationships, which challenge the instrumental orientation to social relations that principal-agent theories assume.",
+          "point": "合規導向的狹隘責信（compliance-based accountability）容易讓 NPO 僅向資助者或政府合約負責，卻忽視了服務對象（如身障者）的價值與自決權利。",
+          "value": "對《社福轉型與身障職場轉銜》提供治理層面的理論支持，說明社福機構若要落實 CRPD 權利保障，必須建立涵蓋服務對象主體聲音的多元責信體系。",
+          "deep": "分析了傳統「委託人-代理人」模式如何限制 NPO 的使命展現，促使組織重新尋求基於價值（values-based）與權利訴求的正當性來源。",
+          "bullets": [],
+          "refs": []
+        }
+      ]
+    },
+    {
+      "code": "FOC-4",
+      "titleZh": "強化中間支援力量以最大化 NGO 影響力：JANIC 的冬季募款倡議與跨界協作生態",
+      "titleOrig": "ご支援のお願い「NGOの力を最大化するための」応援寄付キャンペーン",
+      "shortTitle": "日本 JANIC 募款與生態塑造",
+      "authors": "JANIC 編輯部",
+      "publisher": "JANIC 國際協力NGOセンター",
+      "pubDate": "2026-12-11",
+      "year": 2026,
+      "doi": "",
+      "url": "https://www.janic.org/blog/2026/12/11/2026-winter-campaign/?utm_source=rss&utm_medium=rss&utm_campaign=2026-winter-campaign",
+      "tags": [
+        "japan",
+        "philanthropy",
+        "co-creation"
+      ],
+      "concepts": [
+        "[中間支援組織價值]",
+        "[互助協同生態系]",
+        "[NGO跨界人才流動]"
+      ],
+      "action": "下週可以做的一件事：發動與同行 NPO 的跨組織交流，評估共同向外發起倡議或分享共享後勤資源的可行性。",
+      "tldr": "日本國際協力 NGO 戰略中心（JANIC）發起冬季應援募款活動，聚焦於提升全體 NGO 的整體能力，並透過外務省 NGO 研究會推動「互助與協同生態系」及跨界人才交流。",
+      "critiques": [
+        "【組織內部運作盲點】大眾常將捐款資源直接投射於單一第一線專案，中間支援組織（Infrastructural NPO）的基建倡議往往較難向個人捐款人說明其「槓桿效應」。",
+        "【在地制度與實務借鏡】若缺乏跨界人才流動與合理的薪酬透明機制，NPO 將難以吸引跨領域專業人才，進而限制了組織規模化與與企業平起平坐進行「共享經濟」協作的能力。"
+      ],
+      "consultant": "建議 NPO 決策層：(1) 向捐款人與企業精確溝通「中間支援與基礎建設」對整體生態系的倍增價值；(2) 建立透明且具競爭力的職涯進路，吸引異業人才跨界投入服務。",
+      "teachingQ": "當捐款人習慣追求「每一分錢都用在第一線個案」時，中間支援機構如何論述自身的「生態系升級價值」？",
+      "relevance": "高",
+      "region": "🇯🇵 日本與東亞生態變革",
+      "focusLabel": "FOCUS 04 日本",
+      "sourceRegion": "jp",
+      "isBackfill": false,
+      "bullets": [
+        {
+          "text": "【資源配置與服務成效】推動「最大化 NGO 力量」的跨組織基建募款：JANIC 啟動 2026 年冬季應援募款活動，呼籲社會大眾捐款支持中間支援組織，以健全整體國際協力 NGO 網絡的影響力基礎。",
+          "quote": "ご支援のお願い「NGOの力を最大化するための」応援寄付キャンペーン DEC.11.2026"
+        },
+        {
+          "text": "【治理制度與組織應變】建立跨界共享經濟與政策對話網絡：發布外務省 NGO 研究會『互助與協同生態系』中間報告，探討國際協力 NGO 與企業之間的共享經濟（sharing economy）機制，並就國家安保政策中的國際協力定位發表理事長談話。",
+          "quote": "【開催報告】国際協力NGO×企業のシェアリング・エコノミー～外務省NGO研究会『互助と協働のエコシステム』中間報告＆専門家レビュー～"
+        },
+        {
+          "text": "【協作機制與利害關係人】促進跨行業人才轉銜與真實薪酬溝通：舉辦跨行業轉職年輕員工對談，公開探討從其他行業跳槽至國際協力 NGO 的工作經驗、薪酬現實與生涯發展，促進非營利領域 Talent Pool 的擴張。",
+          "quote": "JANIC若手スタッフ対談：異業種から国際協力NGOに飛び込んだ二人が語る、仕事・お給料のリアルとキャリアのヒント"
+        }
+      ],
+      "refs": [
+        {
+          "code": "REF-4A",
+          "titleZh": "名人倡議中非營利專家背書的信號發射效果：來自日本的實驗實證",
+          "titleOrig": "Signaling Nonprofit Experts’ Endorsement in Celebrity Advocacy: Experimental Evidence from Japan",
+          "authors": "Waku Ogiso, Yoshiyuki Mano",
+          "journal": "Voluntas: International Journal of Voluntary and Nonprofit Organizations",
+          "year": 2025,
+          "doi": "10.1007/s11266-025-00717-3",
+          "url": "https://doi.org/10.1007/s11266-025-00717-3",
+          "abstractZh": "本研究利用日本 776 名受訪者的線上實驗，檢驗非營利組織專家背書對名人倡議可信度的信號效果。研究發現只有在名人與倡議主題具高度契合度時，NPO 背書才能顯著提升大眾對該名人在該領域專業性的認知。",
+          "abstractOrig": "This study examines the signaling effect of support from nonprofit experts on celebrity credibility regarding advocacy efforts. Furthermore, we provide detailed insights into celebrity–nonprofit partnerships by exploring the congruence between the celebrity and advocacy content, and examining whether the impact of support from nonprofit experts differs based on the celebrities’ source characteristics. A survey experiment manipulating the support of nonprofit organizations for celebrity advocacy was conducted, and data from 776 Japanese respondents collected through an online panel were analyzed. The results indicated that signals of nonprofits’ support significantly enhanced perceptions of celebrity expertise but only when strong congruence existed between the celebrity and advocacy content. However, these signals did not enhance the perception of celebrity trustworthiness. We present a causal explanation of how nonprofit experts’ support affects perceived celebrity expertise, which ultimately leads to increased cognitive involvement in social issues. The findings integrate signaling theory and the source credibility model to explain the mechanisms underlying celebrity–nonprofit partnerships in advocacy efforts.",
+          "point": "NPO 專家的專業背書具備強烈的「信號發射」功能，能有效提升對外宣傳或倡議專案的公眾認知參與度。",
+          "value": "能補足《日本 JANIC 募款與生態塑造》中的外部倡議策略，說明中間組織與專業 NGO 若要對外進行推廣或企業協作，需展現不可替代的專業權威信號。",
+          "deep": "將信號理論與來源可信度模型整合，剖析了專業機構背書如何影響公眾對社會議題的認知投入（cognitive involvement）。",
+          "bullets": [],
+          "refs": []
+        },
+        {
+          "code": "REF-4B",
+          "titleZh": "日本非營利教育：擴展軌跡與新方向",
+          "titleOrig": "Nonprofit Education in Japan: Trace of Expansion and New Directions",
+          "authors": "Aya Okada, Yu Ishida",
+          "journal": "Journal of Nonprofit Education and Leadership",
+          "year": 2022,
+          "doi": "10.18666/jnel-2021-11122",
+          "url": "https://doi.org/10.18666/jnel-2021-11122",
+          "abstractZh": "本研究調查日本大學提供非營利教育的現況，發現超過 25% 的日本大學開設非營利相關課程，且許多實務工作者（practitioners）與學術實務雙棲者（pracademics）參與教學。",
+          "abstractOrig": "In response to the rapid growth of the nonprofit sector, universities in Japan have increasingly recognized nonprofits as an important arena to include in their curricula. This paper reports on the current status of nonprofit education in Japan through analyses of three data sets: institutions, courses and faculty. The paper finds that over 25% of universities in Japan today offer at least one nonprofit course. Economics, management, and global/international studies are the top three departments or majors in which these courses are offered. We identified 411 courses taught by 328 faculty. Over half of these courses provide an overview of the nonprofit sector in comparison to the public and private sectors. We also find that while academics comprise more than half of the faculty, a good number of practitioners and pracademics are also engaged in teaching nonprofit courses.",
+          "point": "非營利領域的專業化發展仰賴高等教育體系的培育，以及實務工作者進入教學場域形成人才培育迴圈。",
+          "value": "呼應《日本 JANIC 募款與生態塑造》中關於異業人才流入與職涯培育的對談，證明日本社會已逐漸建立非營利領域的學術與實務人才供給鏈。",
+          "deep": "實證說明了學術機構與實務界（pracademics）的結合，是如何成為非營利生態系人才資本升級的重要基礎結構。",
+          "bullets": [],
+          "refs": []
+        }
+      ]
+    }
+  ]
+}
