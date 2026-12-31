@@ -92,7 +92,8 @@ def pipeline(tmp_path, monkeypatch):
 def render_card(artifact, index):
     """Exercise the actual generated front and detail renderers without live APIs."""
     html = artifact.read_text()
-    script = re.search(r'<script>(.*?)</script>', html, re.S).group(1)
+    script = next(script for script in re.findall(r'<script>(.*?)</script>', html, re.S)
+                  if '/* __BRIEFING_META_START__ */' in script)
     shim = """
 const nodes={};
 const location={pathname:'/index.html'};
