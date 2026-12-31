@@ -1,0 +1,28 @@
+{
+  "openalex": {"results":[
+    {"title":"Fixture nonprofit governance core paper","doi":"https://doi.org/10.1234/oa-core","publication_year":2021,"type":"article","primary_location":{"source":{"display_name":"Voluntas","type":"journal","issn":["0957-8765"],"host_organization_name":"Fixture Publisher"}},"abstract_inverted_index":{"Nonprofit":[0],"governance":[1]}},
+    {"title":"Fixture nonprofit governance missing year","doi":"https://doi.org/10.1234/oa-missing","type":"article","primary_location":{"source":{"display_name":"Voluntas","type":"journal","issn":["0957-8765"]}}},
+    {"title":"Fixture nonprofit governance old paper","doi":"https://doi.org/10.1234/oa-old","publication_year":2020,"type":"article","primary_location":{"source":{"display_name":"Voluntas","type":"journal","issn":["0957-8765"]}}},
+    {"title":"Fixture nonprofit governance future paper","doi":"https://doi.org/10.1234/oa-future","publication_year":2027,"type":"article","primary_location":{"source":{"display_name":"Voluntas","type":"journal","issn":["0957-8765"]}}}
+  ]},
+  "crossref": {"message":{"items":[
+    {"title":["Fixture nonprofit governance core paper"],"DOI":"10.1234/cr-core","type":"journal-article","container-title":["Voluntary Sector Review"],"ISSN":["2040-8064"],"published-online":{"date-parts":[[2021,1,1]]},"publisher":"Fixture Publisher"},
+    {"title":["Fixture nonprofit governance created only"],"DOI":"10.1234/cr-created","type":"journal-article","container-title":["Voluntary Sector Review"],"ISSN":["2040-8064"],"created":{"date-parts":[[2025,1,1]]}},
+    {"title":["Fixture nonprofit governance excluded publisher"],"DOI":"10.1234/cr-denied","type":"journal-article","container-title":["Voluntary Sector Review"],"ISSN":["2040-8064"],"published":{"date-parts":[[2025,1,1]]},"publisher":"Peer-Reviewed Academic Research Journals"}
+  ]}},
+  "semantic": {"data":[
+    {"title":"Fixture nonprofit governance journal study","externalIds":{"DOI":"10.1234/s2-core"},"year":2021,"journal":{"name":"Nonprofit Management & Leadership"},"publicationTypes":["JournalArticle"]},
+    {"title":"Fixture nonprofit governance year missing","externalIds":{"DOI":"10.1234/s2-missing"},"journal":{"name":"Nonprofit Management & Leadership"},"publicationTypes":["JournalArticle"]},
+    {"title":"Fixture nonprofit governance preprint","externalIds":{"DOI":"10.1234/s2-preprint"},"year":2025,"venue":"Voluntas","publicationTypes":["Preprint"]}
+  ]},
+  "one": {"titleOrig":"Fixture nonprofit governance broad candidate","doi":"10.1234/ref-broad","year":2026,"journal":"Fixture Journal","isJournal":true,"abstract":"Nonprofit governance"},
+  "core": {"titleOrig":"Fixture nonprofit governance candidate","doi":"10.1234/ref-core","year":2021,"journal":"Voluntas","issns":["0957-8765"],"isJournal":true,"abstract":"Nonprofit governance"},
+  "excluded": [
+    {"titleOrig":"Fixture nonprofit governance old","doi":"10.1234/ref-old","journal":"Voluntas","year":2020,"isJournal":true},
+    {"titleOrig":"Fixture nonprofit governance missing","doi":"10.1234/ref-unknown","journal":"Voluntas","isJournal":true},
+    {"titleOrig":"Fixture nonprofit governance future","doi":"10.1234/ref-future","journal":"Voluntas","year":2027,"isJournal":true},
+    {"titleOrig":"Fixture nonprofit governance denied journal","doi":"10.1234/ref-journal","journal":"Nonprofit Business Advisor","year":2025,"isJournal":true},
+    {"titleOrig":"Fixture nonprofit governance denied publisher","doi":"10.1234/ref-publisher","publisher":"Peer-Reviewed Academic Research Journals","journal":"Fixture Journal","year":2025,"isJournal":true},
+    {"titleOrig":"Editorial on nonprofit governance","doi":"10.1234/ref-editorial","journal":"Voluntas","year":2025,"isJournal":true}
+  ]
+}

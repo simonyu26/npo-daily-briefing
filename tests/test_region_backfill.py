@@ -61,7 +61,7 @@ def pipeline(tmp_path, monkeypatch):
     # returns even previously reported papers to exercise the stricter identity filter.
     def openalex(query, *args, **kwargs):
         queries.append(query)
-        return copy.deepcopy([fixture['old_ref'], *fixture['refs']])
+        return [{**r, 'isJournal': True} for r in copy.deepcopy([fixture['old_ref'], *fixture['refs']])]
     monkeypatch.setattr(g, 'query_openalex_papers', openalex)
     monkeypatch.setattr(g, 'query_crossref_papers', lambda *args, **kwargs: [])
     monkeypatch.setattr(g, 'query_semantic_scholar_papers', lambda *args, **kwargs: [])
@@ -124,9 +124,10 @@ def test_missing_region_real_pipeline_renders_card_and_uses_intl_refs(pipeline, 
     assert article['backfillNote'] == f'今日{zh}來源無新文章，由國際補位'
     assert article['doi'] == ''
     assert pipeline.lookup[idx] == (article['url'], 'intl')
-    assert len(pipeline.lookup) == len(pipeline.queries) == 4
+    assert len(pipeline.lookup) == 4
+    assert len(pipeline.queries) >= 4  # core-first, then broad fallback
     if missing == 'jp':
-        assert 'japan' not in pipeline.queries[idx].lower()
+        assert all('japan' not in query.lower() for query in pipeline.queries)
     assert len(pipeline.calls) == 2
     prompt = pipeline.calls[-1][1]['contents'][0]['parts'][0]['text']
     assert f'【焦點 {idx + 1:02d}・國際（補位）' in prompt
@@ -246,9 +247,8 @@ def test_reference_filters_url_and_title_and_fails_if_exhausted(tmp_path, monkey
     monkeypatch.setattr(g, 'query_crossref_papers', lambda *args, **kwargs: [])
     monkeypatch.setattr(g, 'query_semantic_scholar_papers', lambda *args, **kwargs: [])
     monkeypatch.setattr(g, 'enrich_ref_abstract', g._normalize_ref_item)
-    backups = [{'doi': doi} for doi in ('10.1002/nml.21445','10.1177/0899764017691637','10.1177/0899764013503906')]
     with pytest.raises(ValueError, match='無可用的不重複延伸文獻'):
-        g.fetch_academic_reference('Fixture', 'intl', history + backups, tmp_path)
+        g.fetch_academic_reference('Fixture', 'intl', history, tmp_path)
 
 
 def test_no_hardcoded_main_fallback_slugs_in_source():

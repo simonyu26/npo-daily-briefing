@@ -12,6 +12,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+try:
+    from .openalex_client import client as openalex_client
+except ImportError:
+    from openalex_client import client as openalex_client
+
 LIMIT = 20 * 1024 * 1024
 REASONS = frozenset(('已附上', '已有 PDF', '無開放 PDF', '下載被拒（非 PDF）',
                      '轉址不安全', '檔案過大', '下載逾時', 'Zotero 空間不足', 'Zotero 上傳失敗'))
@@ -209,13 +214,17 @@ def attach_pdf(api, item, key, contact_email='', *, http=None, clean_http=None, 
             return False, '無開放 PDF'
         headers = {'Accept': 'application/json', 'User-Agent': 'NPO-Briefing-Harvester/2.0' + (f' (mailto:{contact_email})' if contact_email else '')}
         endpoint = 'https://api.openalex.org/works/https://doi.org/' + urllib.parse.quote(doi, safe='/')
+        def request_openalex(url, request_headers, timeout):
+            with http.request('GET', url, headers=request_headers, timeout=timeout) as response:
+                raw = response.read(2 * 1024 * 1024 + 1)
+                if len(raw) > 2 * 1024 * 1024:
+                    raise PDFError('無開放 PDF')
+                return response.status, response.headers, raw
+
+        work = openalex_client.get(endpoint, headers=headers, timeout=30, request=request_openalex)
         try:
-            with http.request('GET', endpoint, headers=headers) as response:
-                if response.status != 200:
-                    return False, '無開放 PDF'
-                candidates = locations(json_response(response))
-        except (TimeoutError, OSError, http_client.HTTPException,
-                json.JSONDecodeError, UnicodeDecodeError, PDFError):
+            candidates = locations(work) if work is not None else []
+        except (TypeError, AttributeError, ValueError):
             return False, '無開放 PDF'
         if not candidates:
             return False, '無開放 PDF'

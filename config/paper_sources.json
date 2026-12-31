@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "metadataAudit": "ISSN 依期刊官網、ISSN International Centre 與規格 23；OpenAlex source ID 與近30天摘要比例待 PM 實測",
+  "journals": [
+    {"id":"voluntas","displayName":"Voluntas","group":"A","issnL":"0957-8765","issns":["0957-8765","1573-7888"],"sourceId":null,"aliases":["VOLUNTAS: International Journal of Voluntary and Nonprofit Organizations"]},
+    {"id":"sej","displayName":"Social Enterprise Journal","group":"A","issnL":"1750-8614","issns":["1750-8614","1750-8533"],"sourceId":null,"aliases":[]},
+    {"id":"nml","displayName":"Nonprofit Management & Leadership","group":"A","issnL":"1048-6682","issns":["1048-6682","1542-7854"],"sourceId":null,"aliases":["Nonprofit Management and Leadership"]},
+    {"id":"nvsq","displayName":"Nonprofit and Voluntary Sector Quarterly","group":"A","issnL":"0899-7640","issns":["0899-7640","1552-7395"],"sourceId":null,"aliases":["Nonprofit & Voluntary Sector Quarterly"]},
+    {"id":"jpna","displayName":"Journal of Public and Nonprofit Affairs","group":"A","issnL":"2381-3717","issns":["2381-3717"],"sourceId":null,"aliases":[]},
+    {"id":"jnpsm","displayName":"Journal of Nonprofit & Public Sector Marketing","group":"A","issnL":"1049-5142","issns":["1049-5142","1540-6997"],"sourceId":null,"aliases":["Journal of Nonprofit and Public Sector Marketing"]},
+    {"id":"npf","displayName":"Nonprofit Policy Forum","group":"A","issnL":"2154-3348","issns":["2154-3348"],"sourceId":null,"aliases":[]},
+    {"id":"vsr","displayName":"Voluntary Sector Review","group":"A2","issnL":"2040-8056","issns":["2040-8056","2040-8064"],"sourceId":null,"aliases":[]},
+    {"id":"irpnm","displayName":"International Review on Public and Nonprofit Marketing","group":"A2","issnL":"1865-1984","issns":["1865-1984","1865-1992"],"sourceId":null,"aliases":[]},
+    {"id":"foundation-review","displayName":"The Foundation Review","group":"A2","issnL":"1944-5660","issns":["1944-5660","1944-5679"],"sourceId":null,"aliases":["Foundation Review"]},
+    {"id":"jnel","displayName":"Journal of Nonprofit Education and Leadership","group":"A2","issnL":"2157-0604","issns":["2157-0604","2374-7838"],"sourceId":null,"aliases":[]},
+    {"id":"cjnser","displayName":"Canadian Journal of Nonprofit and Social Economy Research","group":"A2","issnL":"1920-9355","issns":["1920-9355"],"sourceId":null,"aliases":[]},
+    {"id":"par","displayName":"Public Administration Review","group":"B","issnL":"0033-3352","issns":["0033-3352","1540-6210"],"sourceId":null,"aliases":[]},
+    {"id":"pmr","displayName":"Public Management Review","group":"B","issnL":"1471-9037","issns":["1471-9037","1471-9045"],"sourceId":null,"aliases":[]},
+    {"id":"arpa","displayName":"The American Review of Public Administration","group":"B","issnL":"0275-0740","issns":["0275-0740"],"sourceId":null,"aliases":["American Review of Public Administration"]}
+  ],
+  "bKeywords":["nonprofit","non-profit","not-for-profit","NGO","civil society","third sector","voluntary","volunteer","philanthropy","charity","social enterprise","co-production","public-private partnership","cross-sector collaboration"],
+  "excludeTitlePrefixes":["book review","review of","editorial","erratum","corrigendum","call for papers","in memoriam"],
+  "excludedTypes":["book-review","editorial","erratum","corrigendum","preprint","book","proceedings-article","report","review"],
+  "excludedPublishers":["Peer-Reviewed Academic Research Journals"],
+  "excludedJournals":["Nonprofit Business Advisor"],
+  "weekdayKeywords":{
+    "0":["strategy","strategic","mission","innovation","transformation","AI","digital","technology"],
+    "1":["governance","accountability","board","trust","leadership","transparency","audit"],
+    "2":["finance","financial","funding","revenue","budget","endowment","sustainability","grant","accounting"],
+    "3":["fundraising","donor","giving","retention","philanthropy","donation","grantmaking"],
+    "4":["policy","law","regulation","legal","compliance","tax","self-regulation"],
+    "5":["capacity","talent","training","volunteer","staff","case study"],
+    "6":["trend","research","future","ecosystem","network","forecast"]
+  }
+}
