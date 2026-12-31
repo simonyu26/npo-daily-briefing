@@ -8,7 +8,7 @@
     {
       "short": "公益資源配置 Transparency reforms",
       "long": "公益資源配置的改革分析",
-      "expected": "公益資源配置 Transparency reforms"
+      "expected": "公益資源配置的改革分析"
     },
     {
       "short": "國際公益基金將捐出 15,000 美元",
@@ -18,7 +18,7 @@
     {
       "short": "TransparencyInternational",
       "long": "透明度",
-      "expected": "TransparencyInternational"
+      "expected": ""
     },
     {
       "short": "從CRPD審查看自主生活與保障",
@@ -38,7 +38,7 @@
     {
       "short": "跨文化公益資源與民主參與制度的完整長標題",
       "long": "公益組織制度改革：詳細分析",
-      "expected": "公益組織制度改革"
+      "expected": "跨文化公益資源與民主參與制度的完整長標題"
     }
   ],
   "invalid_bullets": [

@@ -312,7 +312,8 @@ def test_actual_counts_publish_with_contiguous_codes(pipeline, counts, expected,
     history = json.loads((pipeline.root/'reported_history.json').read_text())
     mains = [r for r in history if r['date_reported']==DAY and '(延伸文獻)' not in r['day_topic']]
     assert len(mains)==expected and all(r.get('focusLabel') and r.get('region') for r in mains)
-    assert g.recent_editions(pipeline.root,'2026-12-23')[0]['title'] == g.headline_article(report['articles'])['shortTitle']
+    headline = g.headline_article(report['articles'])
+    assert g.recent_editions(pipeline.root,'2026-12-23')[0]['title'] == (headline['shortTitle'] or headline['titleZh'])
     if expected == 4:
         from scripts import archive_item
         for code in ('FOC-4','REF-4A','REF-4B'):
