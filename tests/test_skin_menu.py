@@ -141,3 +141,19 @@ def test_early_apply_and_unavailable_storage(page,tmp_path):
     page.locator("#skin-select").select_option("sky")
     assert skin(page)=="sky"
     assert page.locator(".lead").is_visible()
+
+
+def test_eight_references_print_without_changing_screen_state(page, tmp_path):
+    artifact = render_report(tmp_path, fixture_report(4, 3, 8))
+    page.goto(artifact.as_uri())
+    assert page.locator("#skin-select").get_attribute("autocomplete") == "off"
+    assert page.locator(".ref:visible").count() == 6
+    assert page.locator(".ref[hidden]").count() == 2
+    page.emulate_media(media="print")
+    assert page.locator(".ref:visible").count() == 8
+    assert page.locator(".ref[hidden]").count() == 2
+    assert page.locator(".section-label").first.evaluate(
+        "(e) => getComputedStyle(e, '::before').printColorAdjust"
+    ) == "exact"
+    page.emulate_media(media="screen")
+    assert page.locator(".ref:visible").count() == 6

@@ -172,13 +172,15 @@ button {font-family:inherit;cursor:pointer}
 @media print {
   .masthead-controls, .article-actions, .article-top button, button, .btn, #tag-modal {display:none!important}
   body {background:var(--card)}
+  .ref[hidden] {display:grid!important}
+  .section-label::before {-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
 </head>
 <body>
 <header class="masthead" id="masthead">
   <div class="header-pattern" aria-hidden="true"></div>
-  <div class="masthead-inner"><div class="masthead-title"><h1>非營利晨報</h1><p><time class="meta-date" id="masthead-date"></time><span class="meta-topic" id="masthead-topic"></span></p></div><div class="masthead-controls"><select id="skin-select" aria-label="背景"><option value="auto">背景：自動</option><option value="sea">背景：海上</option><option value="sky">背景：空中</option><option value="space">背景：宇宙</option></select><button type="button" class="btn" id="picks-toggle" disabled>典藏清單 0</button></div></div>
+  <div class="masthead-inner"><div class="masthead-title"><h1>非營利晨報</h1><p><time class="meta-date" id="masthead-date"></time><span class="meta-topic" id="masthead-topic"></span></p></div><div class="masthead-controls"><select id="skin-select" aria-label="背景" autocomplete="off"><option value="auto">背景：自動</option><option value="sea">背景：海上</option><option value="sky">背景：空中</option><option value="space">背景：宇宙</option></select><button type="button" class="btn" id="picks-toggle" disabled>典藏清單 0</button></div></div>
 </header>
 <p id="archive-status" role="status"></p>
 <main id="front" class="sheet"></main>
