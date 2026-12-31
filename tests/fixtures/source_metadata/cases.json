@@ -1,0 +1,10 @@
+{
+  "english": "This study examines the ways in which nonprofit organizations create lasting relationships with donors. We analyze evidence from community organizations and present implications for nonprofit leadership.",
+  "french": "Les associations sans but lucratif jouent un rôle essentiel dans la société. Nous étudions les résultats de cette recherche pour mieux comprendre les relations entre les acteurs.",
+  "spanish": "Las organizaciones sin ánimo de lucro desempeñan un papel esencial en la sociedad. Esta investigación explora la relación entre las instituciones y las comunidades.",
+  "chinese": "本研究探討非營利組織的治理制度與志工參與機制，並分析不同組織所面臨的資源配置挑戰。研究結果指出，組織應該加強與社區的連結，並建立透明的決策程序。",
+  "partial": "The research also",
+  "authors": ["Editorial", "Fake Author One", "Peer-Reviewed Scholar", "Editorial Research Institute", "Fake Author Three", "Fake Author Four"],
+  "article": {"title": "Fixture nonprofit governance article", "url": "https://example.invalid/article", "source": "假來源", "source_region": "intl", "slot_region": "intl", "pub_date": "2026-12-29"},
+  "reference": {"titleOrig": "Fixture nonprofit research", "doi": "10.1234/fixture-metadata", "journal": "Fixture Journal", "year": 2026}
+}

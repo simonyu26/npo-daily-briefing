@@ -324,7 +324,7 @@ def markdown(item, main, date, key, zotero_pdf=False):
         return cdj_markdown(item, date, key, zotero_pdf)
     title = item.get('titleZh') or item['code']
     original = item.get('titleOrig') or title
-    authors = item.get('authors') or 'Editorial'
+    authors = item.get('authors') or ''
     publisher = item.get('publisher') or item.get('journal') or ''
     tags = item.get('tags') or ['strategy', 'innovation']
     concepts = item.get('concepts') or []
@@ -344,7 +344,7 @@ def markdown(item, main, date, key, zotero_pdf=False):
     links = ' ｜ '.join(dict.fromkeys(f'[[{c}]]' for c in [*concepts, *tags] if c))
     lines += ['status: inbox', '---', '', f'# 📌 {title}', '',
               f'- **📖 原文文獻名稱**：*{original}*',
-              f'- **👤 作者／機構**：{authors}{author_detail}',
+              *([f'- **👤 作者／機構**：{authors}{author_detail}'] if authors else ([f'- **來源**：{details}'] if details else [])),
               f'- **🔗 原始文本連結**：[開啟原始文本]({item.get("url", "")})' + (f' ｜ DOI: `{item["doi"]}`' if item.get('doi') else ''),
               f'- **🕸️ 概念雙向連結**：{links}', '']
     if item.get('tldr'):

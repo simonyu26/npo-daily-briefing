@@ -1,0 +1,4 @@
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><item>
+<title>Fixture nonprofit</title><link>https://example.invalid/rss</link><pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+<dc:creator>Fake Source Author</dc:creator><dc:creator>Editorial</dc:creator><description>Fake summary.</description>
+</item><item><title>Fixture unnamed</title><link>https://example.invalid/unnamed</link><author>fake@example.invalid</author><description>Fake summary.</description></item></channel></rss>
