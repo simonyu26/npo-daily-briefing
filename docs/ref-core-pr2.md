@@ -6,8 +6,8 @@
 - OpenAlex 搜尋、DOI 補摘要、典藏 OA PDF 共用 `scripts/openalex_client.py`；工作流程只注入 `OPENALEX_API_KEY` repository secret。沒有設定則不呼叫 OpenAlex，其餘來源照常。節流 0.75 秒、同一流程同查詢結果快取；429 明確短 Retry-After 最多重試一次，日額或第二次 429 當次停用，不超過既有研究時間。只記固定狀態與數量，不印 URL、例外、金鑰及內容。典藏維持原固定結果。
 - 已移除靜態備援；找不到合格 REF 時依規格 21 產出實際 0～2 篇，不讓整份晨報停發。其他發布閘門維持。
 
-## 來源核驗交接（尚未完成）
+## 來源核驗交接（2026-12-31 已收到 PM 與工程顧問盤點）
 
-本次已允許少量唯讀盤點，但執行環境對 OpenAlex、Crossref 均無 HTTP 回應；沒有記錄實測結果、沒有取得 source ID。設定的 ISSN 依規格 23、公開期刊網站與 ISSN 登錄（例如 [Voluntas](https://www.cambridge.org/core/journals/voluntas/information/about-this-journal)、[Nonprofit Management & Leadership](https://www.onlinelibrary.wiley.com/journal/15427854)、[NVSQ](https://www.sagepub.com/shop/subscribe-to-a-journal/nonprofit-and-voluntary-sector-quarterly-200775)、[NPF](https://portal.issn.org/resource/ISSN/2154-3348)、[PMR](https://portal.issn.org/resource/ISSN/1471-9037)）；**不是 OpenAlex 實測核驗**。sourceId 留 null，程式使用 ISSN。PM 依 issue #48 回覆，以自己的執行環境補齊 15 刊 source ID、ISSN、近 30 天數量／有摘要比例與日期精度；不提供標題、DOI、URL 或金鑰。未取得之前不宣稱來源核驗通過；本 PR 保持草稿。
+PM 於 issue #48 最新盤點（12/1–12/31，未帶金鑰）與工程顧問於 PR #53 提供 15 刊的公開 OpenAlex 實查。設定檔的 `metadataAudit` 與 `tests/fixtures/ref_core/pm_audit.json` 保留去識別計數；15 刊 source ID 與五個 ISSN 別名已補齊。這是 PM／工程顧問提供的證據，本次修正不重查 API 或聲稱已測正式金鑰。近月 article、有摘要與月初日期計數供後續 PR③ 判斷，月初疑似占位日期要以 Crossref date-parts 核對，不猜補日。排除 paratext、erratum、editorial 等非研究論文。IRPNM 摘要少屬正常。
 
-OpenAlex [ISSN OR filter 文件](https://help.openalex.org/api/filtering/) 支援合併查詢。所有 pytest 以合成假 metadata 回應驗證邊界及邏輯，fixtures 不代表實際盤點。
+OpenAlex ISSN 合併查詢與已核驗的來源識別相容。所有程式行為測試使用離線假 API metadata；盤點 fixture 只有已公開的來源識別與統計，不帶單篇篇名、DOI、網址及金鑰。正式金鑰及第一期真實出刊仍待 PM 觀察。

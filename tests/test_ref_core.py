@@ -182,3 +182,27 @@ def test_broad_s2_requires_identifiable_publisher(selection, monkeypatch, tmp_pa
     assert g.fetch_academic_references_pair({"title":"Fixture"},"intl",[],tmp_path,target_year=YEAR)[0] == []
     metadata["publisher"]="Fixture Publisher"
     assert g.fetch_academic_reference("Fixture","intl",[],tmp_path,target_year=YEAR)["doi"]==item["doi"]
+
+
+def test_pm_audit_sources_aliases_and_counts():
+    audit = json.loads((Path(__file__).parent / "fixtures/ref_core/pm_audit.json").read_text())
+    assert p.CONFIG["metadataAudit"]["date"] == audit["date"]
+    assert p.CONFIG["metadataAudit"]["counts"] == audit["counts"]
+    assert len(audit["counts"]) == 15
+    for journal in p.CONFIG["journals"]:
+        row = audit["counts"][journal["id"]]
+        assert journal["sourceId"] == row["sourceId"]
+        assert set(journal["issns"]) == set(row["issns"])
+        assert row["lastYearWorks"] > 0 and row["year2026WithAbstract"] > 0
+        assert sum(row["types"].values()) == row["decemberWorks"]
+        assert 0 <= row["withAbstract"] <= row["decemberWorks"]
+        assert 0 <= row["firstOfMonth"] <= row["decemberWorks"]
+        assert p.core_group({"sourceId": "https://openalex.org/" + row["sourceId"]}) == journal["group"]
+    for alias, group in [("0094-0607","A"),("2194-6035","A"),("1461-667X","B"),("1470-1065","B"),("1552-3357","B")]:
+        assert alias in p.CORE_ISSNS and p.core_group({"issns":[alias]}) == group
+
+
+@pytest.mark.parametrize("typ", ["paratext","erratum","editorial","book-review","review"])
+def test_audited_nonarticle_types_are_rejected(typ):
+    item = {**FIX["core"], "type":typ, "isJournal":True}
+    assert not p.eligible_reference(item,YEAR)

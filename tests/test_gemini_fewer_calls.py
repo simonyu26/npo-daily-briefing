@@ -51,7 +51,7 @@ def pipeline(tmp_path, monkeypatch):
     pools = {key: [dict(url=article['url'] + '-' + str(index), title='虛構候選-' + key + '-' + str(index), source='假 RSS', summary=article['full_text']) for index in range(2)]
              for key, article in zip(['intl', 'tw', 'jp'], [report['articles'][i] for i in (0, 2, 3)])}
     monkeypatch.setattr(generator, 'harvest_multi_sources', lambda *args, **kwargs: tuple(copy.deepcopy(pools[key]) for key in ['intl', 'tw', 'jp']))
-    monkeypatch.setattr(generator, 'fetch_article_full_text', lambda url, summary: (summary, '假摘要'))
+    monkeypatch.setattr(generator, 'fetch_article_full_text', lambda url, summary, **kwargs: (summary, '假摘要'))
     monkeypatch.setattr(generator, 'fetch_academic_references_pair', lambda *args, **kwargs: ([], set(), set()))
     monkeypatch.setattr(generator, 'build_synthesis_prompt', lambda *args: '假合成提示')
     waits = []

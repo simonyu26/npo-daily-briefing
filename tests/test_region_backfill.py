@@ -55,7 +55,7 @@ def pipeline(tmp_path, monkeypatch):
     monkeypatch.setattr(g, 'fetch_rss_feed', rss)
     monkeypatch.setattr(g, 'probe_url', probe)
     monkeypatch.setattr(g, 'score_candidate_relevance', lambda item, *args, **kwargs: item.get('relevance_score', 0))
-    monkeypatch.setattr(g, 'fetch_article_full_text', lambda url, summary: (summary, '假全文實證'))
+    monkeypatch.setattr(g, 'fetch_article_full_text', lambda url, summary, **kwargs: (summary, '假全文實證'))
     monkeypatch.setattr(g, '_compute_academic_scores', lambda item, *args, **kwargs: (100, 100))
     # Use the real curated/live selection and reference pair functions; fake API
     # returns even previously reported papers to exercise the stricter identity filter.
@@ -92,7 +92,8 @@ def pipeline(tmp_path, monkeypatch):
 def render_card(artifact, index):
     """Exercise the actual generated front and detail renderers without live APIs."""
     html = artifact.read_text()
-    script = re.search(r'<script>(.*?)</script>', html, re.S).group(1)
+    script = next(script for script in re.findall(r'<script>(.*?)</script>', html, re.S)
+                  if '/* __BRIEFING_META_START__ */' in script)
     shim = """
 const nodes={};
 const location={pathname:'/index.html'};

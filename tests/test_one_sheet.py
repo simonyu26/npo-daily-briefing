@@ -54,7 +54,7 @@ def test_headline_valid_dates_tie_and_editions(tmp_path):
     assert [item["date"] for item in editions] == [f"2026-12-{day}" for day in (20,19,18,17)]
     editions = g.recent_editions(tmp_path, "2026-12-26")
     assert [item["date"] for item in editions] == [f"2026-12-{day}" for day in (21,20,19,18)]
-    assert all(set(item) == {"date","weekday","title","url"} for item in editions)
+    assert all(set(item) == {"date","weekday","title","url","topic"} for item in editions)
     assert all(item["title"] == "社區參與如何重新分配決策權" and item["url"] == f'archive/{item["date"]}.html' for item in editions)
 
 
