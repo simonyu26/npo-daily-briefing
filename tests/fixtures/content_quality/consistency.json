@@ -1,0 +1,35 @@
+{
+  "country_cases": [
+    {"source": "Nigeria nonprofit governance.", "zh": "奈及利亞組織治理", "wrong": false},
+    {"source": "Nigerian nonprofit governance.", "zh": "尼日慈善治理", "wrong": true},
+    {"source": "Niger nonprofit governance.", "zh": "奈及利亞組織治理", "wrong": true},
+    {"source": "Nigerien nonprofit governance.", "zh": "尼日組織治理", "wrong": false},
+    {"source": "Nigeria nonprofit governance.", "zh": "尼日利亞組織治理", "wrong": false, "canonical": "奈及利亞組織治理"},
+    {"source": "Zambian nonprofits.", "zh": "甘比亞非營利組織", "wrong": true},
+    {"source": "Gambian nonprofits.", "zh": "岡比亞非營利組織", "wrong": false, "canonical": "甘比亞非營利組織"},
+    {"source": "Nigeria and Niger nonprofits.", "zh": "尼日組織治理", "wrong": false, "uncertain": true},
+    {"source": "Niger River nonprofits.", "zh": "尼日慈善治理", "wrong": false, "uncertain": true},
+    {"source": "Niger State in Nigeria.", "zh": "尼日州的協作", "wrong": false},
+    {"source": "Nigerian nonprofits.", "zh": "尼日河流域的協作", "wrong": false}
+  ],
+  "selected": [
+    {"title": "Nigeria nonprofit leadership", "source": "假新聞社", "url": "https://example.invalid/first", "summary": "Nigerian nonprofit leaders build trust. The source has no figures.", "pub_date": "2026-12-29", "relevance_score": 20},
+    {"title": "Birthday boxes help children in the Netherlands", "source": "Right Plus 多多益善", "url": "https://example.invalid/second", "summary": "Birthday boxes help children living in poverty.", "pub_date": "2026-12-29", "relevance_score": 10}
+  ],
+  "references": [
+    [
+      {"titleOrig": "Nonprofit partnerships in Niger", "authors": "", "journal": "Fake journal", "year": 2026, "doi": "10.1234/fake-a", "abstract": "Nigerien nonprofit partnerships improve collaboration.", "abstractStatus": "complete", "abstractLang": "en"},
+      {"titleOrig": "Volunteers and local governance", "authors": "", "journal": "Fake journal", "year": 2026, "doi": "10.1234/fake-b", "abstract": "Volunteers support local governance.", "abstractStatus": "complete", "abstractLang": "en"}
+    ],
+    []
+  ],
+  "model_report": {
+    "articles": [
+      {"code": "FOC-1", "titleZh": "奈及利亞非營利領導與信任", "shortTitle": "奈及利亞非營利領導", "tldr": "奈及利亞非營利組織建立信任", "bullets": [{"text": "【信任機制】研究組織協作。", "quote": "Nigerian nonprofit leaders build trust.", "quoteZh": "奈及利亞非營利領導者建立信任。"}], "refs": [
+        {"code": "REF-1A", "titleZh": "尼日非營利協作", "abstractZh": "尼日的非營利協作改善合作。", "point": "尼日的聯盟合作。", "value": "可供奈及利亞新聞比較。", "deep": "檢視合夥制度。"},
+        {"code": "REF-1B", "titleZh": "志工與地方治理", "abstractZh": "志工支持地方治理。", "point": "地方治理", "value": "實務", "deep": "制度"}
+      ]},
+      {"code": "FOC-2", "titleZh": "荷蘭生日箱回應兒童貧窮", "shortTitle": "生日箱回應兒童貧窮", "tldr": "荷蘭透過生日箱支持貧困兒童。", "bullets": [{"text": "【生日支持】提供兒童實務支持。", "quote": "Birthday boxes help children living in poverty."}], "refs": []}
+    ]
+  }
+}
