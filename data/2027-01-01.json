@@ -1,0 +1,303 @@
+{
+  "date": "2027-01-01",
+  "title": "NPO 每日深度晨報（2027-01-01 週五｜法規政策與自律動態 - 100% 防幻覺實證核驗版）",
+  "weekday": "星期五",
+  "topic": "週五｜法規政策與自律動態",
+  "theme_en": "Regulation, Legal Interpretations & Self-Regulation",
+  "articles": [
+    {
+      "code": "FOC-1",
+      "titleZh": "亞洲企業慈善的在地深耕：超越志工時數迷思與深化組織核心能力建設",
+      "titleOrig": "Corporate philanthropy in Asia needs to leave something behind",
+      "shortTitle": "亞洲企業慈善深耕轉型",
+      "authors": "Jacquelyn Omotalade",
+      "publisher": "Alliance Magazine",
+      "pubDate": "2027-01-01",
+      "year": 2027,
+      "doi": "",
+      "url": "https://www.alliancemagazine.org/blog/corporate-philanthropy-in-asia-needs-to-leave-something-behind/",
+      "tags": [
+        "strategy",
+        "innovation",
+        "global"
+      ],
+      "concepts": [
+        "企業慈善",
+        "組織能力建構",
+        "志工效益評估"
+      ],
+      "action": "下週可以做的一件事：盤點組織內部在財務系統與資安管理的體質缺口，擬定一份「專業技能型企業志工」對接清單，而非僅接受勞力型志工服務。",
+      "tldr": "亞洲大型企業捐贈大幅增長，但多數仍停留在志工時數統計且欠缺成效評估；企業應以謙遜態度轉化專業，協助在地組織建構營運系統與留才機制。",
+      "critiques": [
+        "【組織內部運作盲點】非營利組織常為了迎合企業贊助方對公關曝光與人頭時數的需求，投入大量行政成本接待短期勞動型志工，卻未能引導企業將資安、人資與財務系統專長沉澱為組織長期基礎設施。",
+        "【在地制度與實務借鏡】亞洲各國法規逐步要求企業揭露CSR實績，促使資金與時數飆升，但法規未引導成效評估與組織永續；非營利部門應主動建立「能力建構合作框架」，防範企業以強勢商業慣性反客為主。"
+      ],
+      "consultant": "建議 NPO 決策層：(1) 在洽談企業合作時，設立「專業能力轉移指標」，要求企業結合資訊、人資等核心專長協助組織流程升級；(2) 拒絕缺乏實質效益的短期公關型志工活動，建立成本效益評估清單以防耗損組織人力。",
+      "teachingQ": "當企業捐贈者試圖將其跨國商業管理工具直接套用在組織的在地服務時，董事會與主管應如何堅守使命自主性並引導對方建立平等夥伴關係？",
+      "region": "🇺🇸 國際智庫與前沿管理",
+      "focusLabel": "FOCUS 01 國際",
+      "sourceRegion": "intl",
+      "isBackfill": false,
+      "bullets": [
+        {
+          "text": "【資源配置與效益追蹤】亞洲企業捐款與志工總時數大幅增長，但成效評估與個人平均投入呈現落差。橋躍集團指出前二十大企業捐贈顯著提升，然而受訪大型捐助者中不到三成提出成效報告，且全球每位志工年均時數反而下滑。",
+          "quote": "The Bridgespan Group’s 2026 analysis found that average annual giving among the 20 largest corporate givers in Asia increased by 42 per cent between 2020 and 2024."
+        },
+        {
+          "text": "【治理制度與人才永續】亞洲社會服務組織面臨普遍的招募與留才危機。在氣候變遷與數位轉型衝擊下，僅轉移資金無法根治基層組織缺乏成長管理系統、法規採購合規能力或財務規劃體質的問題。",
+          "quote": "Simultaneously, The Centre for Asian Philanthropy and Society’s (CAPS) 2026 Doing Good Index identifies persistent difficulties in recruiting and retaining staff among social delivery organisations across 17 Asian economies."
+        },
+        {
+          "text": "【跨界協作與實務轉化】企業專業知識移植至非營利現場需要謙遜態度與實質夥伴關係。企業在物流、資安與人資具備專長，但常錯誤預設跨國商業模式能全盤套用至在地小型草根組織。",
+          "quote": "This is where corporate philanthropy requires more than just hours; it needs humility and genuine partnership."
+        }
+      ],
+      "refs": [
+        {
+          "code": "REF-1A",
+          "titleZh": "企業志工服務之非營利組織視角：多層次觀點分析",
+          "titleOrig": "The nonprofit case for corporate volunteering: a multi-level perspective",
+          "authors": "Lonneke Roza, Itamar Y. Shachar, Lucas Meijs 等",
+          "journal": "Service Industries Journal",
+          "year": 2017,
+          "doi": "10.1080/02642069.2017.1347158",
+          "url": "https://doi.org/10.1080/02642069.2017.1347158",
+          "abstractZh": "本研究指出企業志工對非營利組織的影響具有高度複雜性，必須從多層次視角評估其成效。研究團隊採歸納法，對39位NPO工作人員進行半結構式訪談。研究主張應區分企業志工與NPO員工互動所產生的個人層面與組織層面結果，這些微觀動態最終將影響NPO的服務品質。此外，產出結果受到中介組織參與等組織層面條件，以及指派任務類型等個人層面條件的制約。研究強調評估企業志工能否促進NPO服務量能時須兼顧這些複雜條件，並指出NPO內部的企業志工管理與其服務提供具備本質上且情境相依的交織關係。",
+          "abstractOrig": "This article argues that the nonprofit case for corporate volunteering is complex, requiring a multi-level perspective on the outcomes for nonprofit organizations (NPOs). To develop this perspective, we adopted an inductive research approach, conducting 39 exploratory semi-structured interviews with NPO staff. We argue that NPO scholars and practitioners should disentangle individual and organizational-level outcomes resulting from interactions between corporate volunteers and NPO staff, as such micro-dynamics ultimately affect NPO services. Moreover, these outcomes are subject to conditions at the organizational level (e.g. involvement of intermediaries), as well as at the individual level (e.g. type of assignment). Our study highlights the complexity that should be considered when addressing the fundamental question of whether corporate volunteering contributes to the ability of NPOs to provide their services, and under what conditions. We therefore propose that corporate volunteer management within NPOs is inherently, albeit contingently, intertwined with the services that these organizations provide.",
+          "abstractStatus": "complete",
+          "abstractLang": "en",
+          "point": "提出多層次框架分析企業志工對NPO的衝擊，指出企業志工成效取決於組織中介機制與工作任務匹配度，非單向帶來益處。",
+          "value": "呼應「亞洲企業慈善深耕轉型」論點，提醒臺灣NPO不應盲目接收企業志工，而需在個人與組織層次設計對接條件，方能將志工投入轉化為組織實質量能。",
+          "deep": "該文揭示志工管理若缺乏微觀互動條件的設計，往往會演變成NPO員工承擔情緒與行政負擔；唯有將指派任務與組織核心服務緊密結合，才能防止「時數增加但服務成效未明」的困境。",
+          "bullets": [],
+          "refs": []
+        }
+      ]
+    },
+    {
+      "code": "FOC-2",
+      "titleZh": "破除「城市凝視」偏見：慈善部門重構鄉村地理平等與在地民主承諾",
+      "titleOrig": "Why philanthropy should go rural",
+      "shortTitle": "慈善重構鄉村地理平等",
+      "authors": "Sedera Ranaivoarinosy",
+      "publisher": "Alliance Magazine",
+      "pubDate": "2026-12-30",
+      "year": 2026,
+      "doi": "",
+      "url": "https://www.alliancemagazine.org/blog/why-philanthropy-should-go-rural/",
+      "tags": [
+        "strategy",
+        "innovation",
+        "global"
+      ],
+      "concepts": [
+        "偏鄉慈善",
+        "城市凝視",
+        "地理資源分配"
+      ],
+      "action": "下週可以做的一件事：檢視組織受助對象與資源投放的地理分布比例，辨識是否存在因交通或數位落差而忽視的偏遠社區服務缺口。",
+      "tldr": "全球逾四成人口居於鄉村，但大型基金會長年存在「鄉村盲點」；慈善資本應打破刻板印象，聚焦偏鄉在氣候與孤立危機下的客製化支持。",
+      "critiques": [
+        "【組織內部運作盲點】非營利組織常以「服務人次最大化」等都會型量化KPI做為專案成效指標，忽視鄉村在地聚落分散、交通成本高昂的物理特性，進而自我設限地撤出真正邊陲的受助現場。",
+        "【在地制度與實務借鏡】公共部門與民間基金會慣常將大型採購與專案資源集中於都會網絡，偏鄉中小型NPO因缺乏撰寫計畫書與對接大型公私資源的流暢度而長期被排擠，需建立區域聯合計畫機制以克服門檻。"
+      ],
+      "consultant": "建議 NPO 決策層：(1) 在補助評估標準中納入「地理偏遠係數」與「單位接觸深度」，反思單純追求服務人次規模的指標扭曲；(2) 主動串聯偏鄉草根組織形成策略聯盟，共用行政與提案資源以突破資源取得阻礙。",
+      "teachingQ": "董事會在審核年度計畫時，若面臨「都會區服務人次高、單位成本低」與「偏鄉弱勢深、單位成本高」的資源分配衝突，應依據何種價值優先順序做出抉擇？",
+      "region": "🇺🇸 國際智庫與前沿管理",
+      "focusLabel": "FOCUS 02 國際",
+      "sourceRegion": "intl",
+      "isBackfill": false,
+      "bullets": [
+        {
+          "text": "【資源配置與地理落差】全球偏鄉人口龐大卻長期遭受慈善忽視。全球鄉村人口達34.7億（佔全球42.1%），但美國大型基金會投入偏鄉的補助占比長年僅約5.5%，形成嚴重的「鄉村盲點」。",
+          "quote": "In the US, rural organisations received, on average, 5.5 percent of total domestic grants from large foundations between 2005 and 2010, and by 2021, The Stanford Social Innovation Review declared the trend a ‘ rural blind spot ’."
+        },
+        {
+          "text": "【認知偏見與民主實踐】「城市凝視」扭曲了偏鄉的真實處境與價值。主流論述常將鄉村簡化為抗拒變革的落後之地或過度浪漫化的世外桃源，導致機構型資助者因擔心效益回報不均而退縮，忽視了偏鄉正是慈善落實民主使命的關鍵領域。",
+          "quote": "One answer to this question may lie in a deeper set of biases. These include what French writer, Emma Conquet, calls the ‘ urban gaze’."
+        },
+        {
+          "text": "【社會連帶與系統性孤立】偏鄉公共服務匱乏與網絡距離加劇了社會危機。世界衛生組織評估全球每六人就有一人受孤獨影響，而在偏鄉地區，因數位連線不足、貧窮與交通限制，使居民面臨更高的系統性孤立風險。",
+          "quote": "What’s more, in many cases , the ails of society manifest more acutely in rural areas because of the looser offers of public service and the greater distances between existing nonprofit networks."
+        }
+      ],
+      "refs": [
+        {
+          "code": "REF-2A",
+          "titleZh": "解決賓夕法尼亞州偏鄉非營利組織之網路安全議題與需求",
+          "titleOrig": "Addressing the Cybersecurity Issues and Needs of Rural Pennsylvania Nonprofit Organizations",
+          "authors": "Brian Gardner, Maryam Roshanaei, J. Andrew Landmesser 等",
+          "journal": "Journal of The Colloquium for Information Systems Security Education",
+          "year": 2023,
+          "doi": "10.53735/cisse.v10i1.155",
+          "url": "https://doi.org/10.53735/cisse.v10i1.155",
+          "abstractZh": "具備網路安全防護能力已成為各類組織的策略焦點。對於資源有限的中小型非營利組織，特別是偏鄉地區機構而言，網路安全更是嚴峻挑戰。網路攻擊對NPO向服務對象提供的系統與網路造成毀滅性破壞。偏鄉組織由於資安基礎設施薄弱、欠缺具備資安專業的專業人員，在面對外部威脅或內部疏漏時顯得極其脆弱。本研究針對賓夕法尼亞州偏鄉NPO開發了一套資安評估流程以辨識核心漏洞，並旨在提供即使資源受限亦能落實的資安最佳實務指南。",
+          "abstractOrig": "The need for cybersecurity competence has become a strategic area for all types of organizations, be it large or small, for profit or nonprofit. This is an area of particular concern for smaller nonprofit organizations; and especially for those in rural areas with limited resources to address their cybersecurity risks. Cyber-attacks wreak havoc on the networks and systems for services provided to nonprofit consumers. The problems associated with various types of attacks, from outside nefarious individuals/groups or internal personnel, are particularly difficult for nonprofits in rural communities with limited resources for cybersecurity infrastructure and limited staff proficient in cybersecurity knowledge and skills. We have developed a cybersecurity assessment process to ascertain key needs and weaknesses with respect to cybersecurity for nonprofits in such rural communities in Pennsylvania. Additionally, this grant-sponsored work-in-progress research aims to provide guidance to rural nonprofits with “best practices” and related content that can be easily implemented despite their limitations.",
+          "abstractStatus": "complete",
+          "abstractLang": "en",
+          "point": "偏鄉非營利組織在數位基礎建設與專業技能上嚴重匱乏，極度脆弱於系統性資安風險，亟需專門設計的低門檻解決方案。",
+          "value": "實證呼應「慈善重構鄉村地理平等」提及偏鄉組織面對數位落差與邊緣化的困境，提醒臺灣偏鄉NPO在爭取數位轉型時應兼顧資訊韌性保護。",
+          "deep": "深入揭示城鄉數位資源落差如何將偏鄉非營利機構推入資訊防護高風險區，凸顯若無客製化的基礎技術支援，偏鄉組織將更難融入主流數位服務體系。",
+          "bullets": [],
+          "refs": []
+        },
+        {
+          "code": "REF-2B",
+          "titleZh": "非營利組織之動態影響：健康類非營利組織是否與社區層級肥胖率改善相關？",
+          "titleOrig": "The Dynamic Impact of Nonprofit Organizations: Are Health-Related Nonprofit Organizations Associated with Improvements in Obesity at the Community Level?",
+          "authors": "Alyson Haslam, Rebecca Nesbit, Robert K. Christensen",
+          "journal": "Nonprofit Policy Forum",
+          "year": 2019,
+          "doi": "10.1515/npf-2018-0040",
+          "url": "https://doi.org/10.1515/npf-2018-0040",
+          "abstractZh": "非營利組織具備填補政府或民營部門公共衛生缺口的潛力。本研究探討社區層級健康相關NPO的存在是否有助於改善在地肥胖問題。研究採用時間序列設計與隨機效果模型，分析美國郡級健康NPO的進駐或退出是否與一至兩年後的肥胖率下降相關。研究發現該效應在都會區顯著但偏小，而在偏鄉地區的效應更微弱。研究結果顯示健康NPO的存在與正向健康成果具相關性，其機制可解釋為NPO在促進社會資本及健康議題倡導方面發揮了關鍵作用。",
+          "abstractOrig": "Nonprofit organizations have the potential to influence public health by filling voids not filled by government or private organizations. Here we investigate whether the presence of health-related nonprofit organizations at the local community level helps to improve community-level obesity. This study used a time-series design using a random effects model to determine whether the entrance or exits of health nonprofits at the county level was associated with lower obesity rates in the US one and two years following the entrance or departures of nonprofits. The effect was small but significant in urban areas, with a smaller effect in rural areas. Our findings suggest that the presence of health nonprofits is associated with positive health outcomes, in this case obesity. The plausibility may be explained through the increased role nonprofits play in fostering social capital and increased promotion of health-related issues.",
+          "abstractStatus": "complete",
+          "abstractLang": "en",
+          "point": "健康型NPO對社區公共衛生具有正向改善效果，但在偏鄉地區的成效顯著低於都會區，反映偏鄉服務交付模式面臨結構性阻礙。",
+          "value": "印證「慈善重構鄉村地理平等」指出鄉村網絡距離大、公共服務鬆散的現實，說明將都會型干預方案直接搬移至偏鄉往往事倍功半。",
+          "deep": "透過計量模型證明若不考慮偏鄉低密度與社會資本結構差異，傳統NPO介入方案難以在鄉村產生與都會同等的健康成果，印證偏鄉需客製化服務模式的必要性。",
+          "bullets": [],
+          "refs": []
+        }
+      ]
+    },
+    {
+      "code": "FOC-3",
+      "titleZh": "告別推諉與空泛善意：從CRPD國際審查檢視身心障礙修法延宕與社區自主生活保障",
+      "titleOrig": "CRPD 會後民間記者會，民團：等修法等了太多年，不希望再被推來推去",
+      "shortTitle": "CRPD法制推進與民間倡議",
+      "authors": "曾玉婷",
+      "publisher": "Right Plus 多多益善",
+      "pubDate": "2026-12-04",
+      "year": 2026,
+      "doi": "",
+      "url": "https://rightplus.org/2026/12/04/crpd26-press-conference/",
+      "tags": [
+        "taiwan",
+        "policy",
+        "advocacy"
+      ],
+      "concepts": [
+        "身心障礙者權利公約",
+        "社區自主生活",
+        "法制修法進程"
+      ],
+      "action": "下週可以做的一件事：檢核機構內部各項服務規範與定型化契約，剔除機構化管理條款，納入服務對象自主生活決策的實質參與機制。",
+      "tldr": "民團呼籲政府不可僅仰賴善意，應加速延宕多年的修法落實身權保障，真正支持失智長輩與心智障礙者自主決定日常並融入社區生活。",
+      "critiques": [
+        "【組織內部運作盲點】部分社福機構在推動去機構化時，常陷入「照顧安全第一」的避險思維，以保護之名限制心智障礙與失智長者自主選擇的權利，違背CRPD尊嚴核心原則。",
+        "【在地制度與實務借鏡】政府常以行政流程繁複為由，延宕無障礙環境、自立生活支持等法規修法進度；倡議團體需從單純個案陳情升級為系統性法規對案監督，倒逼主管機關正面回應。"
+      ],
+      "consultant": "建議 NPO 決策層：(1) 成立內部權利自我檢核小組，依CRPD自主生活原則全面檢視現行日間照護或機構住宿規則；(2) 串聯倡議網絡針對身權法等修法法案提出跨團體聯合對案，向立法院與部會施壓避免條文被行政互踢皮球。",
+      "teachingQ": "在推動服務使用者「自主決定生活」與家屬「承擔照顧風險」產生衝突時，社福組織的專業倫理與治理機制應如何權衡？",
+      "region": "🇹🇼 台灣在地實踐與法規責信",
+      "focusLabel": "FOCUS 03 台灣",
+      "sourceRegion": "tw",
+      "isBackfill": false,
+      "bullets": [
+        {
+          "text": "【法制義務與政府責信】國際人權專家直言「光靠善意無法改變一個人的生活」，民間團體抗議修法進程長年延宕且部會推諉，強烈要求臺灣政府將公約原則化為具體法律保障。",
+          "quote": "國際人權專家：「光靠善意無法改變一個人的生活，臺灣政府應落實保障」／CRPD 國際審查"
+        },
+        {
+          "text": "【權益自主與社區融入】失智長輩與心智障礙者的社區生活自主權面臨制度考驗。實務關注焦點在於如何擺脫隔離收容，讓弱勢族群真正居住在社區中並能自行決定喜歡的日常節奏。",
+          "quote": "失智長輩和心智障礙者，如何真正生活在社區、自己決定喜歡的日常？"
+        },
+        {
+          "text": "【跨界反思與社會包容】從企業志工的社區視角到兒童受挫回應、非典型家庭認同，公共討論突顯社會應從受助者主體出發，打破制度對邊緣群體的漠視與刻板定義。",
+          "quote": "環保團體跟產生垃圾的企業如何合作？企業志工如何站在社區視角參與公益？"
+        }
+      ],
+      "refs": []
+    },
+    {
+      "code": "FOC-4",
+      "titleZh": "破除熱情迷思的非營利人才戰略：日本國際協力NGO跨界轉職者的薪資現實與協作新生態",
+      "titleOrig": "JANIC若手スタッフ対談：異業種から国際協力NGOに飛び込んだ二人が語る、仕事・お給料のリアルとキャリアのヒント",
+      "shortTitle": "跨界轉職NGO職涯與薪資",
+      "authors": "janic",
+      "publisher": "JANIC 國際協力NGOセンター",
+      "pubDate": "2026-12-14",
+      "year": 2026,
+      "doi": "",
+      "url": "https://www.janic.org/blog/2026/12/14/janic-staff-career-interview/?utm_source=rss&utm_medium=rss&utm_campaign=janic-staff-career-interview",
+      "tags": [
+        "japan",
+        "philanthropy",
+        "co-creation"
+      ],
+      "concepts": [
+        "跨界轉職",
+        "NGO薪資結構",
+        "倡議網絡協作"
+      ],
+      "action": "下週可以做的一件事：盤點組織現行職務薪資結構與聘用合約型態，研擬對外部跨界人才具吸引力的彈性工時或專案委託機制。",
+      "tldr": "日本國際合作NGO青年員工對談揭露跨界轉職現實：面對薪資落差與有期雇用挑戰，網絡型組織正透過吸納商業與政治專才，開拓倡議與跨部門協作新局。",
+      "critiques": [
+        "【組織內部運作盲點】非營利組織常將員工的「使命熱情」視為低薪與非典型雇用的替代補償，導致具備專業技能的跨界青年人才因經濟考量難以長期留任，形成人才頻繁流失的惡性循環。",
+        "【在地制度與實務借鏡】政府委託案與民間助成金長年限制「人事費與行政間接成本」編列比例，迫使NGO只能開出短期約聘或兼職職缺；非營利部門必須集體發動倡議，爭取全額成本覆蓋與常態薪資補貼制度。"
+      ],
+      "consultant": "建議 NPO 決策層：(1) 打破純專職綁定思維，針對特定專業需求（如公關、倡議、數位）設計高彈性業務委託或專案顧問職位，吸引跨界人才帶槍投靠；(2) 在與政府及大型基金會簽署專案合約時，堅守合理人事薪資編列底線。",
+      "teachingQ": "非營利組織如何在「高度依賴外部短期專案補助」的財務現實下，平衡「追求組織長期核心人才留任」與「員工薪資福利競爭力」的治理矛盾？",
+      "region": "🇯🇵 日本與東亞生態變革",
+      "focusLabel": "FOCUS 04 日本",
+      "sourceRegion": "jp",
+      "isBackfill": false,
+      "bullets": [
+        {
+          "text": "【專業流動與跨界賦能】非營利組織吸納民間企業與政治幕僚背景專才。綜合印刷企業業務與國會公設秘書轉戰JANIC，分別主導跨部門（企業、自治體、工會）網絡促進及國會政府倡議，證明現場經驗不足者亦能發揮跨領域優勢。",
+          "quote": "私は「政策提言（アドボカシー）」の分野で、国際協力業界全体の現場の声を国会議員や政府、関係省庁などに届け、市民社会の活動を広げる仕事をしています。"
+        },
+        {
+          "text": "【薪資現實與雇用脆弱性】補助金與專案依賴導致非營利部門聘用結構缺乏長期穩定保障。員工直言轉職後收入下滑，且多採業務委託或有期雇用，凸顯「有經費才能聘人」的結構性限制，仰賴家庭或斜槓兼職支撐。",
+          "quote": "NGO業界に有期雇用や業務委託が多いのは、助成金や事業資金の獲得状況によって「資金がつけば新しく人を雇えるけれど、つかなければ現状維持でいくしかない」という組織ならではの事情があるからですよね。"
+        },
+        {
+          "text": "【跨部門協作與網絡共創】網絡型非營利機構致力打破部門壁壘。透過建立涵蓋企業會員研習、地方政府委託案及工會對話論壇的協作平台，為公民社會開拓更具實質韌性的制度化參與環境。",
+          "quote": "私は「連携促進マネージャー」という役職で、NGOの外側にある「企業・自治体・労働組合」という3つのセクターとNGOが連携できる土壌をつくる仕事をしています。"
+        }
+      ],
+      "refs": [
+        {
+          "code": "REF-4A",
+          "titleZh": "我的兒童福利之路：從寄養家庭姐妹到體制改革者",
+          "titleOrig": "My Journey Through Child Welfare: From Sister to System Reformer Authors",
+          "authors": "Linda Kurtz",
+          "journal": "Journal of Nonprofit Education and Leadership",
+          "year": 2026,
+          "doi": "10.18666/jnel-2026-13475",
+          "url": "https://doi.org/10.18666/jnel-2026-13475",
+          "abstractZh": "本篇自我民族誌論文記錄了作者在美國兒童福利體系中的畢生歷程——從身為寄養家庭中的姐妹成長，到成為塑造州政策與實務的體制改革者。基於數十年在郡與州兒童福利行政的專業經驗，敘事將「連結」——與家庭、親屬、地域、文化及個人生命故事的連結——置於個人生命線與非營利實務倫理基石的核心。作者透過多項體制倡議方案，說明重視兒童關係連結如何轉化寄養與出養規劃，並對公私部門合作與組織文化提出建議，主張將生命連結而非單純法規遵循置於決策首位。",
+          "abstractOrig": "This autoethnographic manuscript traces the author’s lifelong journey through the U.S. child welfare system—from growing up as a sister in a foster family to becoming a system reformer shaping state policy and practice. Drawing on decades of professional experience in county and state child welfare administration, the narrative foregrounds connections—to family, kin, place, culture, and story—as both a personal lifeline and an ethical cornerstone for child welfare and nonprofit practice. Through concrete initiatives such as “The Adoption Option,” “Families for Kids,” and statewide Family Finding, the manuscript illustrates how centering children’s relational ties can transform foster care, adoption, and permanency planning away from practices that sever identity toward approaches that honor belonging, openness, and children’s voice in their own journeys. Interweaving intimate stories of love and loss with reflections on policy debates, organizational culture, and collaboration between governments and nonprofits, the piece advances practice-oriented recommendations for expanding adoptive eligibility, elevating lived experience in leadership, and designing child welfare systems that treat connection—not removal, compliance, or data systems—as the guiding principle for decisions affecting children and families.",
+          "abstractStatus": "complete",
+          "abstractLang": "en",
+          "point": "倡導將個人生命經驗轉化為組織與體制改革動力，主張公共行政與非營利領導應超越官僚合規，以關係連結為核心原則。",
+          "value": "對應「跨界轉職NGO職涯與薪資」中從民間與政治界轉戰NGO的職涯反思，證明非典型生命歷程能為非營利組織帶來深層體制改革能量。",
+          "deep": "深入闡述實務工作者的親身生命經驗如何賦予其在政策倡議中獨特的洞察力與道德權威，為NPO招募非典型背景領導人才提供了深刻的學理支撐。",
+          "bullets": [],
+          "refs": []
+        },
+        {
+          "code": "REF-4B",
+          "titleZh": "紐約非營利兒童福利機構之員工薪酬：危機與策略",
+          "titleOrig": "Employee Compensation of Nonprofit Child Welfare Agencies in New York: Crises and Strategies",
+          "authors": "Rong Zhao, Angela Bies, Seon Mi Kim",
+          "journal": "Nonprofit Management and Leadership",
+          "year": 2025,
+          "doi": "10.1002/nml.21629",
+          "url": "https://doi.org/10.1002/nml.21629",
+          "abstractZh": "既有文獻記錄了非營利人類服務工作者的低薪問題，但管理層如何看待並應對此危機仍缺乏研究。本研究採資源依賴與競爭制度邏輯視角，以高度依賴政府資助的紐約非營利兒童福利部門為案例。透過對17位主要機構領導人的訪談，研究發現員工薪酬主要受限於政府合約條款，機構常被國家、勞動市場、私人資助者與工會的衝突制度邏輯所撕裂。在通貨膨脹與大辭職潮下，受長期資助不足限制的機構無法提供具競爭力的薪資，導致高離職率與職缺空置。領導者雖一致認同應督促政府調高專案給付，但在倡議策略上存在分歧，且多數對罷工等激進行動持保留態度。",
+          "abstractOrig": "While existing literature documents the low compensation of nonprofit human services workers, it is not well understood how managers of these organizations perceive and respond to the problem. Adopting resource dependency and competing institutional logics perspectives, we chose the New York nonprofit child welfare sector—a heavily government‐funded field—as a collective case to study these issues. Based on interviews with 17 leaders of the primary NY nonprofit child welfare agencies, we found that these agencies' employee compensation was primarily constrained by government contracts, and they were torn by conflicting institutional logics from the state, the labor market, private funders, and unions. Overall, government contracts and market competition determined worker pay, and nonprofit child welfare agencies faced labor competition not only from peer organizations, but also from the government and for‐profit sectors. With the “great resignation” atmosphere and increased cost of living intensified by the COVID‐19 pandemic, agencies were under tremendous pressure to raise worker pay. However, programs chronically underfunded by the government were incapable of providing competitive wages and were experiencing high staff turnover and vacancies. Agency leaders agreed on the need to push the government to pay programs adequately but disagreed about advocacy goals and messaging. Most leaders had reservations about aggressive collective bargaining measures such as “going on strike.” These common but attenuated labor dynamics, related managerial responses, and implications for the future of the sector are discussed, particularly in response to competing institutional pressures.",
+          "abstractStatus": "complete",
+          "abstractLang": "en",
+          "point": "揭示政府外包合約長期低度資助是非營利低薪與人才流失的結構性根源，機構在多重制度邏輯衝突下面臨嚴重的薪酬危機。",
+          "value": "直接呼應「跨界轉職NGO職涯與薪資」中提及NGO受制於補助款而普遍採取非典型低薪雇用的困境，提供了制度層面的深層解釋。",
+          "deep": "透析政府契約對人事費率的剛性限制如何削弱NPO在人才市場上的競爭力，證實單靠內部彈性無法徹底解決低薪問題，必須透過集體政策倡議打破制度約束。",
+          "bullets": [],
+          "refs": []
+        }
+      ]
+    }
+  ]
+}

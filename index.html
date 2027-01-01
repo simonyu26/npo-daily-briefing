@@ -3,22 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NPO 每日深度晨報（2026-12-31 週四｜策略募款與捐款人行為 - 100% 防幻覺實證核驗版）</title>
+<title>NPO 每日深度晨報（2027-01-01 週五｜法規政策與自律動態 - 100% 防幻覺實證核驗版）</title>
+<script>
+/* __SKIN_JS_START__ */
+/* One shared preference for the current briefing, new archives and journal pages. */
+(() => {
+  const key = "npo-daily-briefing:skin:v1";
+  const skins = new Set(["sea", "sky", "space"]);
+  const system = window.matchMedia("(prefers-color-scheme: dark)");
+  const read = () => {
+    try {
+      const value = localStorage.getItem(key);
+      return skins.has(value) ? value : "auto";
+    } catch (_) { return "auto"; }
+  };
+  let preference = read();
+  let select;
+  function apply() {
+    document.documentElement.dataset.skin = preference === "auto"
+      ? (system.matches ? "space" : "sea") : preference;
+    if (select) select.value = preference;
+  }
+  apply();
+  system.addEventListener("change", apply);
+  window.addEventListener("storage", event => {
+    if (event.key === key || event.key === null) {
+      preference = read();
+      apply();
+    }
+  });
+  document.addEventListener("DOMContentLoaded", () => {
+    select = document.getElementById("skin-select");
+    if (!select) return;
+    select.addEventListener("change", () => {
+      preference = skins.has(select.value) ? select.value : "auto";
+      try {
+        if (preference === "auto") localStorage.removeItem(key);
+        else localStorage.setItem(key, preference);
+      } catch (_) { /* The current page still respects the choice. */ }
+      apply();
+    });
+    apply();
+  });
+})();
+
+/* __SKIN_JS_END__ */
+</script>
 <style>
-:root {
+:root, :root[data-skin="sea"] {
   color-scheme:light; --page:#eef6fa; --sky:#cfe8f3; --sea:#5fa8cf; --card:#fffdf8; --inner:#fbf8f1;
   --tag:#f7f1e5; --ink:#2f2a26; --muted:#5f5a55; --note:#6e5f68; --line:#d8d4ce; --plum:#5b3a6b;
   --plum-light:#ece4f0; --on-plum:#ffffff; --area:#c9a273; --area-ink:#2f2a26; --veil:rgb(47 42 38 / .5);
   --pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Cg fill='none' stroke='%235fa8cf' stroke-width='1.2'%3E%3Cpath d='M-20 20a20 20 0 0 1 40 0M-14 20a14 14 0 0 1 28 0M-7 20a7 7 0 0 1 14 0M20 20a20 20 0 0 1 40 0M26 20a14 14 0 0 1 28 0M33 20a7 7 0 0 1 14 0M0 10a20 20 0 0 1 40 0M6 10a14 14 0 0 1 28 0M13 10a7 7 0 0 1 14 0'/%3E%3C/g%3E%3C/svg%3E");
   --pattern-opacity:.35; --mask-ink:#000000;
 }
-@media(prefers-color-scheme:dark) {
-  :root {
+@media screen {
+  :root[data-skin="sky"] {
+    color-scheme:light; --page:#f2f9fd; --sky:#9fd3f0; --sea:#fffdf8; --card:#fffdf8; --inner:#fbf8f1;
+    --tag:#f7f1e5; --ink:#2f2a26; --muted:#4f4a46; --note:#6e5f68; --line:#d8d4ce; --plum:#5b3a6b;
+    --plum-light:#ece4f0; --on-plum:#ffffff; --area:#c9a273; --area-ink:#2f2a26; --veil:rgb(47 42 38 / .5);
+    --pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='90'%3E%3Crect x='10' y='14' width='120' height='8' rx='4' fill='%23fff'/%3E%3Crect x='90' y='30' width='150' height='8' rx='4' fill='%23fff'/%3E%3Crect x='30' y='56' width='90' height='8' rx='4' fill='%23fff'/%3E%3Crect x='150' y='72' width='110' height='8' rx='4' fill='%23fff'/%3E%3C/svg%3E");
+    --pattern-opacity:.6; --mask-ink:#000000;
+  }
+  :root[data-skin="space"] {
     color-scheme:dark; --page:#0b0e22; --sky:#0b0e22; --sea:#d9a066; --card:#141a3a; --inner:#1b2248;
     --tag:#262d57; --ink:#f1eef6; --muted:#bdb7cc; --note:#bdb7cc; --line:#2c3360; --plum:#d9c6e6;
     --plum-light:#2a2350; --on-plum:#141a3a; --area:#c9a273; --area-ink:#141a3a; --veil:rgb(11 14 34 / .7);
     --pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='96'%3E%3Cg fill='%23dfe6ff'%3E%3Ccircle cx='14' cy='20' r='1'/%3E%3Ccircle cx='52' cy='8' r='.7'/%3E%3Ccircle cx='80' cy='44' r='1.3'/%3E%3Ccircle cx='120' cy='18' r='.8'/%3E%3Ccircle cx='150' cy='62' r='1'/%3E%3Ccircle cx='34' cy='70' r='.8'/%3E%3Ccircle cx='180' cy='30' r='1.2'/%3E%3Ccircle cx='104' cy='84' r='.7'/%3E%3C/g%3E%3C/svg%3E");
-    --pattern-opacity:.6;
+    --pattern-opacity:.6; --mask-ink:#000000;
   }
 }
 * {box-sizing:border-box;min-width:0}
@@ -36,7 +88,9 @@ button {font-family:inherit;cursor:pointer}
 .masthead {background:var(--sky);border-bottom:4px solid var(--sea);position:relative}
 .masthead-inner {max-width:1280px;margin:auto;padding:16px 32px;display:flex;gap:16px;align-items:center}
 .masthead-title {flex:0 1 auto;position:relative;max-width:49%}
-#picks-toggle {margin-left:auto;flex:none;position:relative}
+.masthead-controls {margin-left:auto;display:flex;gap:8px;position:relative;flex:none}
+#skin-select {appearance:auto;display:block;font:inherit;font-size:14px;line-height:1.5;min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 12px;cursor:pointer}
+#picks-toggle {flex:none;position:relative}
 .masthead h1 {font-size:34px;letter-spacing:.12em}
 .masthead p {font-size:14px;color:var(--muted);line-height:1.5}
 .meta-date,.meta-topic {display:inline-block}
@@ -84,7 +138,9 @@ button {font-family:inherit;cursor:pointer}
 .more-refs {margin-top:12px}
 .edition-link {display:flex;flex-direction:column;justify-content:center;min-height:44px;min-width:44px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.5;padding:4px 0}
 .edition-link:hover {text-decoration:underline}
-.edition-link span {font-size:13px;color:var(--muted)}
+.edition-meta {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:13px;color:var(--muted)}
+.edition-meta time {white-space:nowrap}
+.edition-topic {max-width:100%;overflow-wrap:anywhere}
 .edition-link strong {word-break:keep-all;overflow-wrap:anywhere}
 .article-page {margin-bottom:24px}
 .article-reading {width:100%;max-width:760px;margin:0 auto}
@@ -127,7 +183,9 @@ button {font-family:inherit;cursor:pointer}
   .refs-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:720px) {
-  .masthead-inner {padding:12px 16px}
+  .masthead-inner {padding:12px 16px;flex-wrap:wrap;gap:8px}
+  .masthead-title {width:100%}
+  .masthead-controls {margin:0;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .masthead-title {max-width:none}
   .masthead h1 {font-size:24px}
   .masthead p {font-size:13px}
@@ -192,12 +250,18 @@ button {font-family:inherit;cursor:pointer}
 .pick-length-note {flex-basis:100%;margin:0}
 
 /* __ARCHIVE_COMMON_CSS_END__ */
+@media print {
+  .masthead-controls, .article-actions, .article-top button, button, .btn, #tag-modal {display:none!important}
+  body {background:var(--card)}
+  .ref[hidden] {display:grid!important}
+  .section-label::before {-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
 <header class="masthead" id="masthead">
   <div class="header-pattern" aria-hidden="true"></div>
-  <div class="masthead-inner"><div class="masthead-title"><h1>非營利晨報</h1><p><time class="meta-date" id="masthead-date"></time><span class="meta-topic" id="masthead-topic"></span></p></div><button type="button" class="btn" id="picks-toggle" disabled>典藏清單 0</button></div>
+  <div class="masthead-inner"><div class="masthead-title"><h1>非營利晨報</h1><p><time class="meta-date" id="masthead-date"></time><span class="meta-topic" id="masthead-topic"></span></p></div><div class="masthead-controls"><select id="skin-select" aria-label="背景" autocomplete="off"><option value="auto">背景：自動</option><option value="sea">背景：海上</option><option value="sky">背景：空中</option><option value="space">背景：宇宙</option></select><button type="button" class="btn" id="picks-toggle" disabled>典藏清單 0</button></div></div>
 </header>
 <p id="archive-status" role="status"></p>
 <main id="front" class="sheet"></main>
@@ -205,10 +269,10 @@ button {font-family:inherit;cursor:pointer}
 <script>
 /* __BRIEFING_META_START__ */
 const BRIEFING_META = {
-  "date": "2026-12-31",
-  "weekday": "星期四",
-  "topic": "週四｜策略募款與捐款人行為",
-  "theme_en": "Fundraising & Philanthropy Trends"
+  "date": "2027-01-01",
+  "weekday": "星期五",
+  "topic": "週五｜法規政策與自律動態",
+  "theme_en": "Regulation, Legal Interpretations & Self-Regulation"
 };
 /* __BRIEFING_META_END__ */
 /* __ARTICLES_START__ */
@@ -216,51 +280,47 @@ const ARTICLES = [
   {
     "code": "FOC-1",
     "region": "🇺🇸 國際智庫與前沿管理",
-    "timestamp": "2026-12-21",
+    "timestamp": "2027-01-01",
     "publisher": "Alliance Magazine",
-    "authors": "Alliance Magazine",
-    "pubDate": "2026-12-21",
-    "year": 2026,
+    "authors": "Jacquelyn Omotalade",
+    "pubDate": "2027-01-01",
+    "year": 2027,
     "tags": [
       "strategy",
       "innovation",
       "global"
     ],
     "concepts": [
-      "[[社群互助機制]]",
-      "[[社會期待與捐贈義務]]",
-      "[[非正式非營利金融]]"
+      "企業慈善",
+      "組織能力建構",
+      "志工效益評估"
     ],
-    "shortTitle": "重新定義義務與非正式慈善",
-    "titleZh": "打破強制與自願的邊界：從非洲「黑稅」與非正式互助圈翻轉傳統慈善的流動邏輯",
-    "titleOrig": "No such thing as forced philanthropy?",
-    "tldr": "探討非洲普遍存在的黑稅（Black Tax）與非正式互助體系，指出傳統慈善界將捐款過度定義為絕對自願，忽視了全球普遍存在的社會義務與社群風險池運作。",
-    "relevance": "高",
-    "verify": "全文實證擷取 (3,407 字元)",
-    "groundingNote": "全文實證擷取 (3,407 字元)",
-    "action": "下週可以做的一件事：檢視組織募款論述，設計符合特定社群文化規範與關係互惠機集的募款專案，而非單一強調無償利他。",
+    "shortTitle": "亞洲企業慈善深耕轉型",
+    "titleZh": "亞洲企業慈善的在地深耕：超越志工時數迷思與深化組織核心能力建設",
+    "tldr": "亞洲大型企業捐贈大幅增長，但多數仍停留在志工時數統計且欠缺成效評估；企業應以謙遜態度轉化專業，協助在地組織建構營運系統與留才機制。",
+    "action": "下週可以做的一件事：盤點組織內部在財務系統與資安管理的體質缺口，擬定一份「專業技能型企業志工」對接清單，而非僅接受勞力型志工服務。",
     "doi": "",
-    "url": "https://www.alliancemagazine.org/blog/no-such-thing-as-forced-philanthropy/",
+    "url": "https://www.alliancemagazine.org/blog/corporate-philanthropy-in-asia-needs-to-leave-something-behind/",
     "bullets": [
       {
-        "text": "【資源配置與服務成效】非正式社會安全網承擔緊急資助功能：在許多非洲社群中，民眾每月透過照顧親友、支付學費、醫療費與喪葬費進行龐大的資金流動。這種非機構化的資源再分配雖然帶有社會壓力，卻能在沒有補助計畫到達前，快速回應緊急需求。",
-        "quote": "Across the continent, ordinary people move enormous amounts of money to others every single month, not through formal giving institutions, but through obligation."
+        "text": "【資源配置與效益追蹤】亞洲企業捐款與志工總時數大幅增長，但成效評估與個人平均投入呈現落差。橋躍集團指出前二十大企業捐贈顯著提升，然而受訪大型捐助者中不到三成提出成效報告，且全球每位志工年均時數反而下滑。",
+        "quote": "The Bridgespan Group’s 2026 analysis found that average annual giving among the 20 largest corporate givers in Asia increased by 42 per cent between 2020 and 2024."
       },
       {
-        "text": "【治理制度與組織應變】社會期待 blurring 強制與利他的界線：傳統慈善強調自由選擇與自願性，但在喪禮簽名簿等公開場域中，捐款金額與姓名被公佈，形成了強烈的社會規範約束。這種社會期待在全球普遍存在，只是非洲地區更直白地體現了這一點。",
-        "quote": "The definition of philanthropy leans on one idea: giving is voluntary. You choose the cause, the amount, and the moment. Choice is what makes it generous. But ask anyone who has stood in a funeral home with a donation book open in front of them and the pressure is very different."
+        "text": "【治理制度與人才永續】亞洲社會服務組織面臨普遍的招募與留才危機。在氣候變遷與數位轉型衝擊下，僅轉移資金無法根治基層組織缺乏成長管理系統、法規採購合規能力或財務規劃體質的問題。",
+        "quote": "Simultaneously, The Centre for Asian Philanthropy and Society’s (CAPS) 2026 Doing Good Index identifies persistent difficulties in recruiting and retaining staff among social delivery organisations across 17 Asian economies."
       },
       {
-        "text": "【協作機制與利害關係人】非正式互助金融運作為社群風險儲蓄池：如迦納的 susu、南非的 stokvel、肯亞的 harambee 與衣索比亞的 equb，均展現出將今日的付出轉化為未來保障的共濟制度，具體扮演了微型保險與儲蓄信用系統的角色。",
-        "quote": "This is why so many African communities have built versions of the same instinct: the susu in Ghana (informal rotating savings and credit system); the stokvel in South Africa (a member-run rotating savings and investment club including 11 to 11.5 million people , approximately 40 percent of the adult population); the harambee in Kenya (community self-help and collective fundraising); the equb in Ethiopia (traditional rotating savings and credit association)."
+        "text": "【跨界協作與實務轉化】企業專業知識移植至非營利現場需要謙遜態度與實質夥伴關係。企業在物流、資安與人資具備專長，但常錯誤預設跨國商業模式能全盤套用至在地小型草根組織。",
+        "quote": "This is where corporate philanthropy requires more than just hours; it needs humility and genuine partnership."
       }
     ],
     "critiques": [
-      "【組織內部運作盲點】傳統 NPO 往往固守「自願捐款」的單一架構，忽視了社群內部本就運作良好的非正式互助網絡與關係約束力，導致設計的募款方案無法對接在地真實的互惠心理。",
-      "【在地制度與實務借鏡】專業機構若忽視傳統互助圈（如 stokvel 或互助會）的風險分散價值，強行以西方大型基金會模式取代在地制度，可能破壞原生社群網絡的彈性與信任基礎。"
+      "【組織內部運作盲點】非營利組織常為了迎合企業贊助方對公關曝光與人頭時數的需求，投入大量行政成本接待短期勞動型志工，卻未能引導企業將資安、人資與財務系統專長沉澱為組織長期基礎設施。",
+      "【在地制度與實務借鏡】亞洲各國法規逐步要求企業揭露CSR實績，促使資金與時數飆升，但法規未引導成效評估與組織永續；非營利部門應主動建立「能力建構合作框架」，防範企業以強勢商業慣性反客為主。"
     ],
-    "consultant": "建議 NPO 決策層：(1) 重新梳理組織推動之服務是否能結合傳統社群網絡的互助機制；(2) 募款策略應考量「關係互惠」與「社群榮譽感」，提供符合在地社會期待的捐款反饋體系。",
-    "teachingQ": "當社群內部的「義務型捐贈」效率高於機構型慈善時，NPO 該如何定價自身的不可替代性？",
+    "consultant": "建議 NPO 決策層：(1) 在洽談企業合作時，設立「專業能力轉移指標」，要求企業結合資訊、人資等核心專長協助組織流程升級；(2) 拒絕缺乏實質效益的短期公關型志工活動，建立成本效益評估清單以防耗損組織人力。",
+    "teachingQ": "當企業捐贈者試圖將其跨國商業管理工具直接套用在組織的在地服務時，董事會與主管應如何堅守使命自主性並引導對方建立平等夥伴關係？",
     "suggestedTags": [
       {
         "tag": "strategy",
@@ -270,58 +330,42 @@ const ARTICLES = [
     "refs": [
       {
         "code": "REF-1A",
-        "titleZh": "超越「識字聖戰」：新殖民主義、非營利工業複合體與撤資的可能性",
-        "titleOrig": "Beyond 'Literacy Crusading': Neocolonialism, the Nonprofit Industrial Complex, and Possibilities of Divestment",
-        "authors": "Anna Zeemont",
-        "journal": "Community Literacy Journal",
-        "year": 2021,
-        "doi": "10.25148/clj.15.1.009365",
-        "url": "https://doi.org/10.25148/clj.15.1.009365",
-        "abstractOrig": "This article highlights how contemporary structural forces-the intertwined systems of racism, xenophobia, gentrification, and capitalism-have material consequences for the nature of community literacy education. As a case study, I interrogate the rhetoric and infrastructure of a San Francisco K-12 literacy nonprofit in the context of tech-boom gentrification, triggering the mass displacement of Latinx residents.I locate the nonprofit in longer histories of settler colonialism and migration in the Bay Area to analyze how the organization's rhetoric-the founder's TED talk, its website, the mural on the building's façade-are structured by racist logics that devalue and homogenize the literacy and agency of the local community, perpetuating white \"possessive investments\" (Lipsitz) in land, literacy, and education. Drawing on abolitionist and decolonial education theory, I prose a praxis encouraging literacy scholar-practitioners to question and ultimately divest from institutional rhetorics and funding sources that continue to forward racism, xenophobia, imperialism, and raciolinguistic supremacy built upon them.",
-        "abstractZh": "本文探討種族主義、排外主義、士紳化與資本主義等結構力如何塑造社區識字教育。以舊金山一家 K-12 識字 NPO 為例，分析組織論述如何貶低在地社區的主體性與識字能力，並提出擺脫新殖民主義與非營利工業複合體的實踐路徑。",
-        "point": "機構化非營利組織常主導社會服務話語權，並以外來者的優越視角同質化在地社區，無視在地居民現有的主體性與互助機制。",
-        "value": "對《重新定義義務與非正式慈善》形成關鍵學術批判，提醒 NPO 在引入外部資源時，不能抹煞社群原有的互助安全網與自發動能。",
-        "deep": "深入揭示了「外來機構慈善」與「在地社群互助」之間的權力不對等，指出機構落入非營利工業複合體陷阱後容易剝奪在地主體權益。",
+        "titleZh": "企業志工服務之非營利組織視角：多層次觀點分析",
+        "titleOrig": "The nonprofit case for corporate volunteering: a multi-level perspective",
+        "authors": "Lonneke Roza, Itamar Y. Shachar, Lucas Meijs 等",
+        "journal": "Service Industries Journal",
+        "year": 2017,
+        "doi": "10.1080/02642069.2017.1347158",
+        "url": "https://doi.org/10.1080/02642069.2017.1347158",
+        "abstractOrig": "This article argues that the nonprofit case for corporate volunteering is complex, requiring a multi-level perspective on the outcomes for nonprofit organizations (NPOs). To develop this perspective, we adopted an inductive research approach, conducting 39 exploratory semi-structured interviews with NPO staff. We argue that NPO scholars and practitioners should disentangle individual and organizational-level outcomes resulting from interactions between corporate volunteers and NPO staff, as such micro-dynamics ultimately affect NPO services. Moreover, these outcomes are subject to conditions at the organizational level (e.g. involvement of intermediaries), as well as at the individual level (e.g. type of assignment). Our study highlights the complexity that should be considered when addressing the fundamental question of whether corporate volunteering contributes to the ability of NPOs to provide their services, and under what conditions. We therefore propose that corporate volunteer management within NPOs is inherently, albeit contingently, intertwined with the services that these organizations provide.",
+        "abstractZh": "本研究指出企業志工對非營利組織的影響具有高度複雜性，必須從多層次視角評估其成效。研究團隊採歸納法，對39位NPO工作人員進行半結構式訪談。研究主張應區分企業志工與NPO員工互動所產生的個人層面與組織層面結果，這些微觀動態最終將影響NPO的服務品質。此外，產出結果受到中介組織參與等組織層面條件，以及指派任務類型等個人層面條件的制約。研究強調評估企業志工能否促進NPO服務量能時須兼顧這些複雜條件，並指出NPO內部的企業志工管理與其服務提供具備本質上且情境相依的交織關係。",
+        "point": "提出多層次框架分析企業志工對NPO的衝擊，指出企業志工成效取決於組織中介機制與工作任務匹配度，非單向帶來益處。",
+        "value": "呼應「亞洲企業慈善深耕轉型」論點，提醒臺灣NPO不應盲目接收企業志工，而需在個人與組織層次設計對接條件，方能將志工投入轉化為組織實質量能。",
+        "deep": "該文揭示志工管理若缺乏微觀互動條件的設計，往往會演變成NPO員工承擔情緒與行政負擔；唯有將指派任務與組織核心服務緊密結合，才能防止「時數增加但服務成效未明」的困境。",
         "suggestedTags": [
           {
             "tag": "theory",
             "reason": "學術理論對照"
           }
-        ]
-      },
-      {
-        "code": "REF-1B",
-        "titleZh": "巴爾的摩市非營利組織領導力：非營利領導力動態與多元化議題之分析",
-        "titleOrig": "Baltimore City Nonprofit Leadership: an analysis of the dynamics of nonprofit leadership and issues of diversity",
-        "authors": "Dickey, Dexter Allan",
-        "journal": "Maryland Shared Open Access Repository (USMAI Consortium)",
-        "year": 2012,
-        "doi": "10.13016/m2bn6k",
-        "url": "https://doi.org/10.13016/m2bn6k",
-        "abstractOrig": "Nonprofit organizations 501(c) (3)'s serve as valuable assets in their communities. They utilize various revenue and resource streams to accomplish their missions. Many have board members, executives, managers, staff (paid and unpaid), and volunteer employees. Stakeholders in and around the city have a vested interest in contributing to and/or receiving services nonprofits offer. Nonprofit organizations possess a wide variety of functions and structures. They serve many purposes within their communities. Their leaders should possess personal and professional experiences that would benefit a diverse population of citizens. This descriptive study is designed to examine various issues of diversity as they relate to Baltimore City nonprofit leaders. How leaders respond to issues of diversity in Baltimore City is crucial to the existence and effective performance of nonprofits. Dealing with disparities of diversity in leadership positions within their organizations is important to future revenue and resource acquisition. Baltimore City nonprofit leader responses to diversity issues and disparities (i.e., lack of diversity or underrepresentation in leadership) may yield key findings to help determine how demographic changes affect their organizations and what their perspectives are toward changing the current climate of minority leadership disparity. Embracing or resisting change can easily be determined by the way in which current leaders view diversity. Their views have a profound impact on future leadership transitions within nonprofits. One of the best ways to analyze such vi",
-        "abstractZh": "本研究調查美國巴爾的摩市非營利組織領導者對多元化議題的反應，探討領導層缺乏多元性對資源獲取與組織運作的深遠影響。",
-        "point": "非營利組織領導層的代表性與多元化程度，直接影響其組織回應多元社群需求及獲取未來資源的能力。",
-        "value": "呼應《重新定義義務與非正式慈善》中關於理解少數與在地社群運作價值的訴求，強調領導階層多樣性對理解在地文化約束力的重要性。",
-        "deep": "解析了決策層的背景偏誤如何導致組織無法感知多元捐款模式與社群文化中的真實動機，從而阻礙資源鏈結。",
-        "suggestedTags": [
-          {
-            "tag": "theory",
-            "reason": "學術理論對照"
-          }
-        ]
+        ],
+        "abstractStatus": "complete",
+        "abstractLang": "en"
       }
     ],
+    "titleOrig": "Corporate philanthropy in Asia needs to leave something behind",
     "sourceRegion": "intl",
     "isBackfill": false,
-    "focusLabel": "FOCUS 01 國際"
+    "focusLabel": "FOCUS 01 國際",
+    "groundingNote": "全文實證擷取 (3,352 字元)",
+    "verify": "全文實證擷取 (3,352 字元)"
   },
   {
     "code": "FOC-2",
     "region": "🇺🇸 國際智庫與前沿管理",
-    "timestamp": "2026-12-28",
+    "timestamp": "2026-12-30",
     "publisher": "Alliance Magazine",
-    "authors": "Shafi Musaddique",
-    "pubDate": "2026-12-28",
+    "authors": "Sedera Ranaivoarinosy",
+    "pubDate": "2026-12-30",
     "year": 2026,
     "tags": [
       "strategy",
@@ -329,40 +373,36 @@ const ARTICLES = [
       "global"
     ],
     "concepts": [
-      "[風險資本投資]",
-      "[南南合作平台]",
-      "[創新醫療融資]"
+      "偏鄉慈善",
+      "城市凝視",
+      "地理資源分配"
     ],
-    "shortTitle": "卡達與蓋茲深化婦幼健康合作",
-    "titleZh": "跨國催化型資助與風險資本：卡達與蓋茲基金會深化南方國家婦幼醫療創新夥伴關係",
-    "titleOrig": "Qatar and Gates Foundation deepen ties on maternal healthcare",
-    "tldr": "卡達與蓋茲基金會擴大在非洲與南亞的婦幼健康合作，強調透過風險資本、AI超音波技術與混合融資平台，催化政府主導的公共衛生體系升級。",
-    "relevance": "高",
-    "verify": "全文實證擷取 (1,950 字元)",
-    "groundingNote": "全文實證擷取 (1,950 字元)",
-    "action": "下週可以做的一件事：盤點組織現有核心技術或創新服務，定位出專屬的「風險資本」試驗範疇，向企業或家族基金會尋求早期催化資金。",
+    "shortTitle": "慈善重構鄉村地理平等",
+    "titleZh": "破除「城市凝視」偏見：慈善部門重構鄉村地理平等與在地民主承諾",
+    "tldr": "全球逾四成人口居於鄉村，但大型基金會長年存在「鄉村盲點」；慈善資本應打破刻板印象，聚焦偏鄉在氣候與孤立危機下的客製化支持。",
+    "action": "下週可以做的一件事：檢視組織受助對象與資源投放的地理分布比例，辨識是否存在因交通或數位落差而忽視的偏遠社區服務缺口。",
     "doi": "",
-    "url": "https://www.alliancemagazine.org/blog/qatar-and-gates-foundation-deepen-ties-on-maternal-healthcare/",
+    "url": "https://www.alliancemagazine.org/blog/why-philanthropy-should-go-rural/",
     "bullets": [
       {
-        "text": "【資源配置與服務成效】重點布局高科技醫療與混合融資模式：雙方共同探索具人工智慧（AI）功能的超音波技術與創新醫療融資管道，協助非洲及南亞國家提升孕產婦與嬰幼兒的健康成效。",
-        "quote": "According to Hari Menon, president of global growth and opportunity at the Gates Foundation, the US-based foundation and Qatar are exploring AI-powered ultrasound technology and innovative healthcare financing."
+        "text": "【資源配置與地理落差】全球偏鄉人口龐大卻長期遭受慈善忽視。全球鄉村人口達34.7億（佔全球42.1%），但美國大型基金會投入偏鄉的補助占比長年僅約5.5%，形成嚴重的「鄉村盲點」。",
+        "quote": "In the US, rural organisations received, on average, 5.5 percent of total domestic grants from large foundations between 2005 and 2010, and by 2021, The Stanford Social Innovation Review declared the trend a ‘ rural blind spot ’."
       },
       {
-        "text": "【治理制度與組織應變】建立跨國常態化政策與技術對接平台：透過 2024 年發起的多邊南南合作平台「杜哈健康倡議」（Doha Health Initiative），串聯全球南方 9 個國家、世界衛生組織（WHO）與伊斯蘭開發銀行，實施每季工作小組會議與技術大師班。",
-        "quote": "The Doha Health Initiative, a South–South health policy and cooperation platform launched in 2024 by the Middle East Council on Global Affairs in partnership with the Gates Foundation and the Qatari government, brings together nine Global South countries."
+        "text": "【認知偏見與民主實踐】「城市凝視」扭曲了偏鄉的真實處境與價值。主流論述常將鄉村簡化為抗拒變革的落後之地或過度浪漫化的世外桃源，導致機構型資助者因擔心效益回報不均而退縮，忽視了偏鄉正是慈善落實民主使命的關鍵領域。",
+        "quote": "One answer to this question may lie in a deeper set of biases. These include what French writer, Emma Conquet, calls the ‘ urban gaze’."
       },
       {
-        "text": "【協作機制與利害關係人】定位慈善資金為政府公共支出的風險催化資本：蓋茲基金會主管明確定位慈善組織的角色並非取代政府或國際援助支出，而是提供風險資本、投資早期創新、驗證實證並降低成本，進而撬動更廣泛的公共與多邊資金。",
-        "quote": "Governments remain the principal funders of public healthcare. Philanthropy cannot replace government spending or international development assistance. Our distinctive role is to provide risk capital, invest in early-stage innovation, generate evidence, reduce costs and mobilise additional financing"
+        "text": "【社會連帶與系統性孤立】偏鄉公共服務匱乏與網絡距離加劇了社會危機。世界衛生組織評估全球每六人就有一人受孤獨影響，而在偏鄉地區，因數位連線不足、貧窮與交通限制，使居民面臨更高的系統性孤立風險。",
+        "quote": "What’s more, in many cases , the ails of society manifest more acutely in rural areas because of the looser offers of public service and the greater distances between existing nonprofit networks."
       }
     ],
     "critiques": [
-      "【組織內部運作盲點】許多 NPO 習慣將慈善資源視為常態運營資金，缺乏將其定位為「實驗與驗證資本」的策略思維，導致專案長期依賴贊助而無法由政府政策接棒。",
-      "【在地制度與實務借鏡】跨國多邊合作平台若流於高層會談，缺乏在地公私立醫療體系的法規調適與基層衛生人員培訓，創新技術（如 AI 診斷）將難以落地成實質服務。"
+      "【組織內部運作盲點】非營利組織常以「服務人次最大化」等都會型量化KPI做為專案成效指標，忽視鄉村在地聚落分散、交通成本高昂的物理特性，進而自我設限地撤出真正邊陲的受助現場。",
+      "【在地制度與實務借鏡】公共部門與民間基金會慣常將大型採購與專案資源集中於都會網絡，偏鄉中小型NPO因缺乏撰寫計畫書與對接大型公私資源的流暢度而長期被排擠，需建立區域聯合計畫機制以克服門檻。"
     ],
-    "consultant": "建議 NPO 決策層：(1) 在擬定大型募款計畫時，應清楚劃分「風險資本驗證期」與「規模化轉移期」；(2) 積極建立與政府倡議、多邊機構交流的常態工作小組，確保創新成果能被公共政策吸收。",
-    "teachingQ": "慈善資金應如何定位自身的「退場機制」，才能有效催化政府承接長期的公共服務負擔？",
+    "consultant": "建議 NPO 決策層：(1) 在補助評估標準中納入「地理偏遠係數」與「單位接觸深度」，反思單純追求服務人次規模的指標扭曲；(2) 主動串聯偏鄉草根組織形成策略聯盟，共用行政與提案資源以突破資源取得阻礙。",
+    "teachingQ": "董事會在審核年度計畫時，若面臨「都會區服務人次高、單位成本低」與「偏鄉弱勢深、單位成本高」的資源分配衝突，應依據何種價值優先順序做出抉擇？",
     "suggestedTags": [
       {
         "tag": "strategy",
@@ -372,58 +412,65 @@ const ARTICLES = [
     "refs": [
       {
         "code": "REF-2A",
-        "titleZh": "美國基金會與全球慈善時代：巴西在資助競賽中的表現",
-        "titleOrig": "American Foundations and the Age of Global Philanthropy: How Brazil Fares in the Grant$ Race",
-        "authors": "Lisa Jasinski, Coreen Davis, Patrícia Somers",
-        "journal": "Educação",
-        "year": 2016,
-        "doi": "10.15448/1981-2582.2016.2.21946",
-        "url": "https://doi.org/10.15448/1981-2582.2016.2.21946",
-        "abstractOrig": "This article examines U.S. private foundation giving to non-governmental organizations (NGOs) and educational institutions in Brazil during and after the global recession (2006-2012). Using a national database of grants, the authors identify the U.S. private foundations that give the most money to Brazil, name the causes that receive the most international support, and identify how foundation giving in Brazil has been impacted by the worldwide financial crisis. The sections of the article describe the history of funding to education, the research literature on global philanthropy, the methodology for the study, the results, and recommendations to Brazilian scholars on how to more effectively pursue grants.",
-        "abstractZh": "本研究分析 2006 至 2012 年金融危機期間，美國私立基金會資助巴西 NGO 與教育機構的流向與變動，揭示國際資助偏好的議題及其面對經濟衰退時的耐受度。",
-        "point": "大型私人基金會的跨國資助往往高度集中於特定領域與策略合作者，且易受全球宏觀經濟衝擊與基金會自身戰略轉移影響。",
-        "value": "對照《卡達與蓋茲深化婦幼健康合作》，提醒各國 NPO 在尋求跨國基金會風險資本時，需建立長期可持續的在地共同資助機制，避免戰略斷層。",
-        "deep": "深入解析國際基金會資金的結構性偏好，揭示若缺乏在地政府的匹配資金，單靠跨國資助無法建立永續系統。",
+        "titleZh": "解決賓夕法尼亞州偏鄉非營利組織之網路安全議題與需求",
+        "titleOrig": "Addressing the Cybersecurity Issues and Needs of Rural Pennsylvania Nonprofit Organizations",
+        "authors": "Brian Gardner, Maryam Roshanaei, J. Andrew Landmesser 等",
+        "journal": "Journal of The Colloquium for Information Systems Security Education",
+        "year": 2023,
+        "doi": "10.53735/cisse.v10i1.155",
+        "url": "https://doi.org/10.53735/cisse.v10i1.155",
+        "abstractOrig": "The need for cybersecurity competence has become a strategic area for all types of organizations, be it large or small, for profit or nonprofit. This is an area of particular concern for smaller nonprofit organizations; and especially for those in rural areas with limited resources to address their cybersecurity risks. Cyber-attacks wreak havoc on the networks and systems for services provided to nonprofit consumers. The problems associated with various types of attacks, from outside nefarious individuals/groups or internal personnel, are particularly difficult for nonprofits in rural communities with limited resources for cybersecurity infrastructure and limited staff proficient in cybersecurity knowledge and skills. We have developed a cybersecurity assessment process to ascertain key needs and weaknesses with respect to cybersecurity for nonprofits in such rural communities in Pennsylvania. Additionally, this grant-sponsored work-in-progress research aims to provide guidance to rural nonprofits with “best practices” and related content that can be easily implemented despite their limitations.",
+        "abstractZh": "具備網路安全防護能力已成為各類組織的策略焦點。對於資源有限的中小型非營利組織，特別是偏鄉地區機構而言，網路安全更是嚴峻挑戰。網路攻擊對NPO向服務對象提供的系統與網路造成毀滅性破壞。偏鄉組織由於資安基礎設施薄弱、欠缺具備資安專業的專業人員，在面對外部威脅或內部疏漏時顯得極其脆弱。本研究針對賓夕法尼亞州偏鄉NPO開發了一套資安評估流程以辨識核心漏洞，並旨在提供即使資源受限亦能落實的資安最佳實務指南。",
+        "point": "偏鄉非營利組織在數位基礎建設與專業技能上嚴重匱乏，極度脆弱於系統性資安風險，亟需專門設計的低門檻解決方案。",
+        "value": "實證呼應「慈善重構鄉村地理平等」提及偏鄉組織面對數位落差與邊緣化的困境，提醒臺灣偏鄉NPO在爭取數位轉型時應兼顧資訊韌性保護。",
+        "deep": "深入揭示城鄉數位資源落差如何將偏鄉非營利機構推入資訊防護高風險區，凸顯若無客製化的基礎技術支援，偏鄉組織將更難融入主流數位服務體系。",
         "suggestedTags": [
           {
             "tag": "theory",
             "reason": "學術理論對照"
           }
-        ]
+        ],
+        "abstractStatus": "complete",
+        "abstractLang": "en"
       },
       {
         "code": "REF-2B",
-        "titleZh": "宏觀經濟對百萬美元級鉅額捐款的影響研究",
-        "titleOrig": "Economic Effects on Million Dollar Giving",
-        "authors": "Una O. Osili, Jacqueline Ackerman, Yannan Li",
-        "journal": "Nonprofit and Voluntary Sector Quarterly",
+        "titleZh": "非營利組織之動態影響：健康類非營利組織是否與社區層級肥胖率改善相關？",
+        "titleOrig": "The Dynamic Impact of Nonprofit Organizations: Are Health-Related Nonprofit Organizations Associated with Improvements in Obesity at the Community Level?",
+        "authors": "Alyson Haslam, Rebecca Nesbit, Robert K. Christensen",
+        "journal": "Nonprofit Policy Forum",
         "year": 2019,
-        "doi": "10.1177/0899764018800791",
-        "url": "https://doi.org/10.1177/0899764018800791",
-        "abstractOrig": "This study investigates the impact of economic conditions on the number of charitable gifts of 1 million dollars or more within the United States using the Million Dollar List (MDL) data set. We investigate key donor types—individuals, corporations, and foundations—using quarterly data. Results indicate that individual donors are significantly responsive to underlying economic conditions, foundation giving tends to be countercyclical, and corporate giving is less closely linked with aggregate macroeconomic conditions. We also find that economic conditions vary in their influence on million dollar giving to subsectors, and gifts to public benefit and human services organizations increase significantly during periods of recession, holding other factors constant. In contrast, million dollar giving to arts and education organizations is significantly associated with favorable economic conditions, holding other factors constant. Findings have direct implications for philanthropists, fundraisers, and policy makers as they seek to understand how economic conditions affect large gifts.",
-        "abstractZh": "本研究利用美國百萬美元捐款資料庫，分析景氣循環對個人、企業與基金會大額捐贈的影響。研究發現基金會資助具備反景氣循環特性，而個人大額捐贈對經濟景氣極為敏感。",
-        "point": "基金會的資助行為相較於個人捐款更具「反景氣循環（countercyclical）」特性，能在經濟衰退時期發揮安定社會與風險承擔功能。",
-        "value": "佐證了《卡達與蓋茲深化婦幼健康合作》中基金會承擔「風險資本」的角色，說明大型基金會在面對極端環境時投入公共服務的戰略防禦價值。",
-        "deep": "實證說明不同捐款來源（個人 vs. 基金會 vs. 企業）在景氣波動中的互補機制，為 NPO 規劃抗風險多元收入結構提供依據。",
+        "doi": "10.1515/npf-2018-0040",
+        "url": "https://doi.org/10.1515/npf-2018-0040",
+        "abstractOrig": "Nonprofit organizations have the potential to influence public health by filling voids not filled by government or private organizations. Here we investigate whether the presence of health-related nonprofit organizations at the local community level helps to improve community-level obesity. This study used a time-series design using a random effects model to determine whether the entrance or exits of health nonprofits at the county level was associated with lower obesity rates in the US one and two years following the entrance or departures of nonprofits. The effect was small but significant in urban areas, with a smaller effect in rural areas. Our findings suggest that the presence of health nonprofits is associated with positive health outcomes, in this case obesity. The plausibility may be explained through the increased role nonprofits play in fostering social capital and increased promotion of health-related issues.",
+        "abstractZh": "非營利組織具備填補政府或民營部門公共衛生缺口的潛力。本研究探討社區層級健康相關NPO的存在是否有助於改善在地肥胖問題。研究採用時間序列設計與隨機效果模型，分析美國郡級健康NPO的進駐或退出是否與一至兩年後的肥胖率下降相關。研究發現該效應在都會區顯著但偏小，而在偏鄉地區的效應更微弱。研究結果顯示健康NPO的存在與正向健康成果具相關性，其機制可解釋為NPO在促進社會資本及健康議題倡導方面發揮了關鍵作用。",
+        "point": "健康型NPO對社區公共衛生具有正向改善效果，但在偏鄉地區的成效顯著低於都會區，反映偏鄉服務交付模式面臨結構性阻礙。",
+        "value": "印證「慈善重構鄉村地理平等」指出鄉村網絡距離大、公共服務鬆散的現實，說明將都會型干預方案直接搬移至偏鄉往往事倍功半。",
+        "deep": "透過計量模型證明若不考慮偏鄉低密度與社會資本結構差異，傳統NPO介入方案難以在鄉村產生與都會同等的健康成果，印證偏鄉需客製化服務模式的必要性。",
         "suggestedTags": [
           {
             "tag": "theory",
             "reason": "學術理論對照"
           }
-        ]
+        ],
+        "abstractStatus": "complete",
+        "abstractLang": "en"
       }
     ],
+    "titleOrig": "Why philanthropy should go rural",
     "sourceRegion": "intl",
     "isBackfill": false,
-    "focusLabel": "FOCUS 02 國際"
+    "focusLabel": "FOCUS 02 國際",
+    "groundingNote": "全文實證擷取 (3,480 字元)",
+    "verify": "全文實證擷取 (3,480 字元)"
   },
   {
     "code": "FOC-3",
     "region": "🇹🇼 台灣在地實踐與法規責信",
-    "timestamp": "2026-12-30",
+    "timestamp": "2026-12-04",
     "publisher": "Right Plus 多多益善",
-    "authors": "Right Plus 多多益善編輯部",
-    "pubDate": "2026-12-30",
+    "authors": "曾玉婷",
+    "pubDate": "2026-12-04",
     "year": 2026,
     "tags": [
       "taiwan",
@@ -431,80 +478,57 @@ const ARTICLES = [
       "advocacy"
     ],
     "concepts": [
-      "[庇護工場轉型]",
-      "[CRPD權利保障]",
-      "[社區自決與轉銜]"
+      "身心障礙者權利公約",
+      "社區自主生活",
+      "法制修法進程"
     ],
-    "shortTitle": "社福轉型與身障職場轉銜",
-    "titleZh": "擺脫慈善撫慰落入權利保障：從庇護工場轉型、CRPD 檢視到障礙者社區自決",
-    "titleOrig": "New Otika／庇護工場要轉型？談社福團體的負擔、身心障礙者的職場轉銜",
-    "tldr": "針對台灣庇護工場轉型困境、身障者職場轉銜、企業志工參與、CRPD審查及失智與心智障礙者的社區自決進行綜合探討，主張單靠善意不足以改變生活，政府與機構應落實權利保障。",
-    "relevance": "高",
-    "verify": "全文實證擷取 (209 字元)",
-    "groundingNote": "全文實證擷取 (209 字元)",
-    "action": "下週可以做的一件事：重新審視組織服務對象的「自決機制」，確保服務計畫書包含使用者直接參與決策的具體流程。",
+    "shortTitle": "CRPD法制推進與民間倡議",
+    "titleZh": "告別推諉與空泛善意：從CRPD國際審查檢視身心障礙修法延宕與社區自主生活保障",
+    "tldr": "民團呼籲政府不可僅仰賴善意，應加速延宕多年的修法落實身權保障，真正支持失智長輩與心智障礙者自主決定日常並融入社區生活。",
+    "action": "下週可以做的一件事：檢核機構內部各項服務規範與定型化契約，剔除機構化管理條款，納入服務對象自主生活決策的實質參與機制。",
     "doi": "",
-    "url": "https://rightplus.org/2026/12/30/sheltered-workshop-2/",
+    "url": "https://rightplus.org/2026/12/04/crpd26-press-conference/",
     "bullets": [
       {
-        "text": "【資源配置與服務成效】從單純保護性就業轉向職場轉銜與自決：檢討庇護工場營運負擔，強調身心障礙者與失智長輩應能自主選擇喜歡的日常生活並融入社區，而非被長期隔離於保護性設施中。",
-        "quote": "失智長輩和心智障礙者，如何真正生活在社區、自己決定喜歡的日常？"
-      },
-      {
-        "text": "【治理制度與組織應變】法規責信必須落實國際人權公約：引述國際人權專家在 CRPD（身心障礙者權利公約）國際審查中的建言，強調政府與社福團體必須跳脫施捨心態，將照顧轉化為具備制度保障的權利。",
+        "text": "【法制義務與政府責信】國際人權專家直言「光靠善意無法改變一個人的生活」，民間團體抗議修法進程長年延宕且部會推諉，強烈要求臺灣政府將公約原則化為具體法律保障。",
         "quote": "國際人權專家：「光靠善意無法改變一個人的生活，臺灣政府應落實保障」／CRPD 國際審查"
       },
       {
-        "text": "【協作機制與利害關係人】建立企業志工與社區視角的深化合作：思考環保團體與產生廢棄物企業之間的對話機制，並倡導企業志工應站在社區視角參與公益，避免形式化的公關活動。",
+        "text": "【權益自主與社區融入】失智長輩與心智障礙者的社區生活自主權面臨制度考驗。實務關注焦點在於如何擺脫隔離收容，讓弱勢族群真正居住在社區中並能自行決定喜歡的日常節奏。",
+        "quote": "失智長輩和心智障礙者，如何真正生活在社區、自己決定喜歡的日常？"
+      },
+      {
+        "text": "【跨界反思與社會包容】從企業志工的社區視角到兒童受挫回應、非典型家庭認同，公共討論突顯社會應從受助者主體出發，打破制度對邊緣群體的漠視與刻板定義。",
         "quote": "環保團體跟產生垃圾的企業如何合作？企業志工如何站在社區視角參與公益？"
       }
     ],
     "critiques": [
-      "【組織內部運作盲點】許多國內社福機構過度依賴傳統庇護工場與代工模式，忽視職場轉銜需要的個案自決與社區支持網絡建構，導致服務陷入低薪與無法獨立的惡性循環。",
-      "【在地制度與實務借鏡】政府過度將障礙者照顧責任委外給社福團體，若無相應的法規彈性與轉銜資源注入，社福機構將承受過重負擔而難以推動轉型創新。"
+      "【組織內部運作盲點】部分社福機構在推動去機構化時，常陷入「照顧安全第一」的避險思維，以保護之名限制心智障礙與失智長者自主選擇的權利，違背CRPD尊嚴核心原則。",
+      "【在地制度與實務借鏡】政府常以行政流程繁複為由，延宕無障礙環境、自立生活支持等法規修法進度；倡議團體需從單純個案陳情升級為系統性法規對案監督，倒逼主管機關正面回應。"
     ],
-    "consultant": "建議 NPO 決策層：(1) 在服務設計中全面導入「個人自決」與「社區融合」指標；(2) 重新設計企業志工參與方案，引導企業員工從社區視角參與倡議，而非僅提供一次性勞力。",
-    "teachingQ": "當公部門對 NPO 的委辦績效要求仍停留在「保護人數」時，組織該如何爭取轉向「轉銜與社區生活自決」的評鑑指標？",
+    "consultant": "建議 NPO 決策層：(1) 成立內部權利自我檢核小組，依CRPD自主生活原則全面檢視現行日間照護或機構住宿規則；(2) 串聯倡議網絡針對身權法等修法法案提出跨團體聯合對案，向立法院與部會施壓避免條文被行政互踢皮球。",
+    "teachingQ": "在推動服務使用者「自主決定生活」與家屬「承擔照顧風險」產生衝突時，社福組織的專業倫理與治理機制應如何權衡？",
     "suggestedTags": [
       {
         "tag": "taiwan",
         "reason": "在地倡議"
       }
     ],
-    "refs": [
-      {
-        "code": "REF-3A",
-        "titleZh": "非營利組織治理與責信：多元價值與權力關係之批判視角",
-        "titleOrig": "Nonprofit Governance and Accountability",
-        "authors": "Christopher Cornforth",
-        "journal": "Nonprofit and Voluntary Sector Quarterly",
-        "year": 2013,
-        "doi": "10.1177/0899764013503906",
-        "url": "https://doi.org/10.1177/0899764013503906",
-        "abstractOrig": "Drawing on comparative case studies, this article critiques the positioning of accountability as a benign and straightforward governance function. From a critical management studies perspective, I offer a conceptualization of the relationship between governance and accountability in which issues of power, beliefs about the nature of organizing, and social relations are integral features. The article clarifies how principal-agent governance assumptions, based on a central logic of unitarism, can drive narrow compliance-based interpretations of accountability. Such an approach appears at odds with the values embedded in the social missions of many nonprofits insofar as they prioritize small sections of powerful stakeholders over sustained periods of time. Conversely, a pluralist logic appears to create space for broad accountability to multiple stakeholders. Here, expressive, values-based accountability is seen as a source of legitimacy and can produce complex relationships, which challenge the instrumental orientation to social relations that principal-agent theories assume.",
-        "abstractZh": "本文從批判管理學視角檢視非營利組織的治理與責信機制，指出若僅採取合規導向的委託代理邏輯，會忽視多方利害關係人的價值，主張應建立多元主義（pluralist）的責信觀點。",
-        "point": "合規導向的狹隘責信（compliance-based accountability）容易讓 NPO 僅向資助者或政府合約負責，卻忽視了服務對象（如身障者）的價值與自決權利。",
-        "value": "對《社福轉型與身障職場轉銜》提供治理層面的理論支持，說明社福機構若要落實 CRPD 權利保障，必須建立涵蓋服務對象主體聲音的多元責信體系。",
-        "deep": "分析了傳統「委託人-代理人」模式如何限制 NPO 的使命展現，促使組織重新尋求基於價值（values-based）與權利訴求的正當性來源。",
-        "suggestedTags": [
-          {
-            "tag": "theory",
-            "reason": "學術理論對照"
-          }
-        ]
-      }
-    ],
+    "refs": [],
+    "titleOrig": "CRPD 會後民間記者會，民團：等修法等了太多年，不希望再被推來推去",
     "sourceRegion": "tw",
     "isBackfill": false,
-    "focusLabel": "FOCUS 03 台灣"
+    "focusLabel": "FOCUS 03 台灣",
+    "groundingNote": "全文實證擷取 (209 字元)",
+    "verify": "全文實證擷取 (209 字元)"
   },
   {
     "code": "FOC-4",
     "region": "🇯🇵 日本與東亞生態變革",
-    "timestamp": "2026-12-11",
+    "timestamp": "2026-12-14",
     "publisher": "JANIC 國際協力NGOセンター",
-    "authors": "JANIC 編輯部",
-    "pubDate": "2026-12-11",
+    "authors": "janic",
+    "pubDate": "2026-12-14",
     "year": 2026,
     "tags": [
       "japan",
@@ -512,40 +536,36 @@ const ARTICLES = [
       "co-creation"
     ],
     "concepts": [
-      "[中間支援組織價值]",
-      "[互助協同生態系]",
-      "[NGO跨界人才流動]"
+      "跨界轉職",
+      "NGO薪資結構",
+      "倡議網絡協作"
     ],
-    "shortTitle": "日本 JANIC 募款與生態塑造",
-    "titleZh": "強化中間支援力量以最大化 NGO 影響力：JANIC 的冬季募款倡議與跨界協作生態",
-    "titleOrig": "ご支援のお願い「NGOの力を最大化するための」応援寄付キャンペーン",
-    "tldr": "日本國際協力 NGO 戰略中心（JANIC）發起冬季應援募款活動，聚焦於提升全體 NGO 的整體能力，並透過外務省 NGO 研究會推動「互助與協同生態系」及跨界人才交流。",
-    "relevance": "高",
-    "verify": "全文實證擷取 (1,040 字元)",
-    "groundingNote": "全文實證擷取 (1,040 字元)",
-    "action": "下週可以做的一件事：發動與同行 NPO 的跨組織交流，評估共同向外發起倡議或分享共享後勤資源的可行性。",
+    "shortTitle": "跨界轉職NGO職涯與薪資",
+    "titleZh": "破除熱情迷思的非營利人才戰略：日本國際協力NGO跨界轉職者的薪資現實與協作新生態",
+    "tldr": "日本國際合作NGO青年員工對談揭露跨界轉職現實：面對薪資落差與有期雇用挑戰，網絡型組織正透過吸納商業與政治專才，開拓倡議與跨部門協作新局。",
+    "action": "下週可以做的一件事：盤點組織現行職務薪資結構與聘用合約型態，研擬對外部跨界人才具吸引力的彈性工時或專案委託機制。",
     "doi": "",
-    "url": "https://www.janic.org/blog/2026/12/11/2026-winter-campaign/?utm_source=rss&utm_medium=rss&utm_campaign=2026-winter-campaign",
+    "url": "https://www.janic.org/blog/2026/12/14/janic-staff-career-interview/?utm_source=rss&utm_medium=rss&utm_campaign=janic-staff-career-interview",
     "bullets": [
       {
-        "text": "【資源配置與服務成效】推動「最大化 NGO 力量」的跨組織基建募款：JANIC 啟動 2026 年冬季應援募款活動，呼籲社會大眾捐款支持中間支援組織，以健全整體國際協力 NGO 網絡的影響力基礎。",
-        "quote": "ご支援のお願い「NGOの力を最大化するための」応援寄付キャンペーン DEC.11.2026"
+        "text": "【專業流動與跨界賦能】非營利組織吸納民間企業與政治幕僚背景專才。綜合印刷企業業務與國會公設秘書轉戰JANIC，分別主導跨部門（企業、自治體、工會）網絡促進及國會政府倡議，證明現場經驗不足者亦能發揮跨領域優勢。",
+        "quote": "私は「政策提言（アドボカシー）」の分野で、国際協力業界全体の現場の声を国会議員や政府、関係省庁などに届け、市民社会の活動を広げる仕事をしています。"
       },
       {
-        "text": "【治理制度與組織應變】建立跨界共享經濟與政策對話網絡：發布外務省 NGO 研究會『互助與協同生態系』中間報告，探討國際協力 NGO 與企業之間的共享經濟（sharing economy）機制，並就國家安保政策中的國際協力定位發表理事長談話。",
-        "quote": "【開催報告】国際協力NGO×企業のシェアリング・エコノミー～外務省NGO研究会『互助と協働のエコシステム』中間報告＆専門家レビュー～"
+        "text": "【薪資現實與雇用脆弱性】補助金與專案依賴導致非營利部門聘用結構缺乏長期穩定保障。員工直言轉職後收入下滑，且多採業務委託或有期雇用，凸顯「有經費才能聘人」的結構性限制，仰賴家庭或斜槓兼職支撐。",
+        "quote": "NGO業界に有期雇用や業務委託が多いのは、助成金や事業資金の獲得状況によって「資金がつけば新しく人を雇えるけれど、つかなければ現状維持でいくしかない」という組織ならではの事情があるからですよね。"
       },
       {
-        "text": "【協作機制與利害關係人】促進跨行業人才轉銜與真實薪酬溝通：舉辦跨行業轉職年輕員工對談，公開探討從其他行業跳槽至國際協力 NGO 的工作經驗、薪酬現實與生涯發展，促進非營利領域 Talent Pool 的擴張。",
-        "quote": "JANIC若手スタッフ対談：異業種から国際協力NGOに飛び込んだ二人が語る、仕事・お給料のリアルとキャリアのヒント"
+        "text": "【跨部門協作與網絡共創】網絡型非營利機構致力打破部門壁壘。透過建立涵蓋企業會員研習、地方政府委託案及工會對話論壇的協作平台，為公民社會開拓更具實質韌性的制度化參與環境。",
+        "quote": "私は「連携促進マネージャー」という役職で、NGOの外側にある「企業・自治体・労働組合」という3つのセクターとNGOが連携できる土壌をつくる仕事をしています。"
       }
     ],
     "critiques": [
-      "【組織內部運作盲點】大眾常將捐款資源直接投射於單一第一線專案，中間支援組織（Infrastructural NPO）的基建倡議往往較難向個人捐款人說明其「槓桿效應」。",
-      "【在地制度與實務借鏡】若缺乏跨界人才流動與合理的薪酬透明機制，NPO 將難以吸引跨領域專業人才，進而限制了組織規模化與與企業平起平坐進行「共享經濟」協作的能力。"
+      "【組織內部運作盲點】非營利組織常將員工的「使命熱情」視為低薪與非典型雇用的替代補償，導致具備專業技能的跨界青年人才因經濟考量難以長期留任，形成人才頻繁流失的惡性循環。",
+      "【在地制度與實務借鏡】政府委託案與民間助成金長年限制「人事費與行政間接成本」編列比例，迫使NGO只能開出短期約聘或兼職職缺；非營利部門必須集體發動倡議，爭取全額成本覆蓋與常態薪資補貼制度。"
     ],
-    "consultant": "建議 NPO 決策層：(1) 向捐款人與企業精確溝通「中間支援與基礎建設」對整體生態系的倍增價值；(2) 建立透明且具競爭力的職涯進路，吸引異業人才跨界投入服務。",
-    "teachingQ": "當捐款人習慣追求「每一分錢都用在第一線個案」時，中間支援機構如何論述自身的「生態系升級價值」？",
+    "consultant": "建議 NPO 決策層：(1) 打破純專職綁定思維，針對特定專業需求（如公關、倡議、數位）設計高彈性業務委託或專案顧問職位，吸引跨界人才帶槍投靠；(2) 在與政府及大型基金會簽署專案合約時，堅守合理人事薪資編列底線。",
+    "teachingQ": "非營利組織如何在「高度依賴外部短期專案補助」的財務現實下，平衡「追求組織長期核心人才留任」與「員工薪資福利競爭力」的治理矛盾？",
     "suggestedTags": [
       {
         "tag": "japan",
@@ -555,50 +575,57 @@ const ARTICLES = [
     "refs": [
       {
         "code": "REF-4A",
-        "titleZh": "名人倡議中非營利專家背書的信號發射效果：來自日本的實驗實證",
-        "titleOrig": "Signaling Nonprofit Experts’ Endorsement in Celebrity Advocacy: Experimental Evidence from Japan",
-        "authors": "Waku Ogiso, Yoshiyuki Mano",
-        "journal": "Voluntas: International Journal of Voluntary and Nonprofit Organizations",
-        "year": 2025,
-        "doi": "10.1007/s11266-025-00717-3",
-        "url": "https://doi.org/10.1007/s11266-025-00717-3",
-        "abstractOrig": "This study examines the signaling effect of support from nonprofit experts on celebrity credibility regarding advocacy efforts. Furthermore, we provide detailed insights into celebrity–nonprofit partnerships by exploring the congruence between the celebrity and advocacy content, and examining whether the impact of support from nonprofit experts differs based on the celebrities’ source characteristics. A survey experiment manipulating the support of nonprofit organizations for celebrity advocacy was conducted, and data from 776 Japanese respondents collected through an online panel were analyzed. The results indicated that signals of nonprofits’ support significantly enhanced perceptions of celebrity expertise but only when strong congruence existed between the celebrity and advocacy content. However, these signals did not enhance the perception of celebrity trustworthiness. We present a causal explanation of how nonprofit experts’ support affects perceived celebrity expertise, which ultimately leads to increased cognitive involvement in social issues. The findings integrate signaling theory and the source credibility model to explain the mechanisms underlying celebrity–nonprofit partnerships in advocacy efforts.",
-        "abstractZh": "本研究利用日本 776 名受訪者的線上實驗，檢驗非營利組織專家背書對名人倡議可信度的信號效果。研究發現只有在名人與倡議主題具高度契合度時，NPO 背書才能顯著提升大眾對該名人在該領域專業性的認知。",
-        "point": "NPO 專家的專業背書具備強烈的「信號發射」功能，能有效提升對外宣傳或倡議專案的公眾認知參與度。",
-        "value": "能補足《日本 JANIC 募款與生態塑造》中的外部倡議策略，說明中間組織與專業 NGO 若要對外進行推廣或企業協作，需展現不可替代的專業權威信號。",
-        "deep": "將信號理論與來源可信度模型整合，剖析了專業機構背書如何影響公眾對社會議題的認知投入（cognitive involvement）。",
+        "titleZh": "我的兒童福利之路：從寄養家庭姐妹到體制改革者",
+        "titleOrig": "My Journey Through Child Welfare: From Sister to System Reformer Authors",
+        "authors": "Linda Kurtz",
+        "journal": "Journal of Nonprofit Education and Leadership",
+        "year": 2026,
+        "doi": "10.18666/jnel-2026-13475",
+        "url": "https://doi.org/10.18666/jnel-2026-13475",
+        "abstractOrig": "This autoethnographic manuscript traces the author’s lifelong journey through the U.S. child welfare system—from growing up as a sister in a foster family to becoming a system reformer shaping state policy and practice. Drawing on decades of professional experience in county and state child welfare administration, the narrative foregrounds connections—to family, kin, place, culture, and story—as both a personal lifeline and an ethical cornerstone for child welfare and nonprofit practice. Through concrete initiatives such as “The Adoption Option,” “Families for Kids,” and statewide Family Finding, the manuscript illustrates how centering children’s relational ties can transform foster care, adoption, and permanency planning away from practices that sever identity toward approaches that honor belonging, openness, and children’s voice in their own journeys. Interweaving intimate stories of love and loss with reflections on policy debates, organizational culture, and collaboration between governments and nonprofits, the piece advances practice-oriented recommendations for expanding adoptive eligibility, elevating lived experience in leadership, and designing child welfare systems that treat connection—not removal, compliance, or data systems—as the guiding principle for decisions affecting children and families.",
+        "abstractZh": "本篇自我民族誌論文記錄了作者在美國兒童福利體系中的畢生歷程——從身為寄養家庭中的姐妹成長，到成為塑造州政策與實務的體制改革者。基於數十年在郡與州兒童福利行政的專業經驗，敘事將「連結」——與家庭、親屬、地域、文化及個人生命故事的連結——置於個人生命線與非營利實務倫理基石的核心。作者透過多項體制倡議方案，說明重視兒童關係連結如何轉化寄養與出養規劃，並對公私部門合作與組織文化提出建議，主張將生命連結而非單純法規遵循置於決策首位。",
+        "point": "倡導將個人生命經驗轉化為組織與體制改革動力，主張公共行政與非營利領導應超越官僚合規，以關係連結為核心原則。",
+        "value": "對應「跨界轉職NGO職涯與薪資」中從民間與政治界轉戰NGO的職涯反思，證明非典型生命歷程能為非營利組織帶來深層體制改革能量。",
+        "deep": "深入闡述實務工作者的親身生命經驗如何賦予其在政策倡議中獨特的洞察力與道德權威，為NPO招募非典型背景領導人才提供了深刻的學理支撐。",
         "suggestedTags": [
           {
             "tag": "theory",
             "reason": "學術理論對照"
           }
-        ]
+        ],
+        "abstractStatus": "complete",
+        "abstractLang": "en"
       },
       {
         "code": "REF-4B",
-        "titleZh": "日本非營利教育：擴展軌跡與新方向",
-        "titleOrig": "Nonprofit Education in Japan: Trace of Expansion and New Directions",
-        "authors": "Aya Okada, Yu Ishida",
-        "journal": "Journal of Nonprofit Education and Leadership",
-        "year": 2022,
-        "doi": "10.18666/jnel-2021-11122",
-        "url": "https://doi.org/10.18666/jnel-2021-11122",
-        "abstractOrig": "In response to the rapid growth of the nonprofit sector, universities in Japan have increasingly recognized nonprofits as an important arena to include in their curricula. This paper reports on the current status of nonprofit education in Japan through analyses of three data sets: institutions, courses and faculty. The paper finds that over 25% of universities in Japan today offer at least one nonprofit course. Economics, management, and global/international studies are the top three departments or majors in which these courses are offered. We identified 411 courses taught by 328 faculty. Over half of these courses provide an overview of the nonprofit sector in comparison to the public and private sectors. We also find that while academics comprise more than half of the faculty, a good number of practitioners and pracademics are also engaged in teaching nonprofit courses.",
-        "abstractZh": "本研究調查日本大學提供非營利教育的現況，發現超過 25% 的日本大學開設非營利相關課程，且許多實務工作者（practitioners）與學術實務雙棲者（pracademics）參與教學。",
-        "point": "非營利領域的專業化發展仰賴高等教育體系的培育，以及實務工作者進入教學場域形成人才培育迴圈。",
-        "value": "呼應《日本 JANIC 募款與生態塑造》中關於異業人才流入與職涯培育的對談，證明日本社會已逐漸建立非營利領域的學術與實務人才供給鏈。",
-        "deep": "實證說明了學術機構與實務界（pracademics）的結合，是如何成為非營利生態系人才資本升級的重要基礎結構。",
+        "titleZh": "紐約非營利兒童福利機構之員工薪酬：危機與策略",
+        "titleOrig": "Employee Compensation of Nonprofit Child Welfare Agencies in New York: Crises and Strategies",
+        "authors": "Rong Zhao, Angela Bies, Seon Mi Kim",
+        "journal": "Nonprofit Management and Leadership",
+        "year": 2025,
+        "doi": "10.1002/nml.21629",
+        "url": "https://doi.org/10.1002/nml.21629",
+        "abstractOrig": "While existing literature documents the low compensation of nonprofit human services workers, it is not well understood how managers of these organizations perceive and respond to the problem. Adopting resource dependency and competing institutional logics perspectives, we chose the New York nonprofit child welfare sector—a heavily government‐funded field—as a collective case to study these issues. Based on interviews with 17 leaders of the primary NY nonprofit child welfare agencies, we found that these agencies' employee compensation was primarily constrained by government contracts, and they were torn by conflicting institutional logics from the state, the labor market, private funders, and unions. Overall, government contracts and market competition determined worker pay, and nonprofit child welfare agencies faced labor competition not only from peer organizations, but also from the government and for‐profit sectors. With the “great resignation” atmosphere and increased cost of living intensified by the COVID‐19 pandemic, agencies were under tremendous pressure to raise worker pay. However, programs chronically underfunded by the government were incapable of providing competitive wages and were experiencing high staff turnover and vacancies. Agency leaders agreed on the need to push the government to pay programs adequately but disagreed about advocacy goals and messaging. Most leaders had reservations about aggressive collective bargaining measures such as “going on strike.” These common but attenuated labor dynamics, related managerial responses, and implications for the future of the sector are discussed, particularly in response to competing institutional pressures.",
+        "abstractZh": "既有文獻記錄了非營利人類服務工作者的低薪問題，但管理層如何看待並應對此危機仍缺乏研究。本研究採資源依賴與競爭制度邏輯視角，以高度依賴政府資助的紐約非營利兒童福利部門為案例。透過對17位主要機構領導人的訪談，研究發現員工薪酬主要受限於政府合約條款，機構常被國家、勞動市場、私人資助者與工會的衝突制度邏輯所撕裂。在通貨膨脹與大辭職潮下，受長期資助不足限制的機構無法提供具競爭力的薪資，導致高離職率與職缺空置。領導者雖一致認同應督促政府調高專案給付，但在倡議策略上存在分歧，且多數對罷工等激進行動持保留態度。",
+        "point": "揭示政府外包合約長期低度資助是非營利低薪與人才流失的結構性根源，機構在多重制度邏輯衝突下面臨嚴重的薪酬危機。",
+        "value": "直接呼應「跨界轉職NGO職涯與薪資」中提及NGO受制於補助款而普遍採取非典型低薪雇用的困境，提供了制度層面的深層解釋。",
+        "deep": "透析政府契約對人事費率的剛性限制如何削弱NPO在人才市場上的競爭力，證實單靠內部彈性無法徹底解決低薪問題，必須透過集體政策倡議打破制度約束。",
         "suggestedTags": [
           {
             "tag": "theory",
             "reason": "學術理論對照"
           }
-        ]
+        ],
+        "abstractStatus": "complete",
+        "abstractLang": "en"
       }
     ],
+    "titleOrig": "JANIC若手スタッフ対談：異業種から国際協力NGOに飛び込んだ二人が語る、仕事・お給料のリアルとキャリアのヒント",
     "sourceRegion": "jp",
     "isBackfill": false,
-    "focusLabel": "FOCUS 04 日本"
+    "focusLabel": "FOCUS 04 日本",
+    "groundingNote": "全文實證擷取 (3,352 字元)",
+    "verify": "全文實證擷取 (3,352 字元)"
   }
 ];
 /* __ARTICLES_END__ */
@@ -608,28 +635,32 @@ const PAPERS = [];
 /* __PAST_EDITIONS_START__ */
 const PAST_EDITIONS = [
   {
+    "date": "2026-12-31",
+    "topic": "週四｜策略募款與捐款人行為",
+    "weekday": "週四",
+    "title": "社福轉型與身障職場轉銜",
+    "url": "archive/2026-12-31.html"
+  },
+  {
     "date": "2026-12-30",
+    "topic": "週三｜財務管理與永續商業模式",
     "weekday": "週三",
     "title": "印度CSR資源錯配與挑戰",
     "url": "archive/2026-12-30.html"
   },
   {
     "date": "2026-12-29",
+    "topic": "週二｜組織治理與責信",
     "weekday": "週二",
     "title": "由下而上的賦權治理變革",
     "url": "archive/2026-12-29.html"
   },
   {
     "date": "2026-12-28",
+    "topic": "週一｜策略與使命創新",
     "weekday": "週一",
     "title": "多多益善聚焦人權保障與社區自主權",
     "url": "archive/2026-12-28.html"
-  },
-  {
-    "date": "2026-12-25",
-    "weekday": "週五",
-    "title": "莫特基金會百年戰略與現金移轉",
-    "url": "archive/2026-12-25.html"
   }
 ];
 /* __PAST_EDITIONS_END__ */
@@ -1122,9 +1153,12 @@ function pastHref(edition, pathname = location.pathname) {
   if (!validReportDate(edition.date) || edition.url !== `archive/${edition.date}.html`) return "";
   return /\/archive\/[^/]*$/.test(pathname) ? `${edition.date}.html` : edition.url;
 }
+function displayTopic(value) {
+  return typeof value === "string" ? value.trim().replace(/^週[一二三四五六日]\s*[｜|]\s*/,"").trim() : "";
+}
 function editionMarkup(edition) {
   const href = pastHref(edition);
-  return href ? `<a class="edition-link" href="${escapeHtml(href)}"><span><time datetime="${edition.date}">${shortDate(edition.date)}（${weekdayOf(edition.date)}）</time></span><strong>${titleMarkup(edition.title)}</strong></a>` : "";
+  return href ? `<a class="edition-link" href="${escapeHtml(href)}"><span class="edition-meta"><time datetime="${edition.date}">${shortDate(edition.date)}（${weekdayOf(edition.date)}）</time>${displayTopic(edition.topic) ? `<span class="edition-topic">${escapeHtml(displayTopic(edition.topic))}</span>` : ""}</span><strong>${titleMarkup(edition.title)}</strong></a>` : "";
 }
 function configureGrid(sheet, hasBriefs, hasPapers, hasRefs, hasPast, pastRight) {
   const left = hasBriefs || (hasPast && !pastRight), right = hasPapers || (hasPast && pastRight);
@@ -1289,7 +1323,7 @@ function initBriefing() {
     mastheadDate.dateTime = date;
     mastheadDate.textContent = `${year} 年 ${Number(month)} 月 ${Number(day)} 日 星期${weekdayOf(date)}`;
   } else mastheadDate.textContent = [date,BRIEFING_META.weekday].filter(Boolean).join(" ");
-  document.getElementById("masthead-topic").textContent = String(BRIEFING_META.topic || "").replace(/^週[一二三四五六日]\s*[｜|]\s*/,"");
+  document.getElementById("masthead-topic").textContent = displayTopic(BRIEFING_META.topic);
   renderFront();
   configureArchivePage(BRIEFING_META.date,reading);
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
@@ -1322,7 +1356,7 @@ function initBriefing() {
 document.addEventListener("DOMContentLoaded", initBriefing);
 </script>
 <!-- GROUNDING_FOOTER_START -->
-<footer id="grounding-exclusions">今日已排除 1 筆：未找到合格延伸文獻</footer>
+<footer id="grounding-exclusions">今日已排除 3 筆：未找到合格延伸文獻；未找到合格延伸文獻；延伸文獻無 DOI 且不在已驗證文獻庫</footer>
 <!-- GROUNDING_FOOTER_END -->
 </body>
 </html>

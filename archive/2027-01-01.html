@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NPO 每日深度晨報（2027-01-01 週五｜法規政策與自律動態 - 100% 防幻覺實證核驗版）</title>
+<script>
+/* __SKIN_JS_START__ */
+/* One shared preference for the current briefing, new archives and journal pages. */
+(() => {
+  const key = "npo-daily-briefing:skin:v1";
+  const skins = new Set(["sea", "sky", "space"]);
+  const system = window.matchMedia("(prefers-color-scheme: dark)");
+  const read = () => {
+    try {
+      const value = localStorage.getItem(key);
+      return skins.has(value) ? value : "auto";
+    } catch (_) { return "auto"; }
+  };
+  let preference = read();
+  let select;
+  function apply() {
+    document.documentElement.dataset.skin = preference === "auto"
+      ? (system.matches ? "space" : "sea") : preference;
+    if (select) select.value = preference;
+  }
+  apply();
+  system.addEventListener("change", apply);
+  window.addEventListener("storage", event => {
+    if (event.key === key || event.key === null) {
+      preference = read();
+      apply();
+    }
+  });
+  document.addEventListener("DOMContentLoaded", () => {
+    select = document.getElementById("skin-select");
+    if (!select) return;
+    select.addEventListener("change", () => {
+      preference = skins.has(select.value) ? select.value : "auto";
+      try {
+        if (preference === "auto") localStorage.removeItem(key);
+        else localStorage.setItem(key, preference);
+      } catch (_) { /* The current page still respects the choice. */ }
+      apply();
+    });
+    apply();
+  });
+})();
+
+/* __SKIN_JS_END__ */
+</script>
+<style>
+:root, :root[data-skin="sea"] {
+  color-scheme:light; --page:#eef6fa; --sky:#cfe8f3; --sea:#5fa8cf; --card:#fffdf8; --inner:#fbf8f1;
+  --tag:#f7f1e5; --ink:#2f2a26; --muted:#5f5a55; --note:#6e5f68; --line:#d8d4ce; --plum:#5b3a6b;
+  --plum-light:#ece4f0; --on-plum:#ffffff; --area:#c9a273; --area-ink:#2f2a26; --veil:rgb(47 42 38 / .5);
+  --pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Cg fill='none' stroke='%235fa8cf' stroke-width='1.2'%3E%3Cpath d='M-20 20a20 20 0 0 1 40 0M-14 20a14 14 0 0 1 28 0M-7 20a7 7 0 0 1 14 0M20 20a20 20 0 0 1 40 0M26 20a14 14 0 0 1 28 0M33 20a7 7 0 0 1 14 0M0 10a20 20 0 0 1 40 0M6 10a14 14 0 0 1 28 0M13 10a7 7 0 0 1 14 0'/%3E%3C/g%3E%3C/svg%3E");
+  --pattern-opacity:.35; --mask-ink:#000000;
+}
+@media screen {
+  :root[data-skin="sky"] {
+    color-scheme:light; --page:#f2f9fd; --sky:#9fd3f0; --sea:#fffdf8; --card:#fffdf8; --inner:#fbf8f1;
+    --tag:#f7f1e5; --ink:#2f2a26; --muted:#4f4a46; --note:#6e5f68; --line:#d8d4ce; --plum:#5b3a6b;
+    --plum-light:#ece4f0; --on-plum:#ffffff; --area:#c9a273; --area-ink:#2f2a26; --veil:rgb(47 42 38 / .5);
+    --pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='90'%3E%3Crect x='10' y='14' width='120' height='8' rx='4' fill='%23fff'/%3E%3Crect x='90' y='30' width='150' height='8' rx='4' fill='%23fff'/%3E%3Crect x='30' y='56' width='90' height='8' rx='4' fill='%23fff'/%3E%3Crect x='150' y='72' width='110' height='8' rx='4' fill='%23fff'/%3E%3C/svg%3E");
+    --pattern-opacity:.6; --mask-ink:#000000;
+  }
+  :root[data-skin="space"] {
+    color-scheme:dark; --page:#0b0e22; --sky:#0b0e22; --sea:#d9a066; --card:#141a3a; --inner:#1b2248;
+    --tag:#262d57; --ink:#f1eef6; --muted:#bdb7cc; --note:#bdb7cc; --line:#2c3360; --plum:#d9c6e6;
+    --plum-light:#2a2350; --on-plum:#141a3a; --area:#c9a273; --area-ink:#141a3a; --veil:rgb(11 14 34 / .7);
+    --pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='96'%3E%3Cg fill='%23dfe6ff'%3E%3Ccircle cx='14' cy='20' r='1'/%3E%3Ccircle cx='52' cy='8' r='.7'/%3E%3Ccircle cx='80' cy='44' r='1.3'/%3E%3Ccircle cx='120' cy='18' r='.8'/%3E%3Ccircle cx='150' cy='62' r='1'/%3E%3Ccircle cx='34' cy='70' r='.8'/%3E%3Ccircle cx='180' cy='30' r='1.2'/%3E%3Ccircle cx='104' cy='84' r='.7'/%3E%3C/g%3E%3C/svg%3E");
+    --pattern-opacity:.6; --mask-ink:#000000;
+  }
+}
+* {box-sizing:border-box;min-width:0}
+[hidden] {display:none!important}
+html {scroll-padding-bottom:100px}
+body {margin:0;background:var(--page);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-wrap:anywhere}
+h1,h2,h3,p,ul {margin:0;padding:0}
+h1,h2,h3 {line-height:1.35}
+li {list-style:none}
+a {color:var(--plum)}
+button {font-family:inherit;cursor:pointer}
+:focus-visible {outline:2px solid var(--plum);outline-offset:2px}
+[lang=en] {font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif}
+[lang=ja] {font-family:"Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif}
+.masthead {background:var(--sky);border-bottom:4px solid var(--sea);position:relative}
+.masthead-inner {max-width:1280px;margin:auto;padding:16px 32px;display:flex;gap:16px;align-items:center}
+.masthead-title {flex:0 1 auto;position:relative;max-width:49%}
+.masthead-controls {margin-left:auto;display:flex;gap:8px;position:relative;flex:none}
+#skin-select {appearance:auto;display:block;font:inherit;font-size:14px;line-height:1.5;min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 12px;cursor:pointer}
+#picks-toggle {flex:none;position:relative}
+.masthead h1 {font-size:34px;letter-spacing:.12em}
+.masthead p {font-size:14px;color:var(--muted);line-height:1.5}
+.meta-date,.meta-topic {display:inline-block}
+.meta-date {margin-right:12px;white-space:nowrap}
+.header-pattern {position:absolute;inset:0 0 0 50%;background:var(--pattern);opacity:var(--pattern-opacity);mask-image:linear-gradient(90deg,transparent,var(--mask-ink) 70%)}
+.sheet,.article-page {width:calc(100% - 64px);max-width:1216px;margin:24px auto 16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+.sheet {display:grid;grid-template-columns:var(--desktop-cols);grid-template-areas:var(--desktop-areas);grid-template-rows:var(--desktop-rows);column-gap:48px;row-gap:24px;align-items:start}
+.sheet>section {min-width:0}
+.lead {grid-area:lead;position:relative;align-self:stretch}
+.has-left .lead:before,.has-right .lead:after {content:"";position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.has-left .lead:before {left:-24px}
+.has-right .lead:after {right:-24px}
+.briefs {grid-area:briefs}
+.papers {grid-area:papers}
+.refs {grid-area:refs;border-top:1px solid var(--line);padding-top:24px}
+.editions {grid-area:editions}
+.editions.stacked {border-top:1px solid var(--line);padding-top:24px}
+.section-label {font-size:16px;line-height:1.6;letter-spacing:.12em;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.section-label:before {content:"";width:16px;height:1px;background:var(--plum);flex:none}
+.title-link {display:flex;align-items:center;min-height:44px;min-width:44px;color:inherit;text-decoration:none;padding:4px 0;word-break:keep-all;overflow-wrap:anywhere}
+.title-link:hover {text-decoration:underline;text-underline-offset:4px}
+.title-link>span {display:block}
+.lead h3 {font-size:34px;margin:8px 0}
+.lead h3.long {font-size:24px}
+.deck {font-size:16px;margin-bottom:12px}
+.meta {font-size:13px;line-height:1.5;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.meta .tag-chip {font-weight:400}
+.meta time {white-space:nowrap}
+.backfill-note {font-size:13px;color:var(--muted);margin:4px 0 8px}
+.points {columns:2;column-gap:24px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.points li {break-inside:avoid;margin-bottom:12px}
+.points strong {display:block}
+.brief,.paper,.ref {padding:12px 0;border-top:1px solid var(--line)}
+.brief:first-of-type,.paper:first-of-type {border-top:0;padding-top:0}
+.brief h3,.paper h3 {font-size:20px;margin:4px 0}
+.brief .deck,.paper .deck {font-size:14px;line-height:1.5;margin-bottom:8px}
+.papers {display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:16px;align-self:start}
+.academic-mark {grid-column:2;grid-row:1;background:var(--area);color:var(--area-ink);border-radius:12px;text-align:center;padding:16px 0;font-size:20px;align-self:stretch;justify-self:stretch;display:block;line-height:1.6}
+.academic-mark span {display:block}
+.academic-body {grid-column:1;grid-row:1}
+.refs-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px}
+.ref {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start}
+.ref h3 {font-size:16px;line-height:1.6}
+.ref .meta {margin-top:2px}
+.more-refs {margin-top:12px}
+.edition-link {display:flex;flex-direction:column;justify-content:center;min-height:44px;min-width:44px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.5;padding:4px 0}
+.edition-link:hover {text-decoration:underline}
+.edition-meta {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:13px;color:var(--muted)}
+.edition-meta time {white-space:nowrap}
+.edition-topic {max-width:100%;overflow-wrap:anywhere}
+.edition-link strong {word-break:keep-all;overflow-wrap:anywhere}
+.article-page {margin-bottom:24px}
+.article-reading {width:100%;max-width:760px;margin:0 auto}
+.article-top {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.article-count {font-size:13px;color:var(--muted);margin-left:auto}
+#article-title:focus {outline:0}
+.article-page h1 {font-size:34px;line-height:1.4;margin:8px 0;word-break:keep-all;overflow-wrap:anywhere}
+.article-page .orig-title {font-size:16px;color:var(--muted);line-height:1.6}
+.article-page .deck {font-size:20px;line-height:1.9;margin:24px 0}
+.article-flow {border-top:1px solid var(--line);padding-top:32px}
+.article-flow li+li {margin-top:40px}
+.article-flow h2 {font-size:24px;line-height:1.5}
+.article-flow h2+.point-body {margin-top:8px}
+.article-flow .point-body,.abstracts .abstract-zh {font-size:20px;line-height:1.9}
+.article-page .quote {display:block;width:100%;max-width:640px;font-size:16px;line-height:1.6;color:var(--muted);border-left:2px solid var(--line);padding-left:16px;margin:12px 0 0}
+.article-page .quote+.quote {margin-top:6px}
+.abstracts {border-top:1px solid var(--line);padding-top:32px;margin-top:16px}
+.abstracts>section+section {margin-top:24px}
+.abstracts h2 {font-size:20px;line-height:1.5;margin-bottom:8px}
+.abstracts .quote {margin:0}
+.related {border-top:1px solid var(--line);margin-top:24px}
+.article-page details {border-bottom:1px solid var(--line)}
+.article-page summary {min-height:44px;min-width:44px;display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;font-size:16px;line-height:1.6}
+.article-page summary::-webkit-details-marker {display:none}
+.article-page summary:before {content:"▸";color:var(--muted);flex:none}
+.article-page .fold-count {margin-left:auto;white-space:nowrap;color:var(--muted);font-size:14px;line-height:1.6}
+.article-page details[open]>summary:before {transform:rotate(90deg)}
+.article-page details>div {font-size:16px;line-height:1.6;padding:0 0 16px 20px}
+.article-page details p {margin-bottom:8px}
+.article-page details p strong {display:block}
+.article-page .related-link {text-decoration:underline;text-underline-offset:3px;font-size:16px;line-height:1.6;border-top:1px solid var(--line);padding:8px 0}
+.article-page .related-link:first-child {border-top:0}
+.article-actions {position:sticky;bottom:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#grounding-exclusions,#grounding-shortfall,#archive-status {width:calc(100% - 64px);max-width:1216px;margin:0 auto 8px;font-size:13px;line-height:1.5;color:var(--muted)}
+#archive-status:empty {display:none}
+@media(max-width:999px) and (min-width:721px) {
+  .sheet {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:var(--tablet-areas);grid-template-rows:auto;gap:24px}
+  .has-left .lead:before,.has-right .lead:after {display:none}
+  .briefs,.papers,.editions {border-top:1px solid var(--line);padding-top:24px}
+  .refs-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:720px) {
+  .masthead-inner {padding:12px 16px;flex-wrap:wrap;gap:8px}
+  .masthead-title {width:100%}
+  .masthead-controls {margin:0;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .masthead-title {max-width:none}
+  .masthead h1 {font-size:24px}
+  .masthead p {font-size:13px}
+  .meta-date,.meta-topic {display:block;margin:0}
+  .header-pattern {display:none}
+  .sheet,.article-page {width:calc(100% - 32px);margin:16px auto;padding:16px}
+  .sheet {grid-template-columns:minmax(0,1fr);grid-template-areas:none;grid-template-rows:auto;gap:24px}
+  .sheet>section {grid-area:auto}
+  .sheet>section:not(.lead) {border-top:1px solid var(--line);padding-top:24px}
+  .has-left .lead:before,.has-right .lead:after {display:none}
+  .lead h3,.lead h3.long {font-size:24px}
+  .points {columns:1}
+  .refs-grid {grid-template-columns:minmax(0,1fr)}
+  .article-page h1 {font-size:24px}
+  .article-page .deck,.article-flow .point-body,.abstracts .abstract-zh {font-size:18px}
+  .article-flow h2 {font-size:20px}
+  .article-flow,.abstracts {padding-top:24px}
+  .article-flow li+li {margin-top:32px}
+  .article-page .quote {max-width:none}
+  .article-count {margin-left:0}
+  #grounding-exclusions,#grounding-shortfall,#archive-status {width:calc(100% - 32px)}
+}
+/* __ARCHIVE_COMMON_CSS_START__ */
+.btn {
+  min-height:44px; min-width:44px; padding:8px 14px; font-size:14px; line-height:1.5;
+  border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink);
+  display:inline-flex; align-items:center; justify-content:center; text-decoration:none; text-align:center;
+  font-family:inherit; cursor:pointer; overflow-wrap:anywhere;
+}
+.btn.primary {background:var(--plum);border-color:var(--plum);color:var(--on-plum);font-weight:700}
+.btn.secondary {background:var(--plum-light);color:var(--plum)}
+.btn[aria-pressed=true] {background:var(--plum-light);border:2px solid var(--plum);padding:7px 13px;color:var(--plum)}
+.btn:disabled {background:var(--tag);color:var(--muted);border:1px dashed var(--line);cursor:default}
+.tag-chip {display:inline-block;background:var(--tag);color:var(--ink);font-size:13px;line-height:1.5;border-radius:6px;padding:2px 8px;overflow-wrap:anywhere}
+#tag-modal {box-sizing:border-box; border:1px solid var(--line); border-radius:16px; background:var(--card);color:var(--ink);padding:16px 16px 0;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);scroll-padding-bottom:96px;overflow:auto}
+#tag-modal::backdrop {background:var(--veil)}
+#tag-modal h2 {font-size:20px;letter-spacing:.12em;margin:0}
+#tag-modal h2.submit-confirm-title {letter-spacing:0}
+#tag-modal .dialog-item {font-size:14px;font-weight:700;margin:8px 0;overflow-wrap:anywhere}
+#tag-modal fieldset {border:0;border-top:1px solid var(--line);padding:12px 0 0;margin:12px 0 0;min-width:0}
+#tag-modal legend {float:left;width:100%;font-size:14px;font-weight:700;margin-bottom:8px}
+#tag-modal legend+* {clear:both}
+.archive-options {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#tag-modal label {display:block;font-size:14px;font-weight:700;margin:0 0 8px}
+#modal-custom-tags {width:100%;min-height:44px;font:inherit;border:1px solid var(--line);border-radius:12px;background:var(--inner);color:var(--ink);padding:8px 12px}
+#modal-tag-error:not(:empty) {font-size:14px;background:var(--tag);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere;scroll-margin-top:8px}
+.dialog-note {font-size:13px;color:var(--note);margin:8px 0}
+.dialog-actions {position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 0;display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:360px) {#tag-modal{scroll-padding-bottom:136px}.dialog-actions .primary{width:100%}.dialog-actions .btn:not(.primary){flex:1}}
+
+/* Archive list and confirmation use the same paper, type and button tokens. */
+#tag-modal #pick-rows {margin-top:8px}
+.pick-row {border-top:1px solid var(--line);padding:12px 0;display:flex;gap:12px;align-items:flex-start}
+.pick-details {flex:1;min-width:0}
+.pick-details h3 {font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.pick-row-actions {display:flex;gap:8px;flex:none}
+.pick-warning {color:var(--plum);font-size:14px;font-weight:700;margin:4px 0 8px}
+#tag-modal #picks-submitted,#tag-modal #picks-not-yet {flex:0 0 auto}
+.retry-github {min-height:44px;display:flex;align-items:center;color:var(--plum);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+@media(max-width:719px) {.pick-row{display:block}.pick-row-actions{margin-top:8px}}
+
+.pick-length-note {flex-basis:100%;margin:0}
+
+/* __ARCHIVE_COMMON_CSS_END__ */
+@media print {
+  .masthead-controls, .article-actions, .article-top button, button, .btn, #tag-modal {display:none!important}
+  body {background:var(--card)}
+  .ref[hidden] {display:grid!important}
+  .section-label::before {-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header class="masthead" id="masthead">
+  <div class="header-pattern" aria-hidden="true"></div>
+  <div class="masthead-inner"><div class="masthead-title"><h1>非營利晨報</h1><p><time class="meta-date" id="masthead-date"></time><span class="meta-topic" id="masthead-topic"></span></p></div><div class="masthead-controls"><select id="skin-select" aria-label="背景" autocomplete="off"><option value="auto">背景：自動</option><option value="sea">背景：海上</option><option value="sky">背景：空中</option><option value="space">背景：宇宙</option></select><button type="button" class="btn" id="picks-toggle" disabled>典藏清單 0</button></div></div>
+</header>
+<p id="archive-status" role="status"></p>
+<main id="front" class="sheet"></main>
+<main id="article" class="article-page" hidden></main>
+<script>
+/* __BRIEFING_META_START__ */
+const BRIEFING_META = {
+  "date": "2027-01-01",
+  "weekday": "星期五",
+  "topic": "週五｜法規政策與自律動態",
+  "theme_en": "Regulation, Legal Interpretations & Self-Regulation"
+};
+/* __BRIEFING_META_END__ */
+/* __ARTICLES_START__ */
+const ARTICLES = [
+  {
+    "code": "FOC-1",
+    "region": "🇺🇸 國際智庫與前沿管理",
+    "timestamp": "2027-01-01",
+    "publisher": "Alliance Magazine",
+    "authors": "Jacquelyn Omotalade",
+    "pubDate": "2027-01-01",
+    "year": 2027,
+    "tags": [
+      "strategy",
+      "innovation",
+      "global"
+    ],
+    "concepts": [
+      "企業慈善",
+      "組織能力建構",
+      "志工效益評估"
+    ],
+    "shortTitle": "亞洲企業慈善深耕轉型",
+    "titleZh": "亞洲企業慈善的在地深耕：超越志工時數迷思與深化組織核心能力建設",
+    "tldr": "亞洲大型企業捐贈大幅增長，但多數仍停留在志工時數統計且欠缺成效評估；企業應以謙遜態度轉化專業，協助在地組織建構營運系統與留才機制。",
+    "action": "下週可以做的一件事：盤點組織內部在財務系統與資安管理的體質缺口，擬定一份「專業技能型企業志工」對接清單，而非僅接受勞力型志工服務。",
+    "doi": "",
+    "url": "https://www.alliancemagazine.org/blog/corporate-philanthropy-in-asia-needs-to-leave-something-behind/",
+    "bullets": [
+      {
+        "text": "【資源配置與效益追蹤】亞洲企業捐款與志工總時數大幅增長，但成效評估與個人平均投入呈現落差。橋躍集團指出前二十大企業捐贈顯著提升，然而受訪大型捐助者中不到三成提出成效報告，且全球每位志工年均時數反而下滑。",
+        "quote": "The Bridgespan Group’s 2026 analysis found that average annual giving among the 20 largest corporate givers in Asia increased by 42 per cent between 2020 and 2024."
+      },
+      {
+        "text": "【治理制度與人才永續】亞洲社會服務組織面臨普遍的招募與留才危機。在氣候變遷與數位轉型衝擊下，僅轉移資金無法根治基層組織缺乏成長管理系統、法規採購合規能力或財務規劃體質的問題。",
+        "quote": "Simultaneously, The Centre for Asian Philanthropy and Society’s (CAPS) 2026 Doing Good Index identifies persistent difficulties in recruiting and retaining staff among social delivery organisations across 17 Asian economies."
+      },
+      {
+        "text": "【跨界協作與實務轉化】企業專業知識移植至非營利現場需要謙遜態度與實質夥伴關係。企業在物流、資安與人資具備專長，但常錯誤預設跨國商業模式能全盤套用至在地小型草根組織。",
+        "quote": "This is where corporate philanthropy requires more than just hours; it needs humility and genuine partnership."
+      }
+    ],
+    "critiques": [
+      "【組織內部運作盲點】非營利組織常為了迎合企業贊助方對公關曝光與人頭時數的需求，投入大量行政成本接待短期勞動型志工，卻未能引導企業將資安、人資與財務系統專長沉澱為組織長期基礎設施。",
+      "【在地制度與實務借鏡】亞洲各國法規逐步要求企業揭露CSR實績，促使資金與時數飆升，但法規未引導成效評估與組織永續；非營利部門應主動建立「能力建構合作框架」，防範企業以強勢商業慣性反客為主。"
+    ],
+    "consultant": "建議 NPO 決策層：(1) 在洽談企業合作時，設立「專業能力轉移指標」，要求企業結合資訊、人資等核心專長協助組織流程升級；(2) 拒絕缺乏實質效益的短期公關型志工活動，建立成本效益評估清單以防耗損組織人力。",
+    "teachingQ": "當企業捐贈者試圖將其跨國商業管理工具直接套用在組織的在地服務時，董事會與主管應如何堅守使命自主性並引導對方建立平等夥伴關係？",
+    "suggestedTags": [
+      {
+        "tag": "strategy",
+        "reason": "策略推進"
+      }
+    ],
+    "refs": [
+      {
+        "code": "REF-1A",
+        "titleZh": "企業志工服務之非營利組織視角：多層次觀點分析",
+        "titleOrig": "The nonprofit case for corporate volunteering: a multi-level perspective",
+        "authors": "Lonneke Roza, Itamar Y. Shachar, Lucas Meijs 等",
+        "journal": "Service Industries Journal",
+        "year": 2017,
+        "doi": "10.1080/02642069.2017.1347158",
+        "url": "https://doi.org/10.1080/02642069.2017.1347158",
+        "abstractOrig": "This article argues that the nonprofit case for corporate volunteering is complex, requiring a multi-level perspective on the outcomes for nonprofit organizations (NPOs). To develop this perspective, we adopted an inductive research approach, conducting 39 exploratory semi-structured interviews with NPO staff. We argue that NPO scholars and practitioners should disentangle individual and organizational-level outcomes resulting from interactions between corporate volunteers and NPO staff, as such micro-dynamics ultimately affect NPO services. Moreover, these outcomes are subject to conditions at the organizational level (e.g. involvement of intermediaries), as well as at the individual level (e.g. type of assignment). Our study highlights the complexity that should be considered when addressing the fundamental question of whether corporate volunteering contributes to the ability of NPOs to provide their services, and under what conditions. We therefore propose that corporate volunteer management within NPOs is inherently, albeit contingently, intertwined with the services that these organizations provide.",
+        "abstractZh": "本研究指出企業志工對非營利組織的影響具有高度複雜性，必須從多層次視角評估其成效。研究團隊採歸納法，對39位NPO工作人員進行半結構式訪談。研究主張應區分企業志工與NPO員工互動所產生的個人層面與組織層面結果，這些微觀動態最終將影響NPO的服務品質。此外，產出結果受到中介組織參與等組織層面條件，以及指派任務類型等個人層面條件的制約。研究強調評估企業志工能否促進NPO服務量能時須兼顧這些複雜條件，並指出NPO內部的企業志工管理與其服務提供具備本質上且情境相依的交織關係。",
+        "point": "提出多層次框架分析企業志工對NPO的衝擊，指出企業志工成效取決於組織中介機制與工作任務匹配度，非單向帶來益處。",
+        "value": "呼應「亞洲企業慈善深耕轉型」論點，提醒臺灣NPO不應盲目接收企業志工，而需在個人與組織層次設計對接條件，方能將志工投入轉化為組織實質量能。",
+        "deep": "該文揭示志工管理若缺乏微觀互動條件的設計，往往會演變成NPO員工承擔情緒與行政負擔；唯有將指派任務與組織核心服務緊密結合，才能防止「時數增加但服務成效未明」的困境。",
+        "suggestedTags": [
+          {
+            "tag": "theory",
+            "reason": "學術理論對照"
+          }
+        ],
+        "abstractStatus": "complete",
+        "abstractLang": "en"
+      }
+    ],
+    "titleOrig": "Corporate philanthropy in Asia needs to leave something behind",
+    "sourceRegion": "intl",
+    "isBackfill": false,
+    "focusLabel": "FOCUS 01 國際",
+    "groundingNote": "全文實證擷取 (3,352 字元)",
+    "verify": "全文實證擷取 (3,352 字元)"
+  },
+  {
+    "code": "FOC-2",
+    "region": "🇺🇸 國際智庫與前沿管理",
+    "timestamp": "2026-12-30",
+    "publisher": "Alliance Magazine",
+    "authors": "Sedera Ranaivoarinosy",
+    "pubDate": "2026-12-30",
+    "year": 2026,
+    "tags": [
+      "strategy",
+      "innovation",
+      "global"
+    ],
+    "concepts": [
+      "偏鄉慈善",
+      "城市凝視",
+      "地理資源分配"
+    ],
+    "shortTitle": "慈善重構鄉村地理平等",
+    "titleZh": "破除「城市凝視」偏見：慈善部門重構鄉村地理平等與在地民主承諾",
+    "tldr": "全球逾四成人口居於鄉村，但大型基金會長年存在「鄉村盲點」；慈善資本應打破刻板印象，聚焦偏鄉在氣候與孤立危機下的客製化支持。",
+    "action": "下週可以做的一件事：檢視組織受助對象與資源投放的地理分布比例，辨識是否存在因交通或數位落差而忽視的偏遠社區服務缺口。",
+    "doi": "",
+    "url": "https://www.alliancemagazine.org/blog/why-philanthropy-should-go-rural/",
+    "bullets": [
+      {
+        "text": "【資源配置與地理落差】全球偏鄉人口龐大卻長期遭受慈善忽視。全球鄉村人口達34.7億（佔全球42.1%），但美國大型基金會投入偏鄉的補助占比長年僅約5.5%，形成嚴重的「鄉村盲點」。",
+        "quote": "In the US, rural organisations received, on average, 5.5 percent of total domestic grants from large foundations between 2005 and 2010, and by 2021, The Stanford Social Innovation Review declared the trend a ‘ rural blind spot ’."
+      },
+      {
+        "text": "【認知偏見與民主實踐】「城市凝視」扭曲了偏鄉的真實處境與價值。主流論述常將鄉村簡化為抗拒變革的落後之地或過度浪漫化的世外桃源，導致機構型資助者因擔心效益回報不均而退縮，忽視了偏鄉正是慈善落實民主使命的關鍵領域。",
+        "quote": "One answer to this question may lie in a deeper set of biases. These include what French writer, Emma Conquet, calls the ‘ urban gaze’."
+      },
+      {
+        "text": "【社會連帶與系統性孤立】偏鄉公共服務匱乏與網絡距離加劇了社會危機。世界衛生組織評估全球每六人就有一人受孤獨影響，而在偏鄉地區，因數位連線不足、貧窮與交通限制，使居民面臨更高的系統性孤立風險。",
+        "quote": "What’s more, in many cases , the ails of society manifest more acutely in rural areas because of the looser offers of public service and the greater distances between existing nonprofit networks."
+      }
+    ],
+    "critiques": [
+      "【組織內部運作盲點】非營利組織常以「服務人次最大化」等都會型量化KPI做為專案成效指標，忽視鄉村在地聚落分散、交通成本高昂的物理特性，進而自我設限地撤出真正邊陲的受助現場。",
+      "【在地制度與實務借鏡】公共部門與民間基金會慣常將大型採購與專案資源集中於都會網絡，偏鄉中小型NPO因缺乏撰寫計畫書與對接大型公私資源的流暢度而長期被排擠，需建立區域聯合計畫機制以克服門檻。"
+    ],
+    "consultant": "建議 NPO 決策層：(1) 在補助評估標準中納入「地理偏遠係數」與「單位接觸深度」，反思單純追求服務人次規模的指標扭曲；(2) 主動串聯偏鄉草根組織形成策略聯盟，共用行政與提案資源以突破資源取得阻礙。",
+    "teachingQ": "董事會在審核年度計畫時，若面臨「都會區服務人次高、單位成本低」與「偏鄉弱勢深、單位成本高」的資源分配衝突，應依據何種價值優先順序做出抉擇？",
+    "suggestedTags": [
+      {
+        "tag": "strategy",
+        "reason": "策略推進"
+      }
+    ],
+    "refs": [
+      {
+        "code": "REF-2A",
+        "titleZh": "解決賓夕法尼亞州偏鄉非營利組織之網路安全議題與需求",
+        "titleOrig": "Addressing the Cybersecurity Issues and Needs of Rural Pennsylvania Nonprofit Organizations",
+        "authors": "Brian Gardner, Maryam Roshanaei, J. Andrew Landmesser 等",
+        "journal": "Journal of The Colloquium for Information Systems Security Education",
+        "year": 2023,
+        "doi": "10.53735/cisse.v10i1.155",
+        "url": "https://doi.org/10.53735/cisse.v10i1.155",
+        "abstractOrig": "The need for cybersecurity competence has become a strategic area for all types of organizations, be it large or small, for profit or nonprofit. This is an area of particular concern for smaller nonprofit organizations; and especially for those in rural areas with limited resources to address their cybersecurity risks. Cyber-attacks wreak havoc on the networks and systems for services provided to nonprofit consumers. The problems associated with various types of attacks, from outside nefarious individuals/groups or internal personnel, are particularly difficult for nonprofits in rural communities with limited resources for cybersecurity infrastructure and limited staff proficient in cybersecurity knowledge and skills. We have developed a cybersecurity assessment process to ascertain key needs and weaknesses with respect to cybersecurity for nonprofits in such rural communities in Pennsylvania. Additionally, this grant-sponsored work-in-progress research aims to provide guidance to rural nonprofits with “best practices” and related content that can be easily implemented despite their limitations.",
+        "abstractZh": "具備網路安全防護能力已成為各類組織的策略焦點。對於資源有限的中小型非營利組織，特別是偏鄉地區機構而言，網路安全更是嚴峻挑戰。網路攻擊對NPO向服務對象提供的系統與網路造成毀滅性破壞。偏鄉組織由於資安基礎設施薄弱、欠缺具備資安專業的專業人員，在面對外部威脅或內部疏漏時顯得極其脆弱。本研究針對賓夕法尼亞州偏鄉NPO開發了一套資安評估流程以辨識核心漏洞，並旨在提供即使資源受限亦能落實的資安最佳實務指南。",
+        "point": "偏鄉非營利組織在數位基礎建設與專業技能上嚴重匱乏，極度脆弱於系統性資安風險，亟需專門設計的低門檻解決方案。",
+        "value": "實證呼應「慈善重構鄉村地理平等」提及偏鄉組織面對數位落差與邊緣化的困境，提醒臺灣偏鄉NPO在爭取數位轉型時應兼顧資訊韌性保護。",
+        "deep": "深入揭示城鄉數位資源落差如何將偏鄉非營利機構推入資訊防護高風險區，凸顯若無客製化的基礎技術支援，偏鄉組織將更難融入主流數位服務體系。",
+        "suggestedTags": [
+          {
+            "tag": "theory",
+            "reason": "學術理論對照"
+          }
+        ],
+        "abstractStatus": "complete",
+        "abstractLang": "en"
+      },
+      {
+        "code": "REF-2B",
+        "titleZh": "非營利組織之動態影響：健康類非營利組織是否與社區層級肥胖率改善相關？",
+        "titleOrig": "The Dynamic Impact of Nonprofit Organizations: Are Health-Related Nonprofit Organizations Associated with Improvements in Obesity at the Community Level?",
+        "authors": "Alyson Haslam, Rebecca Nesbit, Robert K. Christensen",
+        "journal": "Nonprofit Policy Forum",
+        "year": 2019,
+        "doi": "10.1515/npf-2018-0040",
+        "url": "https://doi.org/10.1515/npf-2018-0040",
+        "abstractOrig": "Nonprofit organizations have the potential to influence public health by filling voids not filled by government or private organizations. Here we investigate whether the presence of health-related nonprofit organizations at the local community level helps to improve community-level obesity. This study used a time-series design using a random effects model to determine whether the entrance or exits of health nonprofits at the county level was associated with lower obesity rates in the US one and two years following the entrance or departures of nonprofits. The effect was small but significant in urban areas, with a smaller effect in rural areas. Our findings suggest that the presence of health nonprofits is associated with positive health outcomes, in this case obesity. The plausibility may be explained through the increased role nonprofits play in fostering social capital and increased promotion of health-related issues.",
+        "abstractZh": "非營利組織具備填補政府或民營部門公共衛生缺口的潛力。本研究探討社區層級健康相關NPO的存在是否有助於改善在地肥胖問題。研究採用時間序列設計與隨機效果模型，分析美國郡級健康NPO的進駐或退出是否與一至兩年後的肥胖率下降相關。研究發現該效應在都會區顯著但偏小，而在偏鄉地區的效應更微弱。研究結果顯示健康NPO的存在與正向健康成果具相關性，其機制可解釋為NPO在促進社會資本及健康議題倡導方面發揮了關鍵作用。",
+        "point": "健康型NPO對社區公共衛生具有正向改善效果，但在偏鄉地區的成效顯著低於都會區，反映偏鄉服務交付模式面臨結構性阻礙。",
+        "value": "印證「慈善重構鄉村地理平等」指出鄉村網絡距離大、公共服務鬆散的現實，說明將都會型干預方案直接搬移至偏鄉往往事倍功半。",
+        "deep": "透過計量模型證明若不考慮偏鄉低密度與社會資本結構差異，傳統NPO介入方案難以在鄉村產生與都會同等的健康成果，印證偏鄉需客製化服務模式的必要性。",
+        "suggestedTags": [
+          {
+            "tag": "theory",
+            "reason": "學術理論對照"
+          }
+        ],
+        "abstractStatus": "complete",
+        "abstractLang": "en"
+      }
+    ],
+    "titleOrig": "Why philanthropy should go rural",
+    "sourceRegion": "intl",
+    "isBackfill": false,
+    "focusLabel": "FOCUS 02 國際",
+    "groundingNote": "全文實證擷取 (3,480 字元)",
+    "verify": "全文實證擷取 (3,480 字元)"
+  },
+  {
+    "code": "FOC-3",
+    "region": "🇹🇼 台灣在地實踐與法規責信",
+    "timestamp": "2026-12-04",
+    "publisher": "Right Plus 多多益善",
+    "authors": "曾玉婷",
+    "pubDate": "2026-12-04",
+    "year": 2026,
+    "tags": [
+      "taiwan",
+      "policy",
+      "advocacy"
+    ],
+    "concepts": [
+      "身心障礙者權利公約",
+      "社區自主生活",
+      "法制修法進程"
+    ],
+    "shortTitle": "CRPD法制推進與民間倡議",
+    "titleZh": "告別推諉與空泛善意：從CRPD國際審查檢視身心障礙修法延宕與社區自主生活保障",
+    "tldr": "民團呼籲政府不可僅仰賴善意，應加速延宕多年的修法落實身權保障，真正支持失智長輩與心智障礙者自主決定日常並融入社區生活。",
+    "action": "下週可以做的一件事：檢核機構內部各項服務規範與定型化契約，剔除機構化管理條款，納入服務對象自主生活決策的實質參與機制。",
+    "doi": "",
+    "url": "https://rightplus.org/2026/12/04/crpd26-press-conference/",
+    "bullets": [
+      {
+        "text": "【法制義務與政府責信】國際人權專家直言「光靠善意無法改變一個人的生活」，民間團體抗議修法進程長年延宕且部會推諉，強烈要求臺灣政府將公約原則化為具體法律保障。",
+        "quote": "國際人權專家：「光靠善意無法改變一個人的生活，臺灣政府應落實保障」／CRPD 國際審查"
+      },
+      {
+        "text": "【權益自主與社區融入】失智長輩與心智障礙者的社區生活自主權面臨制度考驗。實務關注焦點在於如何擺脫隔離收容，讓弱勢族群真正居住在社區中並能自行決定喜歡的日常節奏。",
+        "quote": "失智長輩和心智障礙者，如何真正生活在社區、自己決定喜歡的日常？"
+      },
+      {
+        "text": "【跨界反思與社會包容】從企業志工的社區視角到兒童受挫回應、非典型家庭認同，公共討論突顯社會應從受助者主體出發，打破制度對邊緣群體的漠視與刻板定義。",
+        "quote": "環保團體跟產生垃圾的企業如何合作？企業志工如何站在社區視角參與公益？"
+      }
+    ],
+    "critiques": [
+      "【組織內部運作盲點】部分社福機構在推動去機構化時，常陷入「照顧安全第一」的避險思維，以保護之名限制心智障礙與失智長者自主選擇的權利，違背CRPD尊嚴核心原則。",
+      "【在地制度與實務借鏡】政府常以行政流程繁複為由，延宕無障礙環境、自立生活支持等法規修法進度；倡議團體需從單純個案陳情升級為系統性法規對案監督，倒逼主管機關正面回應。"
+    ],
+    "consultant": "建議 NPO 決策層：(1) 成立內部權利自我檢核小組，依CRPD自主生活原則全面檢視現行日間照護或機構住宿規則；(2) 串聯倡議網絡針對身權法等修法法案提出跨團體聯合對案，向立法院與部會施壓避免條文被行政互踢皮球。",
+    "teachingQ": "在推動服務使用者「自主決定生活」與家屬「承擔照顧風險」產生衝突時，社福組織的專業倫理與治理機制應如何權衡？",
+    "suggestedTags": [
+      {
+        "tag": "taiwan",
+        "reason": "在地倡議"
+      }
+    ],
+    "refs": [],
+    "titleOrig": "CRPD 會後民間記者會，民團：等修法等了太多年，不希望再被推來推去",
+    "sourceRegion": "tw",
+    "isBackfill": false,
+    "focusLabel": "FOCUS 03 台灣",
+    "groundingNote": "全文實證擷取 (209 字元)",
+    "verify": "全文實證擷取 (209 字元)"
+  },
+  {
+    "code": "FOC-4",
+    "region": "🇯🇵 日本與東亞生態變革",
+    "timestamp": "2026-12-14",
+    "publisher": "JANIC 國際協力NGOセンター",
+    "authors": "janic",
+    "pubDate": "2026-12-14",
+    "year": 2026,
+    "tags": [
+      "japan",
+      "philanthropy",
+      "co-creation"
+    ],
+    "concepts": [
+      "跨界轉職",
+      "NGO薪資結構",
+      "倡議網絡協作"
+    ],
+    "shortTitle": "跨界轉職NGO職涯與薪資",
+    "titleZh": "破除熱情迷思的非營利人才戰略：日本國際協力NGO跨界轉職者的薪資現實與協作新生態",
+    "tldr": "日本國際合作NGO青年員工對談揭露跨界轉職現實：面對薪資落差與有期雇用挑戰，網絡型組織正透過吸納商業與政治專才，開拓倡議與跨部門協作新局。",
+    "action": "下週可以做的一件事：盤點組織現行職務薪資結構與聘用合約型態，研擬對外部跨界人才具吸引力的彈性工時或專案委託機制。",
+    "doi": "",
+    "url": "https://www.janic.org/blog/2026/12/14/janic-staff-career-interview/?utm_source=rss&utm_medium=rss&utm_campaign=janic-staff-career-interview",
+    "bullets": [
+      {
+        "text": "【專業流動與跨界賦能】非營利組織吸納民間企業與政治幕僚背景專才。綜合印刷企業業務與國會公設秘書轉戰JANIC，分別主導跨部門（企業、自治體、工會）網絡促進及國會政府倡議，證明現場經驗不足者亦能發揮跨領域優勢。",
+        "quote": "私は「政策提言（アドボカシー）」の分野で、国際協力業界全体の現場の声を国会議員や政府、関係省庁などに届け、市民社会の活動を広げる仕事をしています。"
+      },
+      {
+        "text": "【薪資現實與雇用脆弱性】補助金與專案依賴導致非營利部門聘用結構缺乏長期穩定保障。員工直言轉職後收入下滑，且多採業務委託或有期雇用，凸顯「有經費才能聘人」的結構性限制，仰賴家庭或斜槓兼職支撐。",
+        "quote": "NGO業界に有期雇用や業務委託が多いのは、助成金や事業資金の獲得状況によって「資金がつけば新しく人を雇えるけれど、つかなければ現状維持でいくしかない」という組織ならではの事情があるからですよね。"
+      },
+      {
+        "text": "【跨部門協作與網絡共創】網絡型非營利機構致力打破部門壁壘。透過建立涵蓋企業會員研習、地方政府委託案及工會對話論壇的協作平台，為公民社會開拓更具實質韌性的制度化參與環境。",
+        "quote": "私は「連携促進マネージャー」という役職で、NGOの外側にある「企業・自治体・労働組合」という3つのセクターとNGOが連携できる土壌をつくる仕事をしています。"
+      }
+    ],
+    "critiques": [
+      "【組織內部運作盲點】非營利組織常將員工的「使命熱情」視為低薪與非典型雇用的替代補償，導致具備專業技能的跨界青年人才因經濟考量難以長期留任，形成人才頻繁流失的惡性循環。",
+      "【在地制度與實務借鏡】政府委託案與民間助成金長年限制「人事費與行政間接成本」編列比例，迫使NGO只能開出短期約聘或兼職職缺；非營利部門必須集體發動倡議，爭取全額成本覆蓋與常態薪資補貼制度。"
+    ],
+    "consultant": "建議 NPO 決策層：(1) 打破純專職綁定思維，針對特定專業需求（如公關、倡議、數位）設計高彈性業務委託或專案顧問職位，吸引跨界人才帶槍投靠；(2) 在與政府及大型基金會簽署專案合約時，堅守合理人事薪資編列底線。",
+    "teachingQ": "非營利組織如何在「高度依賴外部短期專案補助」的財務現實下，平衡「追求組織長期核心人才留任」與「員工薪資福利競爭力」的治理矛盾？",
+    "suggestedTags": [
+      {
+        "tag": "japan",
+        "reason": "東亞經驗"
+      }
+    ],
+    "refs": [
+      {
+        "code": "REF-4A",
+        "titleZh": "我的兒童福利之路：從寄養家庭姐妹到體制改革者",
+        "titleOrig": "My Journey Through Child Welfare: From Sister to System Reformer Authors",
+        "authors": "Linda Kurtz",
+        "journal": "Journal of Nonprofit Education and Leadership",
+        "year": 2026,
+        "doi": "10.18666/jnel-2026-13475",
+        "url": "https://doi.org/10.18666/jnel-2026-13475",
+        "abstractOrig": "This autoethnographic manuscript traces the author’s lifelong journey through the U.S. child welfare system—from growing up as a sister in a foster family to becoming a system reformer shaping state policy and practice. Drawing on decades of professional experience in county and state child welfare administration, the narrative foregrounds connections—to family, kin, place, culture, and story—as both a personal lifeline and an ethical cornerstone for child welfare and nonprofit practice. Through concrete initiatives such as “The Adoption Option,” “Families for Kids,” and statewide Family Finding, the manuscript illustrates how centering children’s relational ties can transform foster care, adoption, and permanency planning away from practices that sever identity toward approaches that honor belonging, openness, and children’s voice in their own journeys. Interweaving intimate stories of love and loss with reflections on policy debates, organizational culture, and collaboration between governments and nonprofits, the piece advances practice-oriented recommendations for expanding adoptive eligibility, elevating lived experience in leadership, and designing child welfare systems that treat connection—not removal, compliance, or data systems—as the guiding principle for decisions affecting children and families.",
+        "abstractZh": "本篇自我民族誌論文記錄了作者在美國兒童福利體系中的畢生歷程——從身為寄養家庭中的姐妹成長，到成為塑造州政策與實務的體制改革者。基於數十年在郡與州兒童福利行政的專業經驗，敘事將「連結」——與家庭、親屬、地域、文化及個人生命故事的連結——置於個人生命線與非營利實務倫理基石的核心。作者透過多項體制倡議方案，說明重視兒童關係連結如何轉化寄養與出養規劃，並對公私部門合作與組織文化提出建議，主張將生命連結而非單純法規遵循置於決策首位。",
+        "point": "倡導將個人生命經驗轉化為組織與體制改革動力，主張公共行政與非營利領導應超越官僚合規，以關係連結為核心原則。",
+        "value": "對應「跨界轉職NGO職涯與薪資」中從民間與政治界轉戰NGO的職涯反思，證明非典型生命歷程能為非營利組織帶來深層體制改革能量。",
+        "deep": "深入闡述實務工作者的親身生命經驗如何賦予其在政策倡議中獨特的洞察力與道德權威，為NPO招募非典型背景領導人才提供了深刻的學理支撐。",
+        "suggestedTags": [
+          {
+            "tag": "theory",
+            "reason": "學術理論對照"
+          }
+        ],
+        "abstractStatus": "complete",
+        "abstractLang": "en"
+      },
+      {
+        "code": "REF-4B",
+        "titleZh": "紐約非營利兒童福利機構之員工薪酬：危機與策略",
+        "titleOrig": "Employee Compensation of Nonprofit Child Welfare Agencies in New York: Crises and Strategies",
+        "authors": "Rong Zhao, Angela Bies, Seon Mi Kim",
+        "journal": "Nonprofit Management and Leadership",
+        "year": 2025,
+        "doi": "10.1002/nml.21629",
+        "url": "https://doi.org/10.1002/nml.21629",
+        "abstractOrig": "While existing literature documents the low compensation of nonprofit human services workers, it is not well understood how managers of these organizations perceive and respond to the problem. Adopting resource dependency and competing institutional logics perspectives, we chose the New York nonprofit child welfare sector—a heavily government‐funded field—as a collective case to study these issues. Based on interviews with 17 leaders of the primary NY nonprofit child welfare agencies, we found that these agencies' employee compensation was primarily constrained by government contracts, and they were torn by conflicting institutional logics from the state, the labor market, private funders, and unions. Overall, government contracts and market competition determined worker pay, and nonprofit child welfare agencies faced labor competition not only from peer organizations, but also from the government and for‐profit sectors. With the “great resignation” atmosphere and increased cost of living intensified by the COVID‐19 pandemic, agencies were under tremendous pressure to raise worker pay. However, programs chronically underfunded by the government were incapable of providing competitive wages and were experiencing high staff turnover and vacancies. Agency leaders agreed on the need to push the government to pay programs adequately but disagreed about advocacy goals and messaging. Most leaders had reservations about aggressive collective bargaining measures such as “going on strike.” These common but attenuated labor dynamics, related managerial responses, and implications for the future of the sector are discussed, particularly in response to competing institutional pressures.",
+        "abstractZh": "既有文獻記錄了非營利人類服務工作者的低薪問題，但管理層如何看待並應對此危機仍缺乏研究。本研究採資源依賴與競爭制度邏輯視角，以高度依賴政府資助的紐約非營利兒童福利部門為案例。透過對17位主要機構領導人的訪談，研究發現員工薪酬主要受限於政府合約條款，機構常被國家、勞動市場、私人資助者與工會的衝突制度邏輯所撕裂。在通貨膨脹與大辭職潮下，受長期資助不足限制的機構無法提供具競爭力的薪資，導致高離職率與職缺空置。領導者雖一致認同應督促政府調高專案給付，但在倡議策略上存在分歧，且多數對罷工等激進行動持保留態度。",
+        "point": "揭示政府外包合約長期低度資助是非營利低薪與人才流失的結構性根源，機構在多重制度邏輯衝突下面臨嚴重的薪酬危機。",
+        "value": "直接呼應「跨界轉職NGO職涯與薪資」中提及NGO受制於補助款而普遍採取非典型低薪雇用的困境，提供了制度層面的深層解釋。",
+        "deep": "透析政府契約對人事費率的剛性限制如何削弱NPO在人才市場上的競爭力，證實單靠內部彈性無法徹底解決低薪問題，必須透過集體政策倡議打破制度約束。",
+        "suggestedTags": [
+          {
+            "tag": "theory",
+            "reason": "學術理論對照"
+          }
+        ],
+        "abstractStatus": "complete",
+        "abstractLang": "en"
+      }
+    ],
+    "titleOrig": "JANIC若手スタッフ対談：異業種から国際協力NGOに飛び込んだ二人が語る、仕事・お給料のリアルとキャリアのヒント",
+    "sourceRegion": "jp",
+    "isBackfill": false,
+    "focusLabel": "FOCUS 04 日本",
+    "groundingNote": "全文實證擷取 (3,352 字元)",
+    "verify": "全文實證擷取 (3,352 字元)"
+  }
+];
+/* __ARTICLES_END__ */
+/* __PAPERS_START__ */
+const PAPERS = [];
+/* __PAPERS_END__ */
+/* __PAST_EDITIONS_START__ */
+const PAST_EDITIONS = [
+  {
+    "date": "2026-12-31",
+    "topic": "週四｜策略募款與捐款人行為",
+    "weekday": "週四",
+    "title": "社福轉型與身障職場轉銜",
+    "url": "archive/2026-12-31.html"
+  },
+  {
+    "date": "2026-12-30",
+    "topic": "週三｜財務管理與永續商業模式",
+    "weekday": "週三",
+    "title": "印度CSR資源錯配與挑戰",
+    "url": "archive/2026-12-30.html"
+  },
+  {
+    "date": "2026-12-29",
+    "topic": "週二｜組織治理與責信",
+    "weekday": "週二",
+    "title": "由下而上的賦權治理變革",
+    "url": "archive/2026-12-29.html"
+  },
+  {
+    "date": "2026-12-28",
+    "topic": "週一｜策略與使命創新",
+    "weekday": "週一",
+    "title": "多多益善聚焦人權保障與社區自主權",
+    "url": "archive/2026-12-28.html"
+  }
+];
+/* __PAST_EDITIONS_END__ */
+/* __ARCHIVE_COMMON_JS_START__ */
+/* Shared archive contract, safe local picks and the native dialog. */
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[c]);
+}
+function safeExternalUrl(raw) {
+  if (typeof raw !== "string" || !/^https?:\/\//i.test(raw)) return "";
+  try {
+    const url = new URL(raw);
+    return ["http:", "https:"].includes(url.protocol) && url.hostname ? url.href : "";
+  } catch (_) { return ""; }
+}
+function validReportDate(date) {
+  if (typeof date !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date) || date.startsWith("0000")) return false;
+  const parsed = new Date(date + "T00:00:00Z");
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0,10) === date;
+}
+function validArchiveCode(code) {
+  return typeof code === "string" && !/[\r\n]/.test(code) && (code.startsWith("CDJ-") ? /^CDJ-[1-9][0-9]{0,3}-[1-9][0-9]{0,2}$/.test(code) : /^[A-Z]{2,4}-[0-9][A-Z]?$/.test(code));
+}
+function archiveBaseTags(item, parent) {
+  for (const source of [item, parent]) {
+    const tags = source && Array.isArray(source.tags) ?
+      [...new Set(source.tags.filter(tag => typeof tag === "string" && tag))] : [];
+    if (tags.length) return tags;
+  }
+  return ["strategy", "innovation"];
+}
+function validArchiveTag(tag) {
+  return typeof tag === "string" && tag.length <= 40 && !/[^a-z0-9-]/.test(tag) &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(tag);
+}
+function suggestedArchiveTags(item, base) {
+  return [...new Set((Array.isArray(item.suggestedTags) ? item.suggestedTags : [])
+    .map(entry => entry && entry.tag).filter(tag => validArchiveTag(tag) && !base.includes(tag)))];
+}
+function collectExtraTags(base, chosen, input) {
+  const raw = input.replace(/[，、]/g, ",").replace(/(?:[ 　]*,)+[ 　]*$/, "");
+  const parts = raw === "" || /^[ 　]*$/.test(raw) ? [] : raw.split(",").map(tag => tag.replace(/^[ 　]+|[ 　]+$/g, ""));
+  const normalized = parts.map(tag => tag.toLowerCase().replace(/([a-z])[ 　]+(?=[a-z])/g, "$1-"));
+  const tags = [...chosen, ...normalized];
+  const invalid = tags.findIndex(tag => !validArchiveTag(tag));
+  if (invalid >= 0) {
+    const value = invalid < chosen.length ? tags[invalid] : parts[invalid-chosen.length];
+    const label = value.length > 40 ? value.slice(0, 40) + "…" : value;
+    return {error: value ? `標籤「${label}」不能用，請改成小寫英文、數字或連字號。` : "標籤不可為空，請填寫後再試一次。"};
+  }
+  const extraTags = [...new Set(tags)].filter(tag => !base.includes(tag));
+  return extraTags.length > 10 ? {error:"最多新增 10 個標籤，請減少後再試一次。"} : {extraTags, normalized:normalized.join(", ")};
+}
+function buildArchiveIssueUrl(date, code, target, extraTags = []) {
+  if (!validReportDate(date) || !validArchiveCode(code) || !["both","zotero"].includes(target)) throw new Error("典藏格式不符");
+  if (!Array.isArray(extraTags) || extraTags.length > 10 || extraTags.some(tag => !validArchiveTag(tag))) throw new Error("標籤格式不符");
+  const title = `典藏 ${date} ${code}`;
+  const body = `date: ${date}\ncode: ${code}\ntarget: ${target}` +
+    (extraTags.length ? `\ntags: ${[...new Set(extraTags)].join(", ")}` : "");
+  return "https://github.com/simonyu26/npo-daily-briefing/issues/new?labels=" + encodeURIComponent("典藏") +
+    "&title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
+}
+
+const ARCHIVE_PREFIX = "npo-daily-briefing:";
+const TARGET_KEY = ARCHIVE_PREFIX + "archive-target:v1";
+const PICKS_KEY = ARCHIVE_PREFIX + "picks:v1";
+const PENDING_KEY = ARCHIVE_PREFIX + "pending:v1";
+const SENT_KEY = ARCHIVE_PREFIX + "sent:v1";
+const MAX_PICKS = 20, MAX_ISSUE_URL = 6000;
+const archiveMemory = new Map(), archiveVolatile = new Set();
+let archiveDialog, archivePending, archiveOpener, archiveView="", archiveListOrigin=false;
+let archiveDate="", archiveEntries=new Map(), storageWarning=false;
+
+function stored(key, fallback) {
+  if (archiveVolatile.has(key)) return archiveMemory.get(key) ?? fallback;
+  try {
+    const raw=localStorage.getItem(key);
+    return raw===null ? fallback : JSON.parse(raw);
+  } catch (_) {
+    // Corrupt JSON is an empty record; denied access also leaves this page usable.
+    try { localStorage.getItem(key); } catch (_) { storageWarning=true; return archiveMemory.get(key) ?? fallback; }
+    return fallback;
+  }
+}
+function saveStored(key, value) {
+  archiveMemory.set(key,value);
+  try {
+    localStorage.setItem(key,JSON.stringify(value));
+    archiveVolatile.delete(key);
+  } catch (_) { archiveVolatile.add(key); storageWarning=true; }
+}
+function lastArchiveTarget() {
+  // The previous single-item implementation stored a plain string.
+  try {
+    const raw=localStorage.getItem(TARGET_KEY);
+    if (!archiveVolatile.has(TARGET_KEY) && ["both","zotero"].includes(raw)) return raw;
+  } catch (_) { storageWarning=true; }
+  const target=stored(TARGET_KEY,"both");
+  return ["both","zotero"].includes(target)?target:"both";
+}
+function validDisplayString(value, limit=1000) {
+  return typeof value==="string" && value.trim() && value.length<=limit && !/[\r\n]/.test(value);
+}
+function displayTags(tags) {
+  return [...new Set(Array.isArray(tags)?tags.filter(t=>validDisplayString(t,200)):[])].slice(0,100);
+}
+function validateDisplay(raw) {
+  if (!raw || !validDisplayString(raw.title)) return null;
+  return {title:raw.title,tags:displayTags(raw.tags),
+    suggestions:[...new Set(Array.isArray(raw.suggestions)?raw.suggestions.filter(validArchiveTag):[])].slice(0,100)};
+}
+function validatePick(raw) {
+  if (!raw || !validReportDate(raw.date) || !validArchiveCode(raw.code) || !["both","zotero"].includes(raw.target) ||
+      !Array.isArray(raw.extraTags) || raw.extraTags.length>10 || !raw.extraTags.every(validArchiveTag)) return null;
+  const display=validateDisplay(raw);
+  if (!display) return null;
+  const current=validateDisplay(raw.current);
+  return {date:raw.date,code:raw.code,target:raw.target,extraTags:[...new Set(raw.extraTags)],...display,
+    rev:typeof raw.rev==="string" && raw.rev.length<=100?raw.rev:"",
+    changed:raw.changed===true,...(current?{current}:{})};
+}
+const pickKey = item => item.date+"|"+item.code;
+function validPicks(value) {
+  if (!Array.isArray(value)) return [];
+  const result=new Map();
+  for (const raw of value) {
+    const item=validatePick(raw);
+    if (item && !result.has(pickKey(item))) result.set(pickKey(item),item);
+  }
+  return [...result.values()].slice(0,MAX_PICKS);
+}
+function readPicks(){ return validPicks(stored(PICKS_KEY,[])); }
+function savePicks(picks){saveStored(PICKS_KEY,picks);}
+function revision(){return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);}
+function readSent() {
+  const value=stored(SENT_KEY,[]);
+  return Array.isArray(value)?value.filter(x=>x&&validReportDate(x.date)&&validArchiveCode(x.code)&&validDisplayString(x.title)).slice(-200):[];
+}
+function readPending() {
+  const value=stored(PENDING_KEY,null);
+  if (!value || !Array.isArray(value.items) || !value.items.length || value.items.length>MAX_PICKS) return null;
+  const items=validPicks(value.items);
+  return items.length===value.items.length && items.every(x=>!x.changed) && buildArchiveBatchIssueUrl(items).length<=MAX_ISSUE_URL?items:null;
+}
+function buildArchiveBatchIssueUrl(items) {
+  if (!Array.isArray(items) || items.length<1 || items.length>MAX_PICKS) throw new Error("典藏格式不符");
+  const body=items.map(item=>{
+    if (!validReportDate(item.date)||!validArchiveCode(item.code)||!["both","zotero"].includes(item.target)||
+        !Array.isArray(item.extraTags)||item.extraTags.length>10||!item.extraTags.every(validArchiveTag)) throw new Error("典藏格式不符");
+    const tags=[...new Set(item.extraTags)];
+    return `date: ${item.date}\ncode: ${item.code}\ntarget: ${item.target}`+(tags.length?`\ntags: ${tags.join(", ")}`:"");
+  }).join("\n\n");
+  return "https://github.com/simonyu26/npo-daily-briefing/issues/new?labels="+encodeURIComponent("典藏")+
+    "&title="+encodeURIComponent(`典藏 批次 ${items.length} 則`)+"&body="+encodeURIComponent(body);
+}
+function archiveSendPlan(picks) {
+  const eligible=picks.filter(p=>!p.changed), items=[];
+  for (const item of eligible) {
+    if (buildArchiveBatchIssueUrl([...items,item]).length>MAX_ISSUE_URL) break;
+    items.push(item);
+  }
+  return {items,eligible:eligible.length,url:items.length?buildArchiveBatchIssueUrl(items):""};
+}
+function snapshot(item,parent) {
+  return {title:item.titleZh || item.titleOrig || item.code,tags:archiveBaseTags(item,parent),
+    suggestions:suggestedArchiveTags(item,archiveBaseTags(item,parent))};
+}
+function reconcilePicks() {
+  const picks=readPicks(); let changed=false;
+  for (const pick of picks) {
+    if (pick.date!==archiveDate || !archiveEntries.has(pick.code)) continue;
+    const current=archiveEntries.get(pick.code), mismatch=pick.title!==current.title;
+    if (pick.changed!==mismatch || (mismatch && JSON.stringify(pick.current)!==JSON.stringify(current))) {
+      pick.changed=mismatch;pick.rev=revision();
+      if (mismatch) pick.current=current; else delete pick.current;
+      changed=true;
+    }
+  }
+  if(changed) savePicks(picks);
+  return picks;
+}
+function configureArchivePage(date, entries) {
+  archiveDate=date;
+  archiveEntries=new Map(entries.filter(e=>e.kind!=="paper" && validArchiveCode(e.item.code)).map(e=>[e.item.code,snapshot(e.item,e.parent)]));
+  reconcilePicks();
+  document.getElementById("picks-toggle")?.addEventListener("click",event=>openPickList(event.currentTarget));
+  window.addEventListener("storage",event=>{
+    if (![null,PICKS_KEY,PENDING_KEY,SENT_KEY].includes(event.key)) return;
+    reconcilePicks();refreshArchiveButtons();
+    if (archiveDialog?.open && archiveView==="list") renderPickList();
+    // Do not discard the current form's unsaved input or pending confirmation.
+  });
+  refreshArchiveButtons();
+}
+function refreshArchiveButtons() {
+  const picks=readPicks(),sent=readSent(),items=new Map(picks.map(p=>[pickKey(p),p]));
+  const toggle=document.getElementById("picks-toggle");
+  if(toggle) {toggle.textContent="典藏清單 "+picks.length;toggle.disabled=!picks.length&&!readPending();}
+  document.querySelectorAll("[data-picks-toggle]").forEach(b=>{b.textContent="已選 "+picks.length+" 則";b.disabled=!picks.length&&!readPending();});
+  document.querySelectorAll("[data-archive]").forEach(button=>{
+    const code=button.dataset.archive.toUpperCase(), key=archiveDate+"|"+code;
+    const chosen=items.has(key), complete=sent.some(x=>pickKey(x)===key && x.title===archiveEntries.get(code)?.title);
+    button.textContent=chosen?"✓ 已選入":complete?"已送出":"典藏";
+    button.setAttribute("aria-pressed",String(chosen));
+    button.classList.toggle("primary",false);
+  });
+  const status=document.getElementById("archive-status");
+  if(status)status.textContent=storageWarning?"這台裝置無法記住清單，請在離開前送出":"";
+}
+function archiveSelect(button, selected) {
+  button.setAttribute("aria-pressed",String(selected));
+  button.textContent=(selected?"✓ ":"")+button.dataset.label;
+}
+function setupArchiveDialog() {
+  if(archiveDialog)return archiveDialog;
+  archiveDialog=document.createElement("dialog");
+  archiveDialog.id="tag-modal";
+  archiveDialog.setAttribute("aria-labelledby","tag-modal-title");
+  document.body.append(archiveDialog);
+  archiveDialog.addEventListener("cancel",event=>{event.preventDefault();cancelArchiveView();});
+  archiveDialog.addEventListener("close",()=>{
+    archivePending=null;archiveView="";
+    const target=archiveOpener?.isConnected&&!archiveOpener.disabled?archiveOpener:document.querySelector("#article:not([hidden]) #article-title") || document.querySelector("#masthead h1");
+    if(target){if(target.matches("h1"))target.tabIndex=-1;target.focus({preventScroll:true});}
+    archiveOpener=null;archiveListOrigin=false;
+  });
+  return archiveDialog;
+}
+function showArchiveView(html, view) {
+  const dialog=setupArchiveDialog();archiveView=view;
+  dialog.innerHTML=html;
+  if(!dialog.open)dialog.showModal();
+  dialog.scrollTop=0;
+  dialog.querySelector("#tag-modal-title").focus({preventScroll:true});
+  return dialog;
+}
+function warningMarkup(){return storageWarning?'<p class="dialog-note" role="status">這台裝置無法記住清單，請在離開前送出</p>':"";}
+function archiveForm(pick, original, fromList) {
+  archivePending={pick, key:original?pickKey(original):null, fromList, original, target:pick.target};
+  const sent=readSent().some(v=>pickKey(v)===pickKey(pick)&&v.title===pick.title);
+  const heading=original?"修改典藏":sent?"再次典藏":"典藏";
+  const chosen=pick.extraTags.filter(t=>pick.suggestions.includes(t)),custom=pick.extraTags.filter(t=>!chosen.includes(t));
+  const dialog=showArchiveView(`
+    <h2 id="tag-modal-title" tabindex="-1">${heading}</h2>
+    <p id="modal-item-title" class="dialog-item"></p>
+    ${original?.changed?'<p class="dialog-note">內容已更換，請重新確認</p>':""}${warningMarkup()}
+    <fieldset><legend>存到哪裡</legend><div class="archive-options">
+      <button class="btn" type="button" data-target="both" data-label="筆記庫＋Zotero" aria-pressed="false">筆記庫＋Zotero</button>
+      <button class="btn" type="button" data-target="zotero" data-label="僅 Zotero" aria-pressed="false">僅 Zotero</button>
+    </div></fieldset>
+    <fieldset><legend>自動加上</legend><div id="modal-base-tags" class="archive-options"></div></fieldset>
+    <fieldset id="modal-suggested" hidden><legend>建議標籤</legend><div id="modal-sug-list" class="archive-options"></div></fieldset>
+    <fieldset><label for="modal-custom-tags">自己加標籤（選填）</label>
+      <div id="modal-tag-error" role="alert"></div>
+      <input id="modal-custom-tags" type="text" autocomplete="off" aria-describedby="modal-tag-error modal-tag-note">
+      <p id="modal-tag-note" class="dialog-note">以逗號分隔，最多新增 10 個小寫英數及連字號標籤。標籤會公開，請不要寫私人內容。</p>
+    </fieldset>
+    <div class="dialog-actions"><button type="button" class="btn primary" id="archive-confirm">${original?"儲存修改":"加入清單"}</button>
+      ${original?'<button type="button" class="btn" id="archive-remove">從清單移除</button>':""}
+      <button type="button" class="btn" id="archive-cancel">取消</button></div>`,"form");
+  dialog.querySelector("#modal-item-title").textContent=pick.title;
+  dialog.querySelectorAll("[data-target]").forEach(b=>{
+    archiveSelect(b,b.dataset.target===pick.target);
+    b.addEventListener("click",()=>{archivePending.target=b.dataset.target;dialog.querySelectorAll("[data-target]").forEach(x=>archiveSelect(x,x===b));});
+  });
+  dialog.querySelector("#modal-base-tags").innerHTML=pick.tags.map(tag=>`<span class="tag-chip">${escapeHtml(tag)}</span>`).join("");
+  dialog.querySelector("#modal-suggested").hidden=!pick.suggestions.length;
+  dialog.querySelector("#modal-sug-list").innerHTML=pick.suggestions.map(tag=>
+    `<button type="button" class="btn" data-tag="${escapeHtml(tag)}" data-label="${escapeHtml(tag)}" aria-pressed="false">${escapeHtml(tag)}</button>`).join("");
+  dialog.querySelectorAll("[data-tag]").forEach(b=>{
+    archiveSelect(b,chosen.includes(b.dataset.tag));
+    b.addEventListener("click",()=>archiveSelect(b,b.getAttribute("aria-pressed")!=="true"));
+  });
+  const input=dialog.querySelector("#modal-custom-tags");input.value=custom.join(", ");
+  input.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.isComposing&&event.keyCode!==229){event.preventDefault();confirmTagModal();}});
+  dialog.querySelector("#archive-confirm").addEventListener("click",confirmTagModal);
+  dialog.querySelector("#archive-cancel").addEventListener("click",cancelArchiveView);
+  dialog.querySelector("#archive-remove")?.addEventListener("click",()=>removePick(archivePending.key,fromList));
+}
+function openTagModal(item,parent,date,opener=document.activeElement) {
+  if(setupArchiveDialog().open)return;
+  archiveOpener=opener;archiveListOrigin=false;
+  const original=reconcilePicks().find(p=>p.date===date&&p.code===item.code);
+  archiveForm({date,code:item.code,target:original?.target||lastArchiveTarget(),extraTags:original?.extraTags||[],...snapshot(item,parent)},original,false);
+}
+function showArchiveError(error,input,message) {
+  error.textContent=message;input.focus({preventScroll:true});
+  input.scrollIntoView({block:"nearest"});error.scrollIntoView({block:"nearest"});
+}
+function confirmTagModal() {
+  if(!archivePending||archiveView!=="form"||!archiveDialog.open)return;
+  const error=archiveDialog.querySelector("#modal-tag-error"),input=archiveDialog.querySelector("#modal-custom-tags");
+  const chosen=Array.from(archiveDialog.querySelectorAll("[data-tag][aria-pressed=true]"),b=>b.dataset.tag);
+  const {pick,target,fromList}=archivePending,result=collectExtraTags(pick.tags,chosen,input.value);
+  if(result.error){showArchiveError(error,input,result.error);return;}
+  input.value=result.normalized;
+  const latest=reconcilePicks(), index=latest.findIndex(p=>pickKey(p)===pickKey(pick));
+  if(index<0&&latest.length>=MAX_PICKS){showArchiveError(error,input,"清單已滿 20 則，請先送出。");return;}
+  // A simultaneous content replacement must be reviewed rather than overwritten.
+  if(index>=0 && latest[index].changed && latest[index].current?.title!==pick.title){
+    showArchiveError(error,input,"內容已更換，請取消後重新修改。");return;
+  }
+  const item=validatePick({...pick,target,extraTags:result.extraTags,rev:revision(),changed:false,current:null});
+  if(!item){showArchiveError(error,input,"典藏格式不符，請確認後再試一次。");return;}
+  if(index>=0)latest[index]=item;else latest.push(item);
+  savePicks(latest);saveStored(TARGET_KEY,item.target);
+  archivePending=null;refreshArchiveButtons();
+  if(fromList)renderPickList(pickKey(item));else archiveDialog.close();
+}
+function openPickList(opener) {
+  if(setupArchiveDialog().open)return;
+  archiveOpener=opener;archiveListOrigin=true;
+  if(readPending())renderConfirmation();else renderPickList();
+}
+function cancelArchiveView() {
+  if(archiveView==="form"&&archivePending?.fromList){const key=archivePending.key;archivePending=null;renderPickList(key);}
+  else archiveDialog.close();
+}
+function removePick(key,fromList=true) {
+  const picks=reconcilePicks(),index=picks.findIndex(p=>pickKey(p)===key);
+  if(index>=0)picks.splice(index,1);
+  savePicks(picks);archivePending=null;refreshArchiveButtons();
+  if(!picks.length||!fromList)archiveDialog.close();
+  else renderPickList(picks[index]?pickKey(picks[index]):null);
+}
+function editPick(key) {
+  const item=reconcilePicks().find(p=>pickKey(p)===key);
+  if(!item){renderPickList();return;}
+  const info=archiveDate===item.date&&archiveEntries.has(item.code)?archiveEntries.get(item.code):item.current||item;
+  archiveForm({...item,...info,changed:false},item,true);
+}
+function renderPickList(focusKey=null) {
+  const picks=reconcilePicks(), plan=archiveSendPlan(picks),crossDate=new Set(picks.map(p=>p.date)).size>1;
+  const extra=plan.eligible-plan.items.length;
+  const dialog=showArchiveView(`<h2 id="tag-modal-title" tabindex="-1">典藏清單 ${picks.length}</h2>${warningMarkup()}
+    <div id="pick-rows">${picks.map(p=>`<section class="pick-row" data-key="${escapeHtml(pickKey(p))}">
+      <div class="pick-details"><h3>${escapeHtml(p.title)}</h3>
+      <p class="dialog-note">${crossDate||p.date!==archiveDate?escapeHtml(p.date)+"・":""}${p.target==="both"?"筆記庫＋Zotero":"僅 Zotero"}</p>
+      ${p.changed?'<p class="pick-warning">內容已更換，請重新確認</p>':""}
+      <div class="archive-options">${[...new Set([...p.tags,...p.extraTags])].map(t=>`<span class="tag-chip">${escapeHtml(t)}</span>`).join("")}</div></div>
+      <div class="pick-row-actions"><button type="button" class="btn pick-edit">修改</button><button type="button" class="btn pick-remove">移除</button></div></section>`).join("")}</div>
+    ${picks.some(p=>p.changed)?'<p class="dialog-note">'+(plan.items.length?"內容已更換的項目須重新確認，其他項目仍可送出。":"請先按「修改」確認內容，才能送出。")+'</p>':""}
+    <div class="dialog-actions">${extra>0?`<p class="dialog-note pick-length-note">網址長度限制，其餘 ${extra} 則留在清單。</p>`:""}<button type="button" class="btn primary" id="picks-send"${plan.items.length?"":" disabled"}>${extra>0?"先送前 "+plan.items.length+" 則":"送出 "+plan.items.length+" 則"}</button><button class="btn" type="button" id="picks-close">關閉</button></div>`,"list");
+  dialog.querySelectorAll(".pick-row").forEach(row=>{
+    row.querySelector(".pick-edit").addEventListener("click",()=>editPick(row.dataset.key));
+    row.querySelector(".pick-remove").addEventListener("click",()=>removePick(row.dataset.key));
+  });
+  dialog.querySelector("#picks-close").addEventListener("click",()=>dialog.close());
+  dialog.querySelector("#picks-send").addEventListener("click",sendPicks);
+  if(focusKey)Array.from(dialog.querySelectorAll(".pick-row")).find(row=>row.dataset.key===focusKey)?.querySelector(".pick-edit").focus();
+}
+function sendPicks() {
+  const plan=archiveSendPlan(reconcilePicks());
+  if(!plan.items.length){renderPickList();return;}
+  saveStored(PENDING_KEY,{items:plan.items});
+  window.open(plan.url,"_blank","noopener");
+  renderConfirmation();
+}
+function renderConfirmation() {
+  const items=readPending();
+  if(!items){renderPickList();return;}
+  const dialog=showArchiveView(`<h2 id="tag-modal-title" class="submit-confirm-title" tabindex="-1">在 GitHub 按下 Submit 了嗎？</h2>
+    <p class="dialog-item">本次送出 ${items.length} 則</p>${warningMarkup()}
+    <div class="dialog-actions"><button type="button" class="btn primary" id="picks-submitted">已送出</button><button type="button" class="btn" id="picks-not-yet">還沒</button></div>
+    <a class="retry-github" target="_blank" rel="noopener noreferrer" href="${escapeHtml(buildArchiveBatchIssueUrl(items))}">再開一次 GitHub</a>`,"confirm");
+  dialog.querySelector("#picks-submitted").addEventListener("click",()=>{
+    const sent=readSent(), snapshots=new Map(items.map(p=>[pickKey(p),p]));
+    const remaining=reconcilePicks().filter(p=>{
+      const former=snapshots.get(pickKey(p));
+      return !former||JSON.stringify(p)!==JSON.stringify(former);
+    });
+    for(const item of items){
+      const i=sent.findIndex(x=>pickKey(x)===pickKey(item));if(i>=0)sent.splice(i,1);
+      sent.push({date:item.date,code:item.code,title:item.title});
+    }
+    savePicks(remaining);saveStored(SENT_KEY,sent.slice(-200));
+    if(JSON.stringify(readPending())===JSON.stringify(items))saveStored(PENDING_KEY,null);
+    refreshArchiveButtons();if(remaining.length)renderPickList();else dialog.close();
+  });
+  dialog.querySelector("#picks-not-yet").addEventListener("click",()=>{if(JSON.stringify(readPending())===JSON.stringify(items))saveStored(PENDING_KEY,null);renderPickList();});
+}
+
+/* __ARCHIVE_COMMON_JS_END__ */
+
+function present(value) { return typeof value === "string" && value.trim() !== ""; }
+function list(value) { return Array.isArray(value) ? value : []; }
+function langFor(value) {
+  const text = String(value ?? "");
+  return /[\u3040-\u30ff]/.test(text) ? "ja" : /[A-Za-z]/.test(text) && !/\p{Script=Han}/u.test(text) ? "en" : "zh-Hant";
+}
+function titleMarkup(value) {
+  const text = String(value ?? "");
+  if (typeof Intl.Segmenter !== "function") return escapeHtml(text);
+  const segments = Array.from(new Intl.Segmenter("zh-Hant", {granularity:"word"}).segment(text), part => part.segment);
+  return segments.map((segment,index) => {
+    const before = segments[index-1] || "";
+    const safe = index && !/[（「『【〈《(]$/.test(before) && !/^[）」』】〉》)，。、：；？！]/.test(segment);
+    return (safe ? "<wbr>" : "") + escapeHtml(segment);
+  }).join("");
+}
+function splitHeadingAndBody(value) {
+  const text = String(value ?? "").trim(), match = /^【([^】]+)】\s*([\s\S]*)$/.exec(text);
+  return match ? {heading:match[1],body:match[2]} : {heading:"",body:text};
+}
+function headingText(value) {
+  const item = splitHeadingAndBody(value);
+  return (item.heading ? `<strong>${escapeHtml(item.heading)}</strong>` : "") + escapeHtml(item.body);
+}
+function selectHeadline(articles) {
+  return [...articles].sort((a,b) => {
+    const da = validReportDate(a.pubDate) ? a.pubDate : "", db = validReportDate(b.pubDate) ? b.pubDate : "";
+    if (da !== db) return da < db ? 1 : -1;
+    return String(a.code || "").localeCompare(String(b.code || ""), "en");
+  })[0];
+}
+function regionLabel(item) {
+  if (item.sourceRegion === "intl" && item.isBackfill === true) return "國際（補位）";
+  return ({intl:"國際",tw:"台灣",jp:"日本"})[item.sourceRegion] || "";
+}
+function shortDate(date) {
+  const [year,month,day] = date.split("-");
+  return (year === String(BRIEFING_META.date || "").slice(0,4) ? "" : year + "/") + Number(month) + "/" + Number(day);
+}
+function dateMarkup(date) {
+  if (validReportDate(date)) return `<time datetime="${date}">${shortDate(date)}</time>`;
+  return date ? `<span>${escapeHtml(date)}</span>` : "";
+}
+function weekdayOf(date) {
+  return "日一二三四五六"[new Date(date + "T00:00:00Z").getUTCDay()];
+}
+function metadata(item, kind, lead = false) {
+  const region = kind === "main" ? regionLabel(item) : "";
+  const source = kind === "main" ? item.publisher : item.journal || item.publisher;
+  const date = kind === "ref" ? item.year : item.pubDate || (kind === "paper" ? item.year : "");
+  const publication = kind !== "main" && source ? `<span class="publication">${escapeHtml(source)}${date ? "&nbsp;" + dateMarkup(date) : ""}</span>` :
+    (source ? `<span>${escapeHtml(source)}</span>` : "") + dateMarkup(date);
+  return `<div class="meta">${lead ? '<span class="tag-chip">最新</span>' : ""}
+    ${region ? `<span class="tag-chip">${escapeHtml(region)}</span>` : ""}
+    ${publication}</div>`;
+}
+function backfillNote(item) {
+  return item.sourceRegion === "intl" && item.isBackfill === true && present(item.backfillNote) ?
+    `<p class="backfill-note">${escapeHtml(item.backfillNote)}</p>` : "";
+}
+const headline = selectHeadline(ARTICLES);
+const briefs = ARTICLES.filter(item => item !== headline);
+const papers = list(PAPERS).filter(item => item && typeof item === "object" && !Array.isArray(item));
+const refs = ARTICLES.flatMap(parent => list(parent.refs).map(item => ({item,parent,kind:"ref"})));
+const reading = [...(headline ? [{item:headline,kind:"main"}] : []),
+  ...briefs.map(item=>({item,kind:"main"})), ...papers.map(item=>({item,kind:"paper"})), ...refs];
+const byCode = new Map(reading.filter(entry => validArchiveCode(entry.item.code))
+  .map(entry=>[entry.item.code.toLowerCase(),entry]));
+function codeOf(item) { return validArchiveCode(item.code) ? item.code.toLowerCase() : ""; }
+function titleLink(item, short = false, extra = "") {
+  const title = short && present(item.shortTitle) ? item.shortTitle : item.titleZh || item.titleOrig || item.code || "";
+  const code = codeOf(item);
+  return code && byCode.has(code) ?
+    `<a class="title-link ${extra}" data-read="${code}" href="#${code}" id="front-title-${code}"><span lang="${langFor(title)}">${titleMarkup(title)}</span></a>` :
+    `<span lang="${langFor(title)}">${titleMarkup(title)}</span>`;
+}
+function archiveButton(item, kind, primary = false) {
+  // PAP archive support is a later backend feature, not part of this PR.
+  const code = codeOf(item);
+  return kind !== "paper" && code ? `<button type="button" class="btn keep" data-archive="${code}">典藏</button>` : "";
+}
+function leadMarkup(item) {
+  const title = present(item.shortTitle) ? item.shortTitle : item.titleZh || "";
+  const points = list(item.bullets).filter(b => b && present(b.text));
+  return `<section class="lead" aria-labelledby="lead-label">
+    <h2 class="section-label" id="lead-label">頭條</h2>${metadata(item,"main",true)}
+    <h3 class="${Array.from(title).length > 18 ? "long" : ""}">${titleLink(item,true)}</h3>
+    ${backfillNote(item)}${present(item.tldr) ? `<p class="deck">${escapeHtml(item.tldr)}</p>` : ""}
+    ${archiveButton(item,"main")}
+    ${points.length ? `<ul class="points">${points.map(b=>`<li>${headingText(b.text)}</li>`).join("")}</ul>` : ""}</section>`;
+}
+function briefMarkup(item) {
+  return `<article class="brief">${metadata(item,"main")}<h3>${titleLink(item,true)}</h3>${backfillNote(item)}
+    ${present(item.tldr) ? `<p class="deck">${escapeHtml(item.tldr)}</p>` : ""}${archiveButton(item,"main")}</article>`;
+}
+function paperMarkup(item) {
+  return `<article class="paper">${metadata(item,"paper")}<h3>${titleLink(item)}</h3>
+    ${present(item.summaryZh) ? `<p class="deck">${escapeHtml(item.summaryZh)}</p>` : ""}${archiveButton(item,"paper")}</article>`;
+}
+function refMarkup({item}, index) {
+  return `<article class="ref" ${index >= 6 ? "hidden" : ""}><div><h3>${titleLink(item)}</h3>${metadata(item,"ref")}</div>${archiveButton(item,"ref")}</article>`;
+}
+function pastHref(edition, pathname = location.pathname) {
+  if (!validReportDate(edition.date) || edition.url !== `archive/${edition.date}.html`) return "";
+  return /\/archive\/[^/]*$/.test(pathname) ? `${edition.date}.html` : edition.url;
+}
+function displayTopic(value) {
+  return typeof value === "string" ? value.trim().replace(/^週[一二三四五六日]\s*[｜|]\s*/,"").trim() : "";
+}
+function editionMarkup(edition) {
+  const href = pastHref(edition);
+  return href ? `<a class="edition-link" href="${escapeHtml(href)}"><span class="edition-meta"><time datetime="${edition.date}">${shortDate(edition.date)}（${weekdayOf(edition.date)}）</time>${displayTopic(edition.topic) ? `<span class="edition-topic">${escapeHtml(displayTopic(edition.topic))}</span>` : ""}</span><strong>${titleMarkup(edition.title)}</strong></a>` : "";
+}
+function configureGrid(sheet, hasBriefs, hasPapers, hasRefs, hasPast, pastRight) {
+  const left = hasBriefs || (hasPast && !pastRight), right = hasPapers || (hasPast && pastRight);
+  let top = [], bottom = [];
+  const sideLeft = hasBriefs ? "briefs" : "editions", sideRight = hasPapers ? "papers" : "editions";
+  if (left) {top.push(sideLeft);bottom.push(hasBriefs && hasPast && !pastRight ? "editions" : sideLeft);}
+  top.push("lead");bottom.push("lead");
+  if (right) {top.push(sideRight);bottom.push(hasPapers && hasPast && pastRight ? "editions" : sideRight);}
+  const rows = [top.join(" ")];
+  if (bottom.join(" ") !== rows[0]) rows.push(bottom.join(" "));
+  if (hasRefs) rows.push(top.map(()=>"refs").join(" "));
+  // Fixed structural strings only, never interpolating report content into CSS.
+  const leadWidth = 2.4 + (left ? 0 : 1.3) + (right ? 0 : 1.9);
+  const columns = [...(left ? ["minmax(0,1.3fr)"] : []),`minmax(0,${leadWidth}fr)`,...(right ? ["minmax(0,1.9fr)"] : [])];
+  sheet.style.setProperty("--desktop-cols",columns.join(" "));
+  sheet.style.setProperty("--desktop-areas",rows.map(row=>`"${row}"`).join(" "));
+  sheet.style.setProperty("--desktop-rows", rows.map((_,i)=>i === 1 && bottom.join(" ") !== top.join(" ") ? "1fr" : "auto").join(" "));
+  sheet.classList.toggle("has-left",left);
+  sheet.classList.toggle("has-right",right);
+  const tablet = ["lead lead"];
+  if (hasPapers && hasBriefs) tablet.push("papers briefs");
+  else if (hasPapers) tablet.push("papers papers");
+  else if (hasBriefs) tablet.push("briefs briefs");
+  if (hasRefs) tablet.push("refs refs");
+  if (hasPast) tablet.push("editions editions");
+  sheet.style.setProperty("--tablet-areas",tablet.map(row=>`"${row}"`).join(" "));
+}
+function renderFront() {
+  const sheet = document.getElementById("front"), past = PAST_EDITIONS.filter(edition=>pastHref(edition));
+  const pastRight = briefs.length >= 3;
+  sheet.innerHTML = [
+    headline ? leadMarkup(headline) : "",
+    papers.length ? `<section class="papers"><div class="academic-body"><h2 class="section-label">新論文</h2>${papers.map(paperMarkup).join("")}</div><div class="academic-mark" aria-hidden="true"><span>學</span><span>術</span></div></section>` : "",
+    briefs.length ? `<section class="briefs"><h2 class="section-label">簡訊</h2>${briefs.map(briefMarkup).join("")}</section>` : "",
+    refs.length ? `<section class="refs"><h2 class="section-label">延伸文獻</h2><div class="refs-grid">${refs.map(refMarkup).join("")}</div>${refs.length>6 ? `<button class="btn more-refs" type="button" aria-expanded="false">再看 ${refs.length-6} 篇</button>` : ""}</section>` : "",
+    past.length ? `<section class="editions ${(pastRight ? papers.length : briefs.length) ? "stacked":""}"><h2 class="section-label">過刊</h2>${past.map(editionMarkup).join("")}</section>` : ""
+  ].join("");
+  configureGrid(sheet, !!briefs.length, !!papers.length, !!refs.length, !!past.length, pastRight);
+  const more = sheet.querySelector(".more-refs");
+  if (more) more.addEventListener("click", () => {
+    const hidden = [...sheet.querySelectorAll(".ref[hidden]")];
+    hidden.forEach(node => node.hidden = false);
+    more.setAttribute("aria-expanded","true");
+    more.hidden = true;
+    hidden[0]?.querySelector(".title-link")?.focus();
+  });
+}
+function relatedLink(item) {
+  const code = codeOf(item);
+  if (!code || !byCode.has(code)) return "";
+  return `<a class="title-link related-link" data-read="${code}" href="#${code}"><span>${titleMarkup(item.titleZh || item.shortTitle || code)}</span></a>`;
+}
+function sectionFold(title, lines, unit) {
+  const rendered = lines.filter(Boolean);
+  return rendered.length ? `<details><summary>${escapeHtml(title)}<span class="fold-count">${rendered.length} ${unit}</span></summary><div>${rendered.join("")}</div></details>` : "";
+}
+function analysisLine(label, value) {
+  return present(value) ? `<p>${label ? `<strong>${escapeHtml(label)}</strong>` : ""}${headingText(value)}</p>` : "";
+}
+function mainAnalysis(item) {
+  return [...list(item.critiques).filter(present).map(value=>analysisLine("",value)),
+    analysisLine("給主管的建議",item.consultant), analysisLine("課堂提問",item.teachingQ),
+    analysisLine("下週可以做的事",String(item.action || "").replace(/^(?:【(?:下週可以做的(?:一件)?事|行動處方)】|(?:下週可以做的(?:一件)?事|行動處方))\s*[：:]?\s*/,""))];
+}
+function quoteMarkup(b) {
+  const {heading,body} = splitHeadingAndBody(b.text);
+  return `<li>${heading ? `<h2>${escapeHtml(heading)}</h2>` : ""}${present(body) ? `<p class="point-body">${escapeHtml(body)}</p>` : ""}${present(b.quote) ?
+    `<span class="quote" lang="${langFor(b.quote)}">${escapeHtml(b.quote)}</span>` : ""}${present(b.quoteZh) ?
+    `<span class="quote">中譯：${escapeHtml(b.quoteZh)}</span>` : ""}</li>`;
+}
+function articleBody(entry) {
+  const {item,kind,parent} = entry;
+  if (kind === "main") {
+    const points = list(item.bullets).filter(b => b && present(b.text));
+    return (present(item.tldr) ? `<p class="deck">${escapeHtml(item.tldr)}</p>` : "") +
+      (points.length ? `<ul class="article-flow">${points.map(quoteMarkup).join("")}</ul>` : "") +
+      articleFolds(sectionFold("AI 的評析，不是原文內容",mainAnalysis(item),"段"),
+        sectionFold("一起找到的論文", list(item.refs).map(relatedLink),"篇"));
+  }
+  const chinese = kind === "paper" ? item.abstractZh || item.summaryZh : item.abstractZh;
+  const english = item.abstractOrig;
+  const abstract = present(chinese) || present(english) ?
+    `<div class="abstracts">
+      ${present(chinese) ? `<section><h2>${kind === "ref" && !present(english) ? "AI 依標題整理，原文未附公開摘要" : "中文摘要"}</h2><p class="abstract-zh">${escapeHtml(chinese)}</p></section>` : ""}
+      ${present(english) ? `<section lang="${langFor(english)}"><h2>Abstract</h2><p class="quote">${escapeHtml(english)}</p></section>` : ""}</div>` : "";
+  const analysis = [analysisLine("研究重點",item.point), ...(kind === "ref" ? [analysisLine("與晨報的連結",item.value), analysisLine("實務洞察",item.deep)] : [])];
+  return abstract + articleFolds(sectionFold("AI 的評析，不是論文內容",analysis,"段"),
+    sectionFold("一起出現的新聞",parent ? [relatedLink(parent)] : [],"篇"));
+}
+function articleFolds(one,two) {
+  return one || two ? `<div class="related">${one}${two}</div>` : "";
+}
+function renderArticle(entry) {
+  const {item,kind} = entry, index = reading.indexOf(entry), next = reading[index+1], url = safeExternalUrl(item.url);
+  const title = item.titleZh || item.titleOrig || item.code;
+  document.getElementById("article").innerHTML = `
+    <div class="article-reading">
+    <div class="article-top"><button class="btn" type="button" data-back>‹ 回頭版</button>
+      ${url ? `<a class="btn" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">開原文</a>` : ""}
+      <span class="article-count">第 ${index+1}／${reading.length} 則</span></div>
+    ${metadata(item,kind)}${backfillNote(item)}
+    <h1 id="article-title" tabindex="-1" lang="${langFor(title)}">${titleMarkup(title)}</h1>
+    ${present(item.titleOrig) ? `<p class="orig-title" lang="${langFor(item.titleOrig)}">${escapeHtml(item.titleOrig)}</p>` : ""}
+    ${present(item.authors) ? `<p class="meta">${escapeHtml(item.authors)}</p>` : ""}
+    ${articleBody(entry)}
+    <div class="article-actions">${archiveButton(item,kind,true)}
+      ${next ? `<a class="btn next" data-read="${codeOf(next.item)}" href="#${codeOf(next.item)}">下一則</a>` : '<button class="btn next" type="button" data-back>看完，回頭版</button>'}<button type="button" class="btn" data-picks-toggle disabled>已選 0 則</button></div></div>`;
+}
+let currentCode = "";
+function showView(code, restore = null) {
+  const front = document.getElementById("front"), article = document.getElementById("article");
+  const entry = byCode.get(code);
+  document.getElementById("masthead").hidden = !!entry;
+  front.hidden = !!entry;
+  article.hidden = !entry;
+  currentCode = entry ? code : "";
+  if (entry) {
+    renderArticle(entry);
+    refreshArchiveButtons();
+    window.scrollTo(0,0);
+    document.getElementById("article-title").focus({preventScroll:true});
+  } else if (restore) {
+    const target = document.getElementById("front-title-" + (restore.focus || ""));
+    if (target) target.focus({preventScroll:true});
+    window.scrollTo(0,restore.scroll || 0);
+  } else window.scrollTo(0,0);
+}
+function readEntry(code) {
+  if (!byCode.has(code)) return;
+  if (!currentCode) {
+    const front = {briefing:true,view:"front",scroll:window.scrollY,focus:code};
+    history.replaceState(front,"",location.pathname+location.search);
+    history.pushState({briefing:true,view:"article",fromFront:true,front},"","#"+code);
+  } else {
+    history.replaceState({...history.state,briefing:true,view:"article"},"","#"+code);
+  }
+  showView(code);
+}
+function returnFront() {
+  if (history.state?.fromFront) {
+    history.back();
+  } else {
+    const code = currentCode;
+    history.replaceState({briefing:true,view:"front",scroll:0,focus:code},"",location.pathname+location.search);
+    showView("",history.state);
+  }
+}
+function syncLocation() {
+  const code = location.hash.slice(1).toLowerCase();
+  if (byCode.has(code)) {
+    if (currentCode !== code) showView(code);
+  } else {
+    if (location.hash) history.replaceState({briefing:true,view:"front",scroll:0},"",location.pathname+location.search);
+    showView("",history.state?.view === "front" ? history.state : null);
+  }
+}
+function initBriefing() {
+  const mastheadDate = document.getElementById("masthead-date");
+  const date = BRIEFING_META.date;
+  if (validReportDate(date)) {
+    const [year,month,day] = date.split("-");
+    mastheadDate.dateTime = date;
+    mastheadDate.textContent = `${year} 年 ${Number(month)} 月 ${Number(day)} 日 星期${weekdayOf(date)}`;
+  } else mastheadDate.textContent = [date,BRIEFING_META.weekday].filter(Boolean).join(" ");
+  document.getElementById("masthead-topic").textContent = displayTopic(BRIEFING_META.topic);
+  renderFront();
+  configureArchivePage(BRIEFING_META.date,reading);
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  const hash = location.hash.slice(1).toLowerCase();
+  if (!history.state?.briefing) history.replaceState({briefing:true,view:byCode.has(hash)?"article":"front",scroll:0},"");
+  syncLocation();
+  refreshArchiveButtons();
+  document.addEventListener("click",event=>{
+    const reader = event.target.closest("[data-read]");
+    if (reader && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
+      event.preventDefault();
+      readEntry(reader.dataset.read);
+      return;
+    }
+    const button = event.target.closest("[data-archive]");
+    if (button) {
+      const entry = byCode.get(button.dataset.archive);
+      if (entry && entry.kind !== "paper") openTagModal(entry.item,entry.parent,BRIEFING_META.date,button);
+      return;
+    }
+    const picksButton=event.target.closest("[data-picks-toggle]");
+    if (picksButton) { openPickList(picksButton); return; }
+    if (event.target.closest("[data-back]")) returnFront();
+  });
+  window.addEventListener("popstate",syncLocation);
+  window.addEventListener("hashchange",()=>{if (location.hash.slice(1).toLowerCase() !== currentCode) syncLocation();});
+  const footer = document.getElementById("grounding-exclusions");
+  if (footer && footer.textContent.trim() === "今日已排除 0 筆") footer.hidden = true;
+}
+document.addEventListener("DOMContentLoaded", initBriefing);
+</script>
+<!-- GROUNDING_FOOTER_START -->
+<footer id="grounding-exclusions">今日已排除 3 筆：未找到合格延伸文獻；未找到合格延伸文獻；延伸文獻無 DOI 且不在已驗證文獻庫</footer>
+<!-- GROUNDING_FOOTER_END -->
+</body>
+</html>
