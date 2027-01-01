@@ -1,4 +1,6 @@
 """只公開晨報畫面本來就展示、典藏需要的資料；不帶抓取全文或未知模型欄位。"""
+from scripts.cdj_reading import FIELDS as CDJ_FIELDS
+
 ITEM_FIELDS = ('code', 'titleZh', 'titleOrig', 'shortTitle', 'authors', 'publisher', 'journal', 'pubDate',
                'year', 'doi', 'url', 'tags', 'concepts', 'action', 'tldr', 'critiques', 'consultant',
                'teachingQ', 'abstractZh', 'abstractOrig', 'abstractStatus', 'abstractLang', 'point', 'value', 'deep', 'relevance')
@@ -17,4 +19,7 @@ def archive_report(report):
         return {key: val for key, val in result.items() if key in ('bullets', 'refs', 'tags', 'concepts', 'critiques') or isinstance(val, (str, int, float, bool)) or val is None}
     result = {k: report[k] for k in ('date', 'title', 'weekday', 'topic', 'theme_en', 'shortfall') if k in report}
     result['articles'] = [item(article, main=True) for article in report['articles']]
+    if 'cdjReading' in report:
+        result['cdjReading'] = [{key: entry[key] for key in CDJ_FIELDS if key in entry}
+                                for entry in report['cdjReading']]
     return result

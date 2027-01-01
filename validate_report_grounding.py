@@ -7,6 +7,8 @@ import re
 import unicodedata
 from pathlib import Path
 
+from scripts.cdj_reading import validate_reading
+
 NO_QUOTE = '（無原文引句）'
 
 
@@ -143,6 +145,15 @@ def main(argv=None):
         displayed, _ = json.JSONDecoder().raw_decode(rendered[assignment.end():])
         if displayed != public_report(checked)['articles']:
             raise ValueError('HTML 文章與驗證資料不一致')
+        assignment = re.search(r'const\s+CDJ_READING\s*=\s*', rendered)
+        if 'cdjReading' in checked:
+            validate_reading(checked['cdjReading'], args.evidence.parent.parent)
+            if not assignment:
+                raise ValueError('HTML 缺少季刊選讀')
+        if assignment:
+            displayed, _ = json.JSONDecoder().raw_decode(rendered[assignment.end():])
+            if displayed != checked.get('cdjReading', []):
+                raise ValueError('HTML 季刊選讀與驗證資料不一致')
         if 'grounding-evidence' in rendered:
             raise ValueError('HTML 不得包含核驗證據')
         if footer(checked) not in rendered:

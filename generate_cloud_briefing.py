@@ -1,5 +1,6 @@
 import os
 from scripts.public_archive_data import archive_report
+from scripts.cdj_reading import select_reading, history_entries
 from scripts.gemini_status import DAILY_QUOTA_NOTICE
 from scripts.synthesis_quality import (COUNTRY_PROMPT, COUNTRY_REASON, audit_content)
 from scripts.source_metadata import normalize_abstract, normalize_authors, truncate_abstract, jats_text, article_authors
@@ -2529,6 +2530,7 @@ def render_html_template(template_path, data, past_records):
         "BRIEFING_META": {k: data.get(k, "") for k in ("date", "weekday", "topic", "theme_en")},
         "ARTICLES": data["articles"],
         "PAPERS": data.get("papers") if isinstance(data.get("papers"), list) else [],
+        "CDJ_READING": data.get("cdjReading", []),
         "PAST_EDITIONS": recent_editions(template_path.parent, data["date"]),
     }
     for name, value in payloads.items():
@@ -2697,6 +2699,8 @@ def _generate_briefing(gemini_deadline):
         print(f"合成後排除：{sum(reason in (COUNTRY_REASON,) for reason in report_data['exclusions'])} 筆", flush=True)
     library = json.loads((repo_root / "verified_refs_library.json").read_text(encoding="utf-8"))
     report_data = validate_report(report_data, past_records, library)
+    # 只依本地來源選讀，覆蓋任何模型自行提供的內容。
+    report_data["cdjReading"] = select_reading(repo_root, past_records, date_str)
     evidence_path = repo_root / ".grounding" / f"{date_str}.json"
     evidence_path.parent.mkdir(exist_ok=True)
     evidence_path.write_text(json.dumps({"report": report_data, "history": past_records, "library": library}, ensure_ascii=False), encoding="utf-8")
@@ -2732,11 +2736,12 @@ def _generate_briefing(gemini_deadline):
             })
     # 同日強制重跑只留下這次實際發布的紀錄。
     past_records = [r for r in past_records if r.get("date_reported") != date_str]
-    existing_keys = {(r.get("date_reported"), r.get("title_orig")) for r in past_records}
+    existing_keys = {(r.get("date_reported"), r.get("title_orig")) for r in past_records if r.get("kind") != "cdj-reading"}
     for e in new_history_entries:
         if (e["date_reported"], e["title_orig"]) not in existing_keys:
             past_records.append(e)
 
+    past_records.extend(history_entries(report_data["cdjReading"], date_str))
     hist_path.write_text(json.dumps(past_records, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"✅ 已成功更新歷史防重庫 reported_history.json (共計 {len(past_records)} 筆)", flush=True)
     print("\n🎉 今日 NPO 深度晨報生成作業圓滿完成！", flush=True)
