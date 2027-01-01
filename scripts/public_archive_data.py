@@ -1,7 +1,7 @@
 """只公開晨報畫面本來就展示、典藏需要的資料；不帶抓取全文或未知模型欄位。"""
 ITEM_FIELDS = ('code', 'titleZh', 'titleOrig', 'shortTitle', 'authors', 'publisher', 'journal', 'pubDate',
                'year', 'doi', 'url', 'tags', 'concepts', 'action', 'tldr', 'critiques', 'consultant',
-               'teachingQ', 'abstractZh', 'abstractOrig', 'abstractStatus', 'abstractLang', 'point', 'value', 'deep', 'relevance')
+               'teachingQ', 'abstractZh', 'abstractOrig', 'abstractStatus', 'abstractLang', 'point', 'value', 'deep', 'relevance', 'summaryZh', 'group')
 
 
 def archive_report(report):
@@ -17,4 +17,6 @@ def archive_report(report):
         return {key: val for key, val in result.items() if key in ('bullets', 'refs', 'tags', 'concepts', 'critiques') or isinstance(val, (str, int, float, bool)) or val is None}
     result = {k: report[k] for k in ('date', 'title', 'weekday', 'topic', 'theme_en', 'shortfall') if k in report}
     result['articles'] = [item(article, main=True) for article in report['articles']]
+    if 'papers' in report:
+        result['papers'] = [item(paper) for paper in report['papers']]
     return result

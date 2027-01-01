@@ -200,6 +200,7 @@ def load_item(root, date, code):
         matches = [(item, main, article) for article in report['articles']
                    for item, main in [(article, True), *((ref, False) for ref in article.get('refs', []))]
                    if item.get('code') == code]
+        matches.extend((paper, False, None) for paper in report.get('papers', []) if paper.get('code') == code)
         if report.get('date') != date or len(matches) != 1:
             raise ValueError
         item, main, parent = matches[0]
@@ -356,8 +357,8 @@ def markdown(item, main, date, key, zotero_pdf=False):
             if bullet.get('quote'):
                 lines.append('>   > 「' + str(bullet['quote']).replace('\n', '\n>   > ') + '」')
     else:
-        lines.append('> - ' + str(item.get('point', '')))
-    critical = item.get('critiques', []) if main else [item.get('value', '')]
+        lines.append('> - ' + str(item.get('summaryZh', '') if item['code'].startswith('PAP-') else item.get('point', '')))
+    critical = item.get('critiques', []) if main else ([('對台灣的意義：' + item['point'])] if item['code'].startswith('PAP-') and item.get('point') else [item.get('value', '')])
     lines += ['', '> [!warning] 2. 批判性觀點與台日東亞反思',
               *(f'> - {p}' for p in critical if p), '', '> [!tip] 3. 顧問實務洞察與行動處方',
               '> ' + str((item.get('consultant') if main else item.get('deep')) or '（建議結合組織治理與合規實務進行內部檢視）')]
