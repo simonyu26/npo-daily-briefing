@@ -12,9 +12,17 @@ import pytest
 
 from scripts import archive_item as a
 from scripts import zotero_pdf as p
+from scripts.openalex_client import OpenAlexClient
 from test_archive import setup, body, fake_issue, git
 
 FIX = json.loads((Path(__file__).parent / 'fixtures/archive/pdf/responses.json').read_text())
+
+
+@pytest.fixture(autouse=True)
+def fake_openalex_key(monkeypatch):
+    monkeypatch.setenv("OPENALEX_API_KEY", "fixture-key")
+    fake_clock = Clock()
+    monkeypatch.setattr(p, "openalex_client", OpenAlexClient(clock=fake_clock, sleep=fake_clock.advance))
 
 
 class Clock:
@@ -110,7 +118,7 @@ def test_full_upload_and_clean_storage_connection():
     assert forms[0]['mtime'] == ['1234000'] and 'md5' in forms[0]
     assert forms[1] == {'upload': ['fixture-upload']}
     assert all(row[2]['headers']['If-None-Match'] == '*' for row in http.log if row[0] == 'POST')
-    assert http.log[0][1] == 'https://api.openalex.org/works/https://doi.org/10.1234/fake'
+    assert http.log[0][1] == 'https://api.openalex.org/works/https://doi.org/10.1234/fake?api_key=fixture-key'
     assert 'contact@fixture.invalid' in http.log[0][2]['headers']['User-Agent']
 
 
@@ -367,7 +375,7 @@ def test_every_failure_has_only_fixed_public_message_and_clean_vault(setup, monk
     monkeypatch.chdir(s.data.parent)
     issue = fake_issue(1, 'REF-1A')
     message = a.process_issue(issue, {'EXCLUDED_ITEMS': '[]'}, s.factory, lambda: s.zotero)
-    expected = '無開放 PDF' if mode == 'not_oa' else '下載被拒（非 PDF）' if mode == 'html' else '轉址不安全' if mode in ('unsafe', 'redirects') else '檔案過大' if mode == 'large' else '下載逾時' if mode == 'timeout' else 'Zotero 空間不足' if mode == 'b413' else 'Zotero 上傳失敗'
+    expected = '無開放 PDF' if mode in ('not_oa', 'exception') else '下載被拒（非 PDF）' if mode == 'html' else '轉址不安全' if mode in ('unsafe', 'redirects') else '檔案過大' if mode == 'large' else '下載逾時' if mode == 'timeout' else 'Zotero 空間不足' if mode == 'b413' else 'Zotero 上傳失敗'
     s.api.reply(1, message)
     assert message == '已加入 PR #1；Zotero 已建立（PDF：' + expected + '）'
     captured = capsys.readouterr()
@@ -436,3 +444,11 @@ def test_runtime_gets_contact_email_from_workflow_environment(monkeypatch, tmp_p
     result = a.process_issue(issue, {'EXCLUDED_ITEMS': '[]', 'CONTACT_EMAIL': 'contact@fixture.invalid'})
     assert result == 'Zotero 已存在，沿用原項目（PDF：無開放 PDF）'
     assert seen == ['contact@fixture.invalid']
+
+
+def test_missing_openalex_key_is_no_pdf_without_http(monkeypatch, capsys):
+    monkeypatch.delenv("OPENALEX_API_KEY", raising=False)
+    http = HTTP()
+    assert attach(http=http) == (False, "無開放 PDF")
+    assert not http.log
+    assert not capsys.readouterr().out

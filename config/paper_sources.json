@@ -1,0 +1,542 @@
+{
+  "schemaVersion": 1,
+  "metadataAudit": {
+    "date": "2026-12-31",
+    "source": "PM #48 與工程顧問 #53 的公開 OpenAlex 實查數據；本 PR 未重打 API",
+    "windowStart": "2026-12-01",
+    "windowEnd": "2026-12-31",
+    "counts": {
+      "voluntas": {
+        "sourceId": "S80347152",
+        "issns": [
+          "0957-8765",
+          "1573-7888"
+        ],
+        "decemberWorks": 14,
+        "types": {
+          "article": 12,
+          "book-review": 1,
+          "review": 1
+        },
+        "withAbstract": 13,
+        "firstOfMonth": 0,
+        "lastYearWorks": 118,
+        "year2026WithAbstract": 95
+      },
+      "sej": {
+        "sourceId": "S68817889",
+        "issns": [
+          "1750-8533",
+          "1750-8614"
+        ],
+        "decemberWorks": 5,
+        "types": {
+          "article": 4,
+          "review": 1
+        },
+        "withAbstract": 5,
+        "firstOfMonth": 0,
+        "lastYearWorks": 65,
+        "year2026WithAbstract": 60
+      },
+      "nml": {
+        "sourceId": "S70709366",
+        "issns": [
+          "1048-6682",
+          "1542-7854"
+        ],
+        "decemberWorks": 8,
+        "types": {
+          "article": 6,
+          "paratext": 2
+        },
+        "withAbstract": 5,
+        "firstOfMonth": 2,
+        "lastYearWorks": 50,
+        "year2026WithAbstract": 36
+      },
+      "nvsq": {
+        "sourceId": "S168572994",
+        "issns": [
+          "0094-0607",
+          "0899-7640",
+          "1552-7395"
+        ],
+        "decemberWorks": 10,
+        "types": {
+          "article": 9,
+          "erratum": 1
+        },
+        "withAbstract": 9,
+        "firstOfMonth": 0,
+        "lastYearWorks": 89,
+        "year2026WithAbstract": 71
+      },
+      "jpna": {
+        "sourceId": "S4210180838",
+        "issns": [
+          "2381-3717"
+        ],
+        "decemberWorks": 2,
+        "types": {
+          "article": 2
+        },
+        "withAbstract": 2,
+        "firstOfMonth": 0,
+        "lastYearWorks": 13,
+        "year2026WithAbstract": 11
+      },
+      "jnpsm": {
+        "sourceId": "S157001289",
+        "issns": [
+          "1049-5142",
+          "1540-6997"
+        ],
+        "decemberWorks": 3,
+        "types": {
+          "article": 3
+        },
+        "withAbstract": 3,
+        "firstOfMonth": 0,
+        "lastYearWorks": 34,
+        "year2026WithAbstract": 34
+      },
+      "npf": {
+        "sourceId": "S4210205114",
+        "issns": [
+          "2154-3348",
+          "2194-6035"
+        ],
+        "decemberWorks": 1,
+        "types": {
+          "article": 1
+        },
+        "withAbstract": 1,
+        "firstOfMonth": 0,
+        "lastYearWorks": 25,
+        "year2026WithAbstract": 17
+      },
+      "vsr": {
+        "sourceId": "S2764524428",
+        "issns": [
+          "2040-8056",
+          "2040-8064"
+        ],
+        "decemberWorks": 2,
+        "types": {
+          "article": 2
+        },
+        "withAbstract": 2,
+        "firstOfMonth": 0,
+        "lastYearWorks": 49,
+        "year2026WithAbstract": 42
+      },
+      "irpnm": {
+        "sourceId": "S98232940",
+        "issns": [
+          "1865-1984",
+          "1865-1992"
+        ],
+        "decemberWorks": 7,
+        "types": {
+          "article": 7
+        },
+        "withAbstract": 1,
+        "firstOfMonth": 0,
+        "lastYearWorks": 41,
+        "year2026WithAbstract": 4
+      },
+      "foundation-review": {
+        "sourceId": "S2764379827",
+        "issns": [
+          "1944-5660",
+          "1944-5679"
+        ],
+        "decemberWorks": 0,
+        "types": {},
+        "withAbstract": 0,
+        "firstOfMonth": 0,
+        "lastYearWorks": 36,
+        "year2026WithAbstract": 29
+      },
+      "jnel": {
+        "sourceId": "S4306515915",
+        "issns": [
+          "2157-0604",
+          "2374-7838"
+        ],
+        "decemberWorks": 0,
+        "types": {},
+        "withAbstract": 0,
+        "firstOfMonth": 0,
+        "lastYearWorks": 25,
+        "year2026WithAbstract": 19
+      },
+      "cjnser": {
+        "sourceId": "S2737149045",
+        "issns": [
+          "1920-9355"
+        ],
+        "decemberWorks": 1,
+        "types": {
+          "editorial": 1
+        },
+        "withAbstract": 1,
+        "firstOfMonth": 0,
+        "lastYearWorks": 18,
+        "year2026WithAbstract": 13
+      },
+      "par": {
+        "sourceId": "S76877748",
+        "issns": [
+          "0033-3352",
+          "1540-6210"
+        ],
+        "decemberWorks": 11,
+        "types": {
+          "article": 11
+        },
+        "withAbstract": 11,
+        "firstOfMonth": 2,
+        "lastYearWorks": 174,
+        "year2026WithAbstract": 131
+      },
+      "pmr": {
+        "sourceId": "S37623806",
+        "issns": [
+          "1461-667X",
+          "1470-1065",
+          "1471-9037",
+          "1471-9045"
+        ],
+        "decemberWorks": 22,
+        "types": {
+          "article": 22
+        },
+        "withAbstract": 21,
+        "firstOfMonth": 1,
+        "lastYearWorks": 204,
+        "year2026WithAbstract": 195
+      },
+      "arpa": {
+        "sourceId": "S106702950",
+        "issns": [
+          "0275-0740",
+          "1552-3357"
+        ],
+        "decemberWorks": 1,
+        "types": {
+          "article": 1
+        },
+        "withAbstract": 1,
+        "firstOfMonth": 0,
+        "lastYearWorks": 37,
+        "year2026WithAbstract": 37
+      }
+    }
+  },
+  "journals": [
+    {
+      "id": "voluntas",
+      "displayName": "Voluntas",
+      "group": "A",
+      "issnL": "0957-8765",
+      "issns": [
+        "0957-8765",
+        "1573-7888"
+      ],
+      "sourceId": "S80347152",
+      "aliases": [
+        "VOLUNTAS: International Journal of Voluntary and Nonprofit Organizations"
+      ]
+    },
+    {
+      "id": "sej",
+      "displayName": "Social Enterprise Journal",
+      "group": "A",
+      "issnL": "1750-8614",
+      "issns": [
+        "1750-8533",
+        "1750-8614"
+      ],
+      "sourceId": "S68817889",
+      "aliases": []
+    },
+    {
+      "id": "nml",
+      "displayName": "Nonprofit Management & Leadership",
+      "group": "A",
+      "issnL": "1048-6682",
+      "issns": [
+        "1048-6682",
+        "1542-7854"
+      ],
+      "sourceId": "S70709366",
+      "aliases": [
+        "Nonprofit Management and Leadership"
+      ]
+    },
+    {
+      "id": "nvsq",
+      "displayName": "Nonprofit and Voluntary Sector Quarterly",
+      "group": "A",
+      "issnL": "0899-7640",
+      "issns": [
+        "0094-0607",
+        "0899-7640",
+        "1552-7395"
+      ],
+      "sourceId": "S168572994",
+      "aliases": [
+        "Nonprofit & Voluntary Sector Quarterly"
+      ]
+    },
+    {
+      "id": "jpna",
+      "displayName": "Journal of Public and Nonprofit Affairs",
+      "group": "A",
+      "issnL": "2381-3717",
+      "issns": [
+        "2381-3717"
+      ],
+      "sourceId": "S4210180838",
+      "aliases": []
+    },
+    {
+      "id": "jnpsm",
+      "displayName": "Journal of Nonprofit & Public Sector Marketing",
+      "group": "A",
+      "issnL": "1049-5142",
+      "issns": [
+        "1049-5142",
+        "1540-6997"
+      ],
+      "sourceId": "S157001289",
+      "aliases": [
+        "Journal of Nonprofit and Public Sector Marketing"
+      ]
+    },
+    {
+      "id": "npf",
+      "displayName": "Nonprofit Policy Forum",
+      "group": "A",
+      "issnL": "2154-3348",
+      "issns": [
+        "2154-3348",
+        "2194-6035"
+      ],
+      "sourceId": "S4210205114",
+      "aliases": []
+    },
+    {
+      "id": "vsr",
+      "displayName": "Voluntary Sector Review",
+      "group": "A2",
+      "issnL": "2040-8056",
+      "issns": [
+        "2040-8056",
+        "2040-8064"
+      ],
+      "sourceId": "S2764524428",
+      "aliases": []
+    },
+    {
+      "id": "irpnm",
+      "displayName": "International Review on Public and Nonprofit Marketing",
+      "group": "A2",
+      "issnL": "1865-1984",
+      "issns": [
+        "1865-1984",
+        "1865-1992"
+      ],
+      "sourceId": "S98232940",
+      "aliases": []
+    },
+    {
+      "id": "foundation-review",
+      "displayName": "The Foundation Review",
+      "group": "A2",
+      "issnL": "1944-5660",
+      "issns": [
+        "1944-5660",
+        "1944-5679"
+      ],
+      "sourceId": "S2764379827",
+      "aliases": [
+        "Foundation Review"
+      ]
+    },
+    {
+      "id": "jnel",
+      "displayName": "Journal of Nonprofit Education and Leadership",
+      "group": "A2",
+      "issnL": "2157-0604",
+      "issns": [
+        "2157-0604",
+        "2374-7838"
+      ],
+      "sourceId": "S4306515915",
+      "aliases": []
+    },
+    {
+      "id": "cjnser",
+      "displayName": "Canadian Journal of Nonprofit and Social Economy Research",
+      "group": "A2",
+      "issnL": "1920-9355",
+      "issns": [
+        "1920-9355"
+      ],
+      "sourceId": "S2737149045",
+      "aliases": []
+    },
+    {
+      "id": "par",
+      "displayName": "Public Administration Review",
+      "group": "B",
+      "issnL": "0033-3352",
+      "issns": [
+        "0033-3352",
+        "1540-6210"
+      ],
+      "sourceId": "S76877748",
+      "aliases": []
+    },
+    {
+      "id": "pmr",
+      "displayName": "Public Management Review",
+      "group": "B",
+      "issnL": "1471-9037",
+      "issns": [
+        "1461-667X",
+        "1470-1065",
+        "1471-9037",
+        "1471-9045"
+      ],
+      "sourceId": "S37623806",
+      "aliases": []
+    },
+    {
+      "id": "arpa",
+      "displayName": "The American Review of Public Administration",
+      "group": "B",
+      "issnL": "0275-0740",
+      "issns": [
+        "0275-0740",
+        "1552-3357"
+      ],
+      "sourceId": "S106702950",
+      "aliases": [
+        "American Review of Public Administration"
+      ]
+    }
+  ],
+  "bKeywords": [
+    "nonprofit",
+    "non-profit",
+    "not-for-profit",
+    "NGO",
+    "civil society",
+    "third sector",
+    "voluntary",
+    "volunteer",
+    "philanthropy",
+    "charity",
+    "social enterprise",
+    "co-production",
+    "public-private partnership",
+    "cross-sector collaboration"
+  ],
+  "excludeTitlePrefixes": [
+    "book review",
+    "review of",
+    "editorial",
+    "erratum",
+    "corrigendum",
+    "call for papers",
+    "in memoriam"
+  ],
+  "excludedTypes": [
+    "book-review",
+    "editorial",
+    "erratum",
+    "corrigendum",
+    "preprint",
+    "book",
+    "proceedings-article",
+    "report",
+    "review",
+    "paratext"
+  ],
+  "excludedPublishers": [
+    "Peer-Reviewed Academic Research Journals"
+  ],
+  "excludedJournals": [
+    "Nonprofit Business Advisor"
+  ],
+  "weekdayKeywords": {
+    "0": [
+      "strategy",
+      "strategic",
+      "mission",
+      "innovation",
+      "transformation",
+      "AI",
+      "digital",
+      "technology"
+    ],
+    "1": [
+      "governance",
+      "accountability",
+      "board",
+      "trust",
+      "leadership",
+      "transparency",
+      "audit"
+    ],
+    "2": [
+      "finance",
+      "financial",
+      "funding",
+      "revenue",
+      "budget",
+      "endowment",
+      "sustainability",
+      "grant",
+      "accounting"
+    ],
+    "3": [
+      "fundraising",
+      "donor",
+      "giving",
+      "retention",
+      "philanthropy",
+      "donation",
+      "grantmaking"
+    ],
+    "4": [
+      "policy",
+      "law",
+      "regulation",
+      "legal",
+      "compliance",
+      "tax",
+      "self-regulation"
+    ],
+    "5": [
+      "capacity",
+      "talent",
+      "training",
+      "volunteer",
+      "staff",
+      "case study"
+    ],
+    "6": [
+      "trend",
+      "research",
+      "future",
+      "ecosystem",
+      "network",
+      "forecast"
+    ]
+  }
+}

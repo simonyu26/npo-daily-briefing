@@ -3,6 +3,8 @@ from scripts.public_archive_data import archive_report
 from scripts.gemini_status import DAILY_QUOTA_NOTICE
 from scripts.synthesis_quality import (COUNTRY_PROMPT, COUNTRY_REASON, audit_content)
 from scripts.source_metadata import normalize_abstract, normalize_authors, truncate_abstract, jats_text, article_authors
+from scripts.openalex_client import client as openalex_client
+from scripts.paper_sources import CORE_ISSNS, core_group, eligible_reference
 from validate_report_grounding import validate_article_quality, validate_report, public_report, footer, check_html, identity
 import sys
 import traceback
@@ -1353,10 +1355,10 @@ def enrich_ref_abstract(ref):
 
     # 2. OpenAlex DOI lookup
     try:
-        oa_url = academic_url(f"https://api.openalex.org/works/https://doi.org/{urllib.parse.quote(doi)}")
-        code, _, _, raw = _http_get_bytes(oa_url, headers=ACADEMIC_API_HEADERS, timeout=10)
-        if code == 200:
-            work = json.loads(raw.decode("utf-8"))
+        oa_url = f"https://api.openalex.org/works/https://doi.org/{urllib.parse.quote(doi)}"
+        work = openalex_client.get(academic_url(oa_url), headers=ACADEMIC_API_HEADERS, timeout=10,
+                                   budget=research_timeout, log=lambda msg: print(msg, flush=True))
+        if work is not None:
             abs_clean, incomplete = _openalex_abstract_source(work.get("abstract_inverted_index"))
             if abs_clean or incomplete:
                 candidate = normalize_abstract(abs_clean)
@@ -1394,17 +1396,21 @@ def enrich_ref_abstract(ref):
     return out
 
 
-def query_openalex_papers(query_text, exclude_dois, exclude_titles, per_page=6):
+def query_openalex_papers(query_text, exclude_dois, exclude_titles, per_page=6, *, target_year=None, core_only=False):
     """Query OpenAlex works API and reconstruct abstracts from abstract_inverted_index."""
     results = []
-    q = urllib.parse.quote(query_text.strip())
-    url = academic_url(f"https://api.openalex.org/works?search={q}&filter=type:article,has_abstract:true&per-page={per_page}")
+    target_year = target_year or int(get_target_date_info()[0][:4])
+    filters = ["type:article", "has_abstract:true", f"from_publication_date:{target_year-5}-01-01",
+               f"to_publication_date:{target_year}-12-31"]
+    if core_only:
+        filters.append("primary_location.source.issn:" + "|".join(CORE_ISSNS))
+    url = "https://api.openalex.org/works?" + urllib.parse.urlencode({
+        "search": query_text.strip(), "filter": ",".join(filters), "per-page": per_page})
     try:
-        code, _, _, raw = _http_get_bytes(url, headers=ACADEMIC_API_HEADERS, timeout=12)
-        if code != 200:
-            print(f"  ℹ️ OpenAlex 回傳 HTTP {code}，自動切換備援學術來源", flush=True)
+        data = openalex_client.get(academic_url(url), headers=ACADEMIC_API_HEADERS, timeout=12,
+                                   budget=research_timeout, log=lambda msg: print(msg, flush=True))
+        if not data:
             return results
-        data = json.loads(raw.decode("utf-8"))
         for work in data.get("results", []):
             title = html.unescape((work.get("title") or "").strip())
             doi = _normalize_doi(work.get("doi") or "")
@@ -1426,8 +1432,8 @@ def query_openalex_papers(query_text, exclude_dois, exclude_titles, per_page=6):
 
             loc = work.get("primary_location") or {}
             src = loc.get("source") or {}
-            journal = html.unescape((src.get("display_name") or "").strip()) or "SSCI / Scopus Academic Journal"
-            year = work.get("publication_year") or 2024
+            journal = html.unescape((src.get("display_name") or "").strip())
+            year = work.get("publication_year")
             abstract, incomplete = _openalex_abstract_source(work.get("abstract_inverted_index"))
             item_url = f"https://doi.org/{doi}" if doi else work.get("id", "")
             results.append(_normalize_ref_item({
@@ -1436,28 +1442,36 @@ def query_openalex_papers(query_text, exclude_dois, exclude_titles, per_page=6):
                 "titleOrig": title,
                 "authors": authors,
                 "journal": journal,
-                "year": int(year),
+                "year": year,
                 "abstract": abstract,
                 "_abstract_source_incomplete": incomplete,
+                "issns": src.get("issn") or [],
+                "sourceId": src.get("id"),
+                "publisher": src.get("host_organization_name") or src.get("publisher"),
+                "type": work.get("type"),
+                "isJournal": src.get("type") == "journal" and work.get("type") == "article",
             }))
-    except urllib.error.HTTPError as e:
-        print(f"  ℹ️ OpenAlex HTTP {e.code}，自動切換備援學術來源", flush=True)
     except Exception:
         print("  ℹ️ OpenAlex 查詢略過", flush=True)
     return results
 
 
-def query_crossref_papers(query_text, exclude_dois, exclude_titles, rows=10):
+def query_crossref_papers(query_text, exclude_dois, exclude_titles, rows=10, *, target_year=None, core_only=False):
     """Query Crossref works API prioritizing journal articles with real abstracts."""
     results = []
-    q = urllib.parse.quote(query_text.strip())
-    urls = [
-        f"https://api.crossref.org/works?query={q}&rows={rows}&filter=has-abstract:true,type:journal-article",
-        f"https://api.crossref.org/works?query={q}&rows={rows}&filter=type:journal-article",
-    ]
+    target_year = target_year or int(get_target_date_info()[0][:4])
+    filters = ["type:journal-article", f"from-pub-date:{target_year-5}-01-01",
+               f"until-pub-date:{target_year}-12-31"]
+    if core_only:
+        filters += ["issn:" + issn for issn in CORE_ISSNS]
+    urls = ["https://api.crossref.org/works?" + urllib.parse.urlencode({
+        "query": query_text.strip(), "rows": rows, "filter": ",".join([*filters, *extra])})
+        for extra in (["has-abstract:true"], [])]
     for url in urls:
         try:
+            started = time.monotonic()
             code, _, _, raw = _http_get_bytes(url, headers=ACADEMIC_API_HEADERS, timeout=12)
+            print(f"  Crossref HTTP {int(code)}，{time.monotonic()-started:.2f} 秒", flush=True)
             if code != 200:
                 continue
             items = json.loads(raw.decode("utf-8")).get("message", {}).get("items", [])
@@ -1482,10 +1496,10 @@ def query_crossref_papers(query_text, exclude_dois, exclude_titles, rows=10):
                 authors = normalize_authors(author_names)
 
                 containers = item.get("container-title") or []
-                container = html.unescape((containers[0] if containers else "").strip()) or "SSCI / Scopus Academic Journal"
+                container = html.unescape((containers[0] if containers else "").strip())
 
-                year = 2022
-                for date_key in ("published-print", "published-online", "issued", "created"):
+                year = None
+                for date_key in ("published-print", "published-online", "published", "issued"):
                     parts = (item.get(date_key) or {}).get("date-parts", [[]])
                     if parts and parts[0] and isinstance(parts[0][0], int):
                         year = parts[0][0]
@@ -1498,8 +1512,12 @@ def query_crossref_papers(query_text, exclude_dois, exclude_titles, rows=10):
                     "titleOrig": title,
                     "authors": authors,
                     "journal": container,
-                    "year": int(year),
+                    "year": year,
                     "abstract": abs_clean,
+                    "issns": item.get("ISSN") or [],
+                    "publisher": item.get("publisher"),
+                    "type": item.get("type"),
+                    "isJournal": item.get("type") == "journal-article" and bool(item.get("ISSN")),
                 }))
             if results:
                 break
@@ -1508,13 +1526,16 @@ def query_crossref_papers(query_text, exclude_dois, exclude_titles, rows=10):
     return results
 
 
-def query_semantic_scholar_papers(query_text, exclude_dois, exclude_titles, limit=6):
+def query_semantic_scholar_papers(query_text, exclude_dois, exclude_titles, limit=6, *, target_year=None):
     """Query Semantic Scholar Graph API for papers with abstracts (graceful fallback on rate limit)."""
     results = []
     q = urllib.parse.quote(query_text.strip())
-    url = f"https://api.semanticscholar.org/graph/v1/paper/search?query={q}&limit={limit}&fields=title,authors,year,venue,externalIds,abstract,url"
+    target_year = target_year or int(get_target_date_info()[0][:4])
+    url = f"https://api.semanticscholar.org/graph/v1/paper/search?query={q}&limit={limit}&year={target_year-5}-&fields=title,authors,year,venue,externalIds,abstract,url,journal,publicationTypes,publicationVenue"
     try:
+        started = time.monotonic()
         code, _, _, raw = _http_get_bytes(url, headers=ACADEMIC_API_HEADERS, timeout=10)
+        print(f"  Semantic Scholar HTTP {int(code)}，{time.monotonic()-started:.2f} 秒", flush=True)
         if code != 200:
             return results
         data = json.loads(raw.decode("utf-8"))
@@ -1528,8 +1549,10 @@ def query_semantic_scholar_papers(query_text, exclude_dois, exclude_titles, limi
             if (doi and doi.lower() in exclude_dois) or title.lower() in exclude_titles:
                 continue
             authors = normalize_authors([a.get("name") for a in (p.get("authors") or []) if isinstance(a, dict)])
-            journal = html.unescape((p.get("venue") or "").strip()) or "Academic Journal"
-            year = int(p.get("year") or 2022)
+            journal_info = p.get("journal") or {}
+            venue = p.get("publicationVenue") or {}
+            journal = html.unescape((journal_info.get("name") or p.get("venue") or "").strip())
+            year = p.get("year")
             abstract = (p.get("abstract") or "").strip()
             results.append(_normalize_ref_item({
                 "doi": doi,
@@ -1539,13 +1562,39 @@ def query_semantic_scholar_papers(query_text, exclude_dois, exclude_titles, limi
                 "journal": journal,
                 "year": year,
                 "abstract": abstract,
+                "issns": [venue["issn"]] if venue.get("issn") else [],
+                "isJournal": "JournalArticle" in (p.get("publicationTypes") or []) and bool(journal_info.get("name") or venue.get("type") == "journal"),
+                "type": "preprint" if "Preprint" in (p.get("publicationTypes") or []) else "",
+                "_source": "s2",
             }))
     except Exception:
         pass
     return results
 
 
-def _load_curated_library_candidates(repo_root, exclude_dois, exclude_titles, keywords, region):
+def _verify_broad_s2_publisher(item):
+    """S2 supplies journal/venue, but not publisher; verify non-core DOI metadata before use."""
+    doi = item.get("doi")
+    if not doi:
+        return None
+    try:
+        url = "https://api.crossref.org/works/" + urllib.parse.quote(doi)
+        code, _, _, raw = _http_get_bytes(url, headers=ACADEMIC_API_HEADERS, timeout=8)
+        if code != 200:
+            return None
+        metadata = json.loads(raw.decode("utf-8")).get("message", {})
+        if (_normalize_doi(metadata.get("DOI", "")).casefold() != doi.casefold()
+                or metadata.get("type") != "journal-article"
+                or not metadata.get("publisher") or not metadata.get("ISSN")
+                or not metadata.get("container-title")):
+            return None
+        return {**item, "publisher": metadata["publisher"],
+                "issns": metadata["ISSN"], "journal": metadata["container-title"][0]}
+    except Exception:
+        return None
+
+
+def _load_curated_library_candidates(repo_root, exclude_dois, exclude_titles, keywords, region, target_year):
     """Load and score eligible items from verified_refs_library.json (must have valid DOI or URL)."""
     lib_path = repo_root / "verified_refs_library.json"
     if not lib_path.exists():
@@ -1561,6 +1610,8 @@ def _load_curated_library_candidates(repo_root, exclude_dois, exclude_titles, ke
             if not title or (not doi and not url):
                 continue
             if (doi and doi in exclude_dois) or title.lower() in exclude_titles:
+                continue
+            if not eligible_reference(item, target_year, curated=True):
                 continue
             total_sc, topic_sc = _compute_academic_scores(item, keywords, region=region)
             scored.append((total_sc, topic_sc, item))
@@ -1616,6 +1667,7 @@ def fetch_academic_reference(
     article_summary="",
     theme_keywords=None,
     prefer_live_api=False,
+    target_year=None,
 ):
     """
     Select an authentic peer-reviewed academic paper with verified DOI/URL and real abstract.
@@ -1628,101 +1680,87 @@ def fetch_academic_reference(
     blocked.update(identity_set([{"titleOrig": title} for title in ex_titles]))
 
     excluded_domain = set()
+    target_year = target_year or int(get_target_date_info()[0][:4])
 
     def is_fresh(item):
         keys = candidate_identity(item)
         return bool(keys and not keys & blocked)
 
-    def fresh_live_refs(items):
+    def live_entries(items, *, require_core=False):
         eligible = []
         for item in items:
             if not is_fresh(item):
                 continue
-            if _is_nonprofit_reference(item):
-                eligible.append(_normalize_ref_item(item))
-            else:
+            if not _is_nonprofit_reference(item):
                 excluded_domain.add(frozenset(candidate_identity(item)))
+                continue
+            if not eligible_reference(item, target_year) or (require_core and not core_group(item)):
+                continue
+            total, topic = _compute_academic_scores(item, keywords, region=region)
+            if topic < 15:
+                continue
+            if item.get("_source") == "s2" and not core_group(item):
+                item = _verify_broad_s2_publisher(item)
+                if item is None or not eligible_reference(item, target_year):
+                    continue
+                total, topic = _compute_academic_scores(item, keywords, region=region)
+                if topic < 15:
+                    continue
+            eligible.append((total, topic, item))
         return eligible
 
-    def log_domain_exclusions():
+    def finish(item):
         print(f"  延伸文獻領域排除：{len(excluded_domain)} 篇", flush=True)
-
-    def choose(item):
-        log_domain_exclusions()
+        # Internal exhaustion is normal; pair generation stops without rejecting the report.
+        if item is None:
+            raise NoQualifiedReference("無可用的不重複延伸文獻")
         return enrich_ref_abstract(item)
 
     keywords = _extract_search_keywords(topic_keywords, article_summary, theme_keywords, region=region)
-    scored_lib = [entry for entry in _load_curated_library_candidates(repo_root, ex_dois, ex_titles, keywords, region)
-                  if is_fresh(entry[2])]
-
+    library = [entry for entry in _load_curated_library_candidates(repo_root, ex_dois, ex_titles, keywords, region, target_year)
+               if is_fresh(entry[2]) and entry[1] >= 15]
     api_query = _build_crisp_api_query(keywords, region=region)
-    best_lib_total, best_lib_topic, best_lib_item = scored_lib[0] if scored_lib else (-999.0, -1.0, None)
+    order = {"A": 3, "A2": 2, "B": 1, None: 0}
 
-    # Query live APIs if preferred OR curated library lacks a genuine topical match (topic_score < 15.0)
-    if prefer_live_api or best_lib_topic < 15.0:
-        live_pool = []
-        live_pool.extend(fresh_live_refs(query_openalex_papers(api_query, ex_dois, ex_titles, per_page=6)))
-        if len(live_pool) < 4:
-            live_pool.extend(fresh_live_refs(query_crossref_papers(api_query, ex_dois, ex_titles, rows=10)))
-        if not live_pool:
-            live_pool.extend(fresh_live_refs(query_semantic_scholar_papers(api_query, ex_dois, ex_titles, limit=6)))
+    def choose(entries):
+        if not entries:
+            return None
+        # Only topic-qualified papers reach this ranking; core precedes broader results.
+        return max(entries, key=lambda t: (order[core_group(t[2])], t[1], t[0]))[2]
 
-        if live_pool:
-            live_scored = sorted(
-                ((_compute_academic_scores(it, keywords, region=region)[0], _compute_academic_scores(it, keywords, region=region)[1], it) for it in live_pool),
-                key=lambda triple: (triple[0], triple[1]),
-                reverse=True,
-            )
-            best_live_total, best_live_topic, best_live_item = live_scored[0]
-            if best_live_topic > best_lib_topic or best_live_total >= best_lib_total or prefer_live_api:
-                return choose(best_live_item)
+    def query_core():
+        entries = live_entries(query_openalex_papers(api_query, ex_dois, ex_titles,
+                                 per_page=6, target_year=target_year, core_only=True), require_core=True)
+        if not entries:
+            entries = live_entries(query_crossref_papers(api_query, ex_dois, ex_titles,
+                                   rows=10, target_year=target_year, core_only=True), require_core=True)
+        return entries
 
-    if best_lib_item is not None:
-        return choose(best_lib_item)
+    # A curated core match may supply the first reference without a live lookup;
+    # the second reference prefers an independent live source but still deduplicates.
+    curated_core = [entry for entry in library if core_group(entry[2])]
+    if curated_core and not prefer_live_api:
+        return finish(choose(curated_core))
+    core = query_core()
+    if core or curated_core:
+        return finish(choose(core if prefer_live_api and core else [*core, *curated_core]))
 
-    # Live API fallback if library had zero unused entries
-    live_pool = fresh_live_refs(query_openalex_papers(api_query, ex_dois, ex_titles, per_page=6))
-    if not live_pool:
-        live_pool = fresh_live_refs(query_crossref_papers(api_query, ex_dois, ex_titles, rows=10))
-    if not live_pool:
-        live_pool = fresh_live_refs(query_semantic_scholar_papers(api_query, ex_dois, ex_titles, limit=6))
-    if live_pool:
-        return choose(live_pool[0])
-
-    # Last-resort verified static backups (filtered by exclusion sets)
-    STATIC_BACKUPS = [
-        {
-            "doi": "10.1002/nml.21445",
-            "titleOrig": "Nonprofit Governance and Strategic Resource Allocation",
-            "authors": "William A. Brown",
-            "journal": "Nonprofit Management and Leadership",
-            "year": 2021,
-        },
-        {
-            "doi": "10.1177/0899764017691637",
-            "titleOrig": "Accountability in Nonprofit Governance: A Process-Based Study",
-            "authors": "Maureen G. Coule",
-            "journal": "Nonprofit and Voluntary Sector Quarterly",
-            "year": 2017,
-        },
-        {
-            "doi": "10.1177/0899764013503906",
-            "titleOrig": "Nonprofit Governance and Accountability",
-            "authors": "Christopher Cornforth",
-            "journal": "Nonprofit and Voluntary Sector Quarterly",
-            "year": 2013,
-        },
-    ]
-    for b in STATIC_BACKUPS:
-        if is_fresh(b):
-            return choose(b)
-    log_domain_exclusions()
-    raise NoQualifiedReference("無可用的不重複延伸文獻")
+    # No qualified core match: query broader journal articles; S2 has no reliable
+    # ISSN query filter and is deliberately used only in this fallback.
+    broad = live_entries(query_openalex_papers(api_query, ex_dois, ex_titles,
+                         per_page=6, target_year=target_year))
+    if not broad:
+        broad = live_entries(query_crossref_papers(api_query, ex_dois, ex_titles,
+                             rows=10, target_year=target_year))
+    if not broad:
+        broad = live_entries(query_semantic_scholar_papers(api_query, ex_dois, ex_titles,
+                             limit=6, target_year=target_year))
+    return finish(choose(broad if prefer_live_api and broad else [*library, *broad]))
 
 
 def fetch_academic_references_pair(
     article_item, region, past_records, repo_root, theme_keywords=None,
-    exclude_titles=None, exclude_dois=None,
+    exclude_titles=None, exclude_dois=None, target_year=None,
 ):
     """Try for two distinct references; publish the actual verified count."""
     ex_titles = set(exclude_titles or ())
@@ -1734,7 +1772,7 @@ def fetch_academic_references_pair(
                 article_item.get("title", ""), region, [*past_records, *refs], repo_root,
                 exclude_titles=ex_titles, exclude_dois=ex_dois,
                 article_summary=article_item.get("full_text") or article_item.get("summary", ""),
-                theme_keywords=theme_keywords, prefer_live_api=prefer_live)
+                theme_keywords=theme_keywords, prefer_live_api=prefer_live, target_year=target_year)
         except NoQualifiedReference:
             break
         refs.append(ref)
@@ -2608,7 +2646,7 @@ def _generate_briefing(gemini_deadline):
         for item in selected_items:
             pair, used_ref_titles, used_ref_dois = fetch_academic_references_pair(
                 item, ACADEMIC_REGIONS[item["source_region"]], blocked, repo_root,
-                theme_keywords=theme_keywords, exclude_titles=used_ref_titles, exclude_dois=used_ref_dois)
+                theme_keywords=theme_keywords, exclude_titles=used_ref_titles, exclude_dois=used_ref_dois, target_year=int(date_str[:4]))
             for ref in pair:
                 keys = candidate_identity(ref)
                 if not keys or keys & used_keys:

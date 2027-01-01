@@ -81,6 +81,7 @@ def test_all_api_sources_normalize_authors_and_abstract(source, monkeypatch):
             "authors": [{"name": name} for name in authors], "year": 2026, "abstract": raw}]}
         query = g.query_semantic_scholar_papers
     monkeypatch.setattr(g, "_http_get_bytes", lambda *a, **k: (200, "", "", json.dumps(result).encode()))
+    monkeypatch.setattr(g.openalex_client, "get", lambda *a, **k: result)
     item = query("fixture", set(), set())[0]
     assert item["abstract"] == D["english"]
     assert item["abstractStatus"] == "complete" and item["abstractLang"] == "en"
@@ -97,6 +98,7 @@ def test_doi_enrichment_uses_shared_rules(endpoint, monkeypatch):
             {"abstract_inverted_index": index(whole)} if endpoint == "openalex" else {"abstract": whole})
         return 200, "", "", json.dumps(data).encode()
     monkeypatch.setattr(g, "_http_get_bytes", fake)
+    monkeypatch.setattr(g.openalex_client, "get", lambda *a, **k: {"abstract_inverted_index": index(whole)} if endpoint == "openalex" else None)
     item = g.enrich_ref_abstract(D["reference"])
     assert item["abstract"] == D["english"]
     assert item["abstractStatus"] == "complete" and item["authors"] == ""
@@ -162,6 +164,7 @@ def test_openalex_gap_never_constructs_missing_source_words(monkeypatch):
     result = {"results": [{"title": D["reference"]["titleOrig"], "doi": D["reference"]["doi"],
                            "publication_year": 2026, "abstract_inverted_index": broken}]}
     monkeypatch.setattr(g, "_http_get_bytes", lambda *a, **k: (200, "", "", json.dumps(result).encode()))
+    monkeypatch.setattr(g.openalex_client, "get", lambda *a, **k: result)
     chosen = g.query_openalex_papers("fixture", set(), set())[0]
     assert chosen["abstractStatus"] == "partial"
     assert chosen["abstract"] == D["english"].split(" We analyze")[0]
@@ -183,4 +186,5 @@ def test_missing_or_null_source_authors_do_not_drop_reference(source, monkeypatc
                             "authors": [None, {"name": None}]}]}
         query = g.query_semantic_scholar_papers
     monkeypatch.setattr(g, "_http_get_bytes", lambda *a, **k: (200, "", "", json.dumps(result).encode()))
+    monkeypatch.setattr(g.openalex_client, "get", lambda *a, **k: result)
     assert query("fixture", set(), set())[0]["authors"] == ""

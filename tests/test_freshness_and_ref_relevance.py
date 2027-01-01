@@ -99,6 +99,7 @@ def test_atom_uses_published_not_updated(monkeypatch, capsys):
 
 @pytest.fixture
 def ref_selection(monkeypatch):
+    monkeypatch.setenv("TARGET_DATE", DAY)
     for query in ("query_openalex_papers", "query_crossref_papers", "query_semantic_scholar_papers"):
         monkeypatch.setattr(g, query, lambda *args, **kw: [])
     monkeypatch.setattr(g, "enrich_ref_abstract", g._normalize_ref_item)
@@ -133,12 +134,12 @@ def test_multilingual_reference_title_or_abstract_accepted(index, ref_selection,
     assert "延伸文獻領域排除：0 篇" in capsys.readouterr().out
 
 
-def test_all_rejected_candidates_continue_to_verified_backup(ref_selection, monkeypatch, tmp_path, capsys):
+def test_all_rejected_candidates_publish_zero_references(ref_selection, monkeypatch, tmp_path, capsys):
     medical = DATA["references"][0]
     monkeypatch.setattr(g, "query_openalex_papers", lambda *args, **kw: [medical])
-    result = g.fetch_academic_reference("Fixture", "intl", [], tmp_path)
-    assert g._is_nonprofit_reference(result)
-    assert result["doi"] != medical["doi"]
+    with pytest.raises(g.NoQualifiedReference):
+        g.fetch_academic_reference("Fixture", "intl", [], tmp_path)
+    assert g.fetch_academic_references_pair({"title":"Fixture"}, "intl", [], tmp_path)[0] == []
     # Repeated query fallback does not count an identical rejection twice.
     assert "延伸文獻領域排除：1 篇" in capsys.readouterr().out
 
@@ -174,13 +175,5 @@ def test_live_reference_strong_or_two_distinct_weak_terms(case, ref_selection, m
     assert capsys.readouterr().out.strip() == f"延伸文獻領域排除：{0 if case['expected'] else 1} 篇"
 
 
-def test_verified_static_backups_skip_domain_gate_but_still_deduplicate(ref_selection, monkeypatch, tmp_path, capsys):
-    def must_not_check(item):
-        pytest.fail("人工核驗的靜態備援不得經過領域檢查")
-    monkeypatch.setattr(g, "_is_nonprofit_reference", must_not_check)
-    first = g.fetch_academic_reference("Fixture", "intl", [], tmp_path)
-    second = g.fetch_academic_reference("Fixture", "intl", [{"doi": first["doi"]}], tmp_path)
-    assert first["doi"] and second["doi"] and first["doi"] != second["doi"]
-    assert capsys.readouterr().out.strip().splitlines() == [
-        "延伸文獻領域排除：0 篇", "  延伸文獻領域排除：0 篇",
-    ]
+def test_no_static_backups_when_library_and_api_empty(ref_selection, tmp_path):
+    assert g.fetch_academic_references_pair({"title":"Fixture"}, "intl", [], tmp_path)[0] == []
