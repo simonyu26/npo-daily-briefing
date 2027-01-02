@@ -66,6 +66,26 @@ button {font-family:inherit;cursor:pointer}
 .papers {grid-area:papers}
 .refs {grid-area:refs;border-top:1px solid var(--line);padding-top:24px}
 .editions {grid-area:editions}
+.cdj-reading {grid-area:cdj}
+.cdj-reading.stacked,.cdj-reading.wide {border-top:1px solid var(--line);padding-top:24px}
+.cdj-item {border-top:1px solid var(--line);padding:12px 0;min-width:0}
+.cdj-item:first-child {border-top:0;padding-top:0}
+.cdj-item:not(:last-child) {padding-bottom:20px}
+.cdj-item+.cdj-item {padding-top:20px}
+.cdj-item h3 {font-size:16px;font-weight:700;line-height:1.5;margin:8px 0 4px;word-break:keep-all;overflow-wrap:anywhere}
+.cdj-authors,.cdj-source {font-size:13px;color:var(--muted);line-height:1.5}
+.cdj-item .meta .tag-chip {background:var(--area);color:var(--area-ink)}
+.cdj-item details summary {min-height:44px;display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.cdj-item details summary:before {content:"▸";flex:none;color:var(--muted)}
+.cdj-item details summary:focus-visible {outline-offset:-2px}
+.cdj-item details[open] summary:before {content:"▾"}
+.cdj-excerpt {font-size:14px;line-height:1.6;margin-bottom:6px}
+.cdj-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.cdj-actions a {text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+@media(min-width:1000px) {
+  .cdj-reading.wide .cdj-items {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+  .cdj-reading.wide .cdj-item {border-top:0;padding:0 0 12px}
+}
 .editions.stacked {border-top:1px solid var(--line);padding-top:24px}
 .section-label {font-size:16px;line-height:1.6;letter-spacing:.12em;display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .section-label:before {content:"";width:16px;height:1px;background:var(--plum);flex:none}
@@ -138,7 +158,7 @@ button {font-family:inherit;cursor:pointer}
 @media(max-width:999px) and (min-width:721px) {
   .sheet {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:var(--tablet-areas);grid-template-rows:auto;gap:24px}
   .has-left .lead:before,.has-right .lead:after {display:none}
-  .briefs,.papers,.editions {border-top:1px solid var(--line);padding-top:24px}
+  .briefs,.papers,.cdj-reading,.editions {border-top:1px solid var(--line);padding-top:24px}
   .refs-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:720px) {
@@ -195,6 +215,9 @@ const ARTICLES = [];
 /* __PAPERS_START__ */
 const PAPERS = [];
 /* __PAPERS_END__ */
+/* __CDJ_READING_START__ */
+const CDJ_READING = [];
+/* __CDJ_READING_END__ */
 /* __PAST_EDITIONS_START__ */
 const PAST_EDITIONS = [];
 /* __PAST_EDITIONS_END__ */
@@ -210,10 +233,17 @@ function langFor(value) {
 function titleMarkup(value) {
   const text = String(value ?? "");
   if (typeof Intl.Segmenter !== "function") return escapeHtml(text);
-  const segments = Array.from(new Intl.Segmenter("zh-Hant", {granularity:"word"}).segment(text), part => part.segment);
-  return segments.map((segment,index) => {
-    const before = segments[index-1] || "";
-    const safe = index && !/[（「『【〈《(]$/.test(before) && !/^[）」』】〉》)，。、：；？！]/.test(segment);
+  const protectedTerms = ["永續","兒少","青銀","反思","共融","共學","共榮","培力","長照","脫貧","在地","賦能","賦權","失智","職涯","偏鄉","少子女","新住民","原住民","非營利","新北市","——"];
+  const protectedBreaks = new Set();
+  for (const term of protectedTerms) {
+    for (let start = text.indexOf(term); start !== -1; start = text.indexOf(term, start + 1)) {
+      for (let offset = 1; offset < term.length; offset++) protectedBreaks.add(start + offset);
+    }
+  }
+  const segments = Array.from(new Intl.Segmenter("zh-Hant", {granularity:"word"}).segment(text));
+  return segments.map(({segment,index},i) => {
+    const before = segments[i-1]?.segment || "";
+    const safe = index && !protectedBreaks.has(index) && !/[（「『【〈《(]$/.test(before) && !/^[者）」』】〉》)，。、：；？！]/.test(segment);
     return (safe ? "<wbr>" : "") + escapeHtml(segment);
   }).join("");
 }
@@ -264,6 +294,9 @@ function backfillNote(item) {
 const headline = selectHeadline(ARTICLES);
 const briefs = ARTICLES.filter(item => item !== headline);
 const papers = list(PAPERS).filter(item => item && typeof item === "object" && !Array.isArray(item));
+const cdjReading = list(CDJ_READING).filter(item => item && typeof item === "object" && !Array.isArray(item));
+const cdjByCode = new Map(cdjReading.filter(item => typeof item.code === "string" && item.code.startsWith("CDJ-") && validArchiveCode(item.code) && validReportDate(item.issuePubDate))
+  .map(item=>[item.code.toLowerCase(),{item:{...item,tags:["社區發展季刊"]},kind:"cdj",date:item.issuePubDate}]));
 const refs = ARTICLES.flatMap(parent => list(parent.refs).map(item => ({item,parent,kind:"ref"})));
 const reading = [...(headline ? [{item:headline,kind:"main"}] : []),
   ...briefs.map(item=>({item,kind:"main"})), ...papers.map(item=>({item,kind:"paper"})), ...refs];
@@ -314,43 +347,71 @@ function editionMarkup(edition) {
   const href = pastHref(edition);
   return href ? `<a class="edition-link" href="${escapeHtml(href)}"><span class="edition-meta"><time datetime="${edition.date}">${shortDate(edition.date)}（${weekdayOf(edition.date)}）</time>${displayTopic(edition.topic) ? `<span class="edition-topic">${escapeHtml(displayTopic(edition.topic))}</span>` : ""}</span><strong>${titleMarkup(edition.title)}</strong></a>` : "";
 }
-function configureGrid(sheet, hasBriefs, hasPapers, hasRefs, hasPast, pastRight) {
-  const left = hasBriefs || (hasPast && !pastRight), right = hasPapers || (hasPast && pastRight);
-  let top = [], bottom = [];
-  const sideLeft = hasBriefs ? "briefs" : "editions", sideRight = hasPapers ? "papers" : "editions";
-  if (left) {top.push(sideLeft);bottom.push(hasBriefs && hasPast && !pastRight ? "editions" : sideLeft);}
-  top.push("lead");bottom.push("lead");
-  if (right) {top.push(sideRight);bottom.push(hasPapers && hasPast && pastRight ? "editions" : sideRight);}
-  const rows = [top.join(" ")];
-  if (bottom.join(" ") !== rows[0]) rows.push(bottom.join(" "));
-  if (hasRefs) rows.push(top.map(()=>"refs").join(" "));
-  // Fixed structural strings only, never interpolating report content into CSS.
-  const leadWidth = 2.4 + (left ? 0 : 1.3) + (right ? 0 : 1.9);
-  const columns = [...(left ? ["minmax(0,1.3fr)"] : []),`minmax(0,${leadWidth}fr)`,...(right ? ["minmax(0,1.9fr)"] : [])];
+function cdjAuthors(value) {
+  if (!present(value)) return "";
+  const authors=value.split("、").map(name=>name.trim()).filter(Boolean);
+  return authors.length>3?authors.slice(0,3).join("、")+" 等 "+authors.length+" 人":value;
+}
+function cdjLink(label,value) {
+  const url=safeExternalUrl(value);
+  return url?`<a class="btn" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`:"";
+}
+function cdjMarkup(item) {
+  const code=codeOf(item), entry=cdjByCode.get(code);
+  const date=validReportDate(item.issuePubDate)?item.issuePubDate.split("-"):[];
+  const month=date.length?`${date[0]} 年 ${Number(date[1])} 月`:"";
+  const title=item.titleZh || "";
+  const author=cdjAuthors(item.authors);
+  const actions=cdjLink("看原網頁",item.url)+cdjLink("開 PDF",item.pdfUrl)+
+    (entry?`<button class="btn keep" type="button" data-archive="${code}" data-archive-date="${entry.date}" data-archive-label="典藏這篇季刊">典藏這篇季刊</button>`:"");
+  return `<article class="cdj-item"><div class="meta"><span class="tag-chip">台灣季刊</span><span>社區發展季刊 第 ${escapeHtml(item.issueNumber)} 期</span><span>${month}</span></div>
+    <h3 lang="${langFor(title)}">${titleMarkup(title)}</h3>${author?`<p class="cdj-authors">${escapeHtml(author)}</p>`:""}
+    ${present(item.abstractExcerpt)?`<details><summary>摘要節錄（季刊原文）</summary><p class="cdj-excerpt">${escapeHtml(item.abstractExcerpt.replace(/\s+/g," "))}</p><p class="cdj-source">出處：社區發展季刊第 ${escapeHtml(item.issueNumber)} 期，衛生福利部社會及家庭署</p></details>`:""}
+    ${actions?`<div class="cdj-actions">${actions}</div>`:""}</article>`;
+}
+function configureGrid(sheet, hasBriefs, hasPapers, hasRefs, hasPast, pastRight, hasCdj=false, wideCdj=false) {
+  const leftStack=[...(hasBriefs?["briefs"]:[]),...(hasPast&&!pastRight?["editions"]:[])];
+  const rightStack=[...(hasPapers?["papers"]:[]),...(hasCdj&&!wideCdj?["cdj"]:[]),...(hasPast&&pastRight?["editions"]:[])];
+  const left=!!leftStack.length,right=!!rightStack.length;
+  const count=Math.max(1,leftStack.length,rightStack.length);
+  const rows=[];
+  for(let i=0;i<count;i++) {
+    rows.push([...(left?[leftStack[Math.min(i,leftStack.length-1)]]:[]),"lead",
+      ...(right?[rightStack[Math.min(i,rightStack.length-1)]]:[])].join(" "));
+  }
+  const cols=1+Number(left)+Number(right);
+  if(hasRefs)rows.push(Array(cols).fill("refs").join(" "));
+  if(hasCdj&&wideCdj)rows.push(Array(cols).fill("cdj").join(" "));
+  // 固定結構字串，不將報告內容放入 CSS。疊放欄最後一列吸收剩餘高度。
+  const leadWidth=2.4+(left?0:1.3)+(right?0:1.9);
+  const columns=[...(left?["minmax(0,1.3fr)"]:[]),`minmax(0,${leadWidth}fr)`,...(right?["minmax(0,1.9fr)"]:[])];
   sheet.style.setProperty("--desktop-cols",columns.join(" "));
   sheet.style.setProperty("--desktop-areas",rows.map(row=>`"${row}"`).join(" "));
-  sheet.style.setProperty("--desktop-rows", rows.map((_,i)=>i === 1 && bottom.join(" ") !== top.join(" ") ? "1fr" : "auto").join(" "));
+  sheet.style.setProperty("--desktop-rows",rows.map((_,i)=>count>1&&i===count-1?"1fr":"auto").join(" "));
   sheet.classList.toggle("has-left",left);
   sheet.classList.toggle("has-right",right);
-  const tablet = ["lead lead"];
-  if (hasPapers && hasBriefs) tablet.push("papers briefs");
-  else if (hasPapers) tablet.push("papers papers");
-  else if (hasBriefs) tablet.push("briefs briefs");
-  if (hasRefs) tablet.push("refs refs");
-  if (hasPast) tablet.push("editions editions");
+  const tablet=["lead lead"];
+  if(hasPapers&&hasBriefs)tablet.push("papers briefs");
+  else if(hasPapers)tablet.push("papers papers");
+  else if(hasBriefs)tablet.push("briefs briefs");
+  if(hasRefs)tablet.push("refs refs");
+  if(hasCdj)tablet.push("cdj cdj");
+  if(hasPast)tablet.push("editions editions");
   sheet.style.setProperty("--tablet-areas",tablet.map(row=>`"${row}"`).join(" "));
 }
 function renderFront() {
   const sheet = document.getElementById("front"), past = PAST_EDITIONS.filter(edition=>pastHref(edition));
-  const pastRight = briefs.length >= 3;
+  const hasCdj=cdjReading.length>0,wideCdj=hasCdj&&papers.length>=2;
+  const pastRight = briefs.length >= 3 || (hasCdj&&papers.length===1);
   sheet.innerHTML = [
     headline ? leadMarkup(headline) : "",
     papers.length ? `<section class="papers"><div class="academic-body"><h2 class="section-label">新論文</h2>${papers.map(paperMarkup).join("")}</div><div class="academic-mark" aria-hidden="true"><span>學</span><span>術</span></div></section>` : "",
     briefs.length ? `<section class="briefs"><h2 class="section-label">簡訊</h2>${briefs.map(briefMarkup).join("")}</section>` : "",
     refs.length ? `<section class="refs"><h2 class="section-label">延伸文獻</h2><div class="refs-grid">${refs.map(refMarkup).join("")}</div>${refs.length>6 ? `<button class="btn more-refs" type="button" aria-expanded="false">再看 ${refs.length-6} 篇</button>` : ""}</section>` : "",
-    past.length ? `<section class="editions ${(pastRight ? papers.length : briefs.length) ? "stacked":""}"><h2 class="section-label">過刊</h2>${past.map(editionMarkup).join("")}</section>` : ""
+    hasCdj ? `<section class="cdj-reading ${wideCdj?"wide":papers.length?"stacked":""}"><h2 class="section-label">季刊選讀</h2><div class="cdj-items">${cdjReading.map(cdjMarkup).join("")}</div></section>` : "",
+    past.length ? `<section class="editions ${(pastRight ? (papers.length || (hasCdj&&!wideCdj)) : briefs.length) ? "stacked":""}"><h2 class="section-label">過刊</h2>${past.map(editionMarkup).join("")}</section>` : ""
   ].join("");
-  configureGrid(sheet, !!briefs.length, !!papers.length, !!refs.length, !!past.length, pastRight);
+  configureGrid(sheet, !!briefs.length, !!papers.length, !!refs.length, !!past.length, pastRight, hasCdj, wideCdj);
   const more = sheet.querySelector(".more-refs");
   if (more) more.addEventListener("click", () => {
     const hidden = [...sheet.querySelectorAll(".ref[hidden]")];
@@ -479,7 +540,7 @@ function initBriefing() {
   } else mastheadDate.textContent = [date,BRIEFING_META.weekday].filter(Boolean).join(" ");
   document.getElementById("masthead-topic").textContent = displayTopic(BRIEFING_META.topic);
   renderFront();
-  configureArchivePage(BRIEFING_META.date,reading);
+  configureArchivePage(BRIEFING_META.date,[...reading,...cdjByCode.values()]);
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   const hash = location.hash.slice(1).toLowerCase();
   if (!history.state?.briefing) history.replaceState({briefing:true,view:byCode.has(hash)?"article":"front",scroll:0},"");
@@ -494,8 +555,8 @@ function initBriefing() {
     }
     const button = event.target.closest("[data-archive]");
     if (button) {
-      const entry = byCode.get(button.dataset.archive);
-      if (entry && entry.kind !== "paper") openTagModal(entry.item,entry.parent,BRIEFING_META.date,button);
+      const entry = byCode.get(button.dataset.archive) || cdjByCode.get(button.dataset.archive);
+      if (entry && entry.kind !== "paper") openTagModal(entry.item,entry.parent,entry.date || BRIEFING_META.date,button);
       return;
     }
     const picksButton=event.target.closest("[data-picks-toggle]");

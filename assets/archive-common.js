@@ -166,7 +166,7 @@ function snapshot(item,parent) {
 function reconcilePicks() {
   const picks=readPicks(); let changed=false;
   for (const pick of picks) {
-    if (pick.date!==archiveDate || !archiveEntries.has(pick.code)) continue;
+    if (pick.code.startsWith("CDJ-") || pick.date!==archiveDate || !archiveEntries.has(pick.code)) continue;
     const current=archiveEntries.get(pick.code), mismatch=pick.title!==current.title;
     if (pick.changed!==mismatch || (mismatch && JSON.stringify(pick.current)!==JSON.stringify(current))) {
       pick.changed=mismatch;pick.rev=revision();
@@ -196,9 +196,9 @@ function refreshArchiveButtons() {
   if(toggle) {toggle.textContent="典藏清單 "+picks.length;toggle.disabled=!picks.length&&!readPending();}
   document.querySelectorAll("[data-picks-toggle]").forEach(b=>{b.textContent="已選 "+picks.length+" 則";b.disabled=!picks.length&&!readPending();});
   document.querySelectorAll("[data-archive]").forEach(button=>{
-    const code=button.dataset.archive.toUpperCase(), key=archiveDate+"|"+code;
+    const code=button.dataset.archive.toUpperCase(), key=(button.dataset.archiveDate || archiveDate)+"|"+code;
     const chosen=items.has(key), complete=sent.some(x=>pickKey(x)===key && x.title===archiveEntries.get(code)?.title);
-    button.textContent=chosen?"✓ 已選入":complete?"已送出":"典藏";
+    button.textContent=chosen?"✓ 已選入":complete?"已送出":(button.dataset.archiveLabel||"典藏");
     button.setAttribute("aria-pressed",String(chosen));
     button.classList.toggle("primary",false);
   });
