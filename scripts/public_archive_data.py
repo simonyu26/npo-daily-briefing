@@ -3,7 +3,7 @@ from scripts.cdj_reading import FIELDS as CDJ_FIELDS
 
 ITEM_FIELDS = ('code', 'titleZh', 'titleOrig', 'shortTitle', 'authors', 'publisher', 'journal', 'pubDate',
                'year', 'doi', 'url', 'tags', 'concepts', 'action', 'tldr', 'critiques', 'consultant',
-               'teachingQ', 'abstractZh', 'abstractOrig', 'abstractStatus', 'abstractLang', 'point', 'value', 'deep', 'relevance')
+               'teachingQ', 'abstractZh', 'abstractOrig', 'abstractStatus', 'abstractLang', 'point', 'value', 'deep', 'relevance', 'summaryZh', 'group')
 
 
 def archive_report(report):
@@ -22,4 +22,6 @@ def archive_report(report):
     if 'cdjReading' in report:
         result['cdjReading'] = [{key: entry[key] for key in CDJ_FIELDS if key in entry}
                                 for entry in report['cdjReading']]
+    if 'papers' in report:
+        result['papers'] = [item(paper) for paper in report['papers']]
     return result

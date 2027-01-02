@@ -103,6 +103,37 @@ def validate_report(report, history, library):
     # Count all missing quotes, including model-supplied placeholders. A second
     # validation of the already-normalized report must not count them again.
     excluded.extend([quote_reason] * max(0, missing_quotes - excluded.count(quote_reason)))
+    # Older reports may omit the PAP field; maintain backward compatibility.
+    if 'papers' in data:
+        from scripts.new_papers import DOI_RE, keys, model_papers
+        blocked = set()
+        for record in history:
+            if record.get('date_reported', '') < data['date']:
+                blocked.update(keys(record))
+        for article in articles:
+            for item in [article, *article.get('refs', [])]:
+                blocked.update(keys(item))
+        eligible = []
+        codes = set()
+        raw_papers = data.get('papers')
+        for paper in raw_papers if isinstance(raw_papers, list) else []:
+            if not isinstance(paper, dict):
+                excluded.append('新論文資料格式不符')
+                continue
+            code = paper.get('code')
+            ident = keys(paper)
+            if (len(eligible) >= 2 or code not in ('PAP-1', 'PAP-2') or code in codes or
+                not DOI_RE.fullmatch(str(paper.get('doi') or '')) or not ident or ident & blocked or
+                not isinstance(paper.get('abstractOrig'), str) or not paper['abstractOrig'].strip()):
+                excluded.append('新論文識別資料無效或重複')
+                continue
+            if not model_papers([paper], [paper], lambda _: None):
+                excluded.append('新論文內容或數字不符')
+                continue
+            eligible.append(paper)
+            blocked.update(ident)
+            codes.add(code)
+        data['papers'] = eligible
     data['exclusions'] = excluded
     return data
 
@@ -154,6 +185,13 @@ def main(argv=None):
             displayed, _ = json.JSONDecoder().raw_decode(rendered[assignment.end():])
             if displayed != checked.get('cdjReading', []):
                 raise ValueError('HTML 季刊選讀與驗證資料不一致')
+        pap_assignment = re.search(r'const\s+PAPERS\s*=\s*', rendered)
+        if 'papers' in checked:
+            if not pap_assignment:
+                raise ValueError('HTML 缺少新論文資料')
+            displayed_papers, _ = json.JSONDecoder().raw_decode(rendered[pap_assignment.end():])
+            if displayed_papers != public_report(checked)['papers']:
+                raise ValueError('HTML 新論文與驗證資料不一致')
         if 'grounding-evidence' in rendered:
             raise ValueError('HTML 不得包含核驗證據')
         if footer(checked) not in rendered:

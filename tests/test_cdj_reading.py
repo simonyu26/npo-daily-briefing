@@ -198,3 +198,55 @@ def test_generator_records_only_published_and_no_extra_gemini(pipeline):
     history=json.loads((pipeline.root/"reported_history.json").read_text())
     assert [row for row in history if row.get("kind")==reading.KIND] == reading.history_entries(report["cdjReading"],DAY)
     assert gate(["--evidence",str(evidence_path),str(pipeline.root/"index.html")])==0
+
+
+@pytest.mark.parametrize("papers,width",[(1,1280),(2,390),(2,1280)])
+def test_review_spacing_and_single_card(page,tmp_path,papers,width):
+    store(tmp_path,[fixture_period(189)])
+    report=fixture_report(3,papers,4)
+    items=reading.select_reading(tmp_path,[],"2027-01-02")
+    report["cdjReading"]=items if width<1000 or papers==1 else items[:1]
+    artifact=render_report(tmp_path,report)
+    page.set_viewport_size({"width":width,"height":900})
+    page.goto(artifact.as_uri())
+    cards=page.locator(".cdj-item")
+    if cards.count()==2:
+        assert cards.first.evaluate("(e)=>getComputedStyle(e).paddingBottom")=="20px"
+        assert cards.last.evaluate("(e)=>getComputedStyle(e).paddingTop")=="20px"
+    else:
+        grid=page.locator(".cdj-items").bounding_box()
+        card=cards.first.bounding_box()
+        assert abs(card["x"]-grid["x"])<1
+        assert abs(card["width"]-(grid["width"]-24)/2)<1
+    assert cards.first.locator("h3").evaluate("(e)=>getComputedStyle(e).marginTop")=="8px"
+    actions=cards.first.locator(".cdj-actions")
+    assert actions.evaluate("(e)=>getComputedStyle(e).marginTop")=="12px"
+    assert actions.evaluate("(e)=>getComputedStyle(e).gap")=="8px"
+    summary=cards.first.locator("summary")
+    summary.focus()
+    assert summary.evaluate("(e)=>getComputedStyle(e).outlineOffset")=="-2px"
+    assert summary.evaluate("""(e)=>{const sample=document.createElement('span');sample.style.color='var(--muted)';e.append(sample);const expected=getComputedStyle(sample).color;sample.remove();return getComputedStyle(e,'::before').color===expected;}""")
+
+
+def test_title_protected_breaks_and_escaping(page,tmp_path):
+    artifact=render_report(tmp_path,fixture_report(3,1,4))
+    page.goto(artifact.as_uri())
+    assert page.evaluate("""() => {
+      const terms=["永續","兒少","青銀","反思","共融","共學","共榮","培力","長照","脫貧","在地","賦能","賦權","失智","職涯","偏鄉","少子女","新住民","原住民","非營利","新北市","——"];
+      const source='推動現況與永續目標展望 <script>&"'+terms.join('、')+'，服務工作者';
+      const e=document.createElement('div');
+      e.innerHTML=titleMarkup(source);
+      if(e.textContent!==source || e.querySelector('script') || !e.querySelector('wbr')) return false;
+      let offset=0;
+      for(const node of e.childNodes) {
+        if(node.nodeName==='WBR') {
+          if(source[offset]==='者') return false;
+          for(const term of terms) {
+            for(let start=source.indexOf(term);start!==-1;start=source.indexOf(term,start+1)) {
+              if(start<offset && offset<start+term.length) return false;
+            }
+          }
+        } else offset+=node.textContent.length;
+      }
+      return true;
+    }""")
