@@ -13,9 +13,15 @@ from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 
 MAX_BYTES = 2 * 1024 * 1024
+ARTICLE_SITEMAP_BYTES = 10 * 1024 * 1024
 MAX_REQUESTS = 18
 DAYS = 30
-TERMS = ("非營利","公益","ngo","npo","社福","環團","倡議","社會企業","基金會","公民團體","慈善","志工","非政府組織")
+TERMS = ("非營利","公益","社福","環團","倡議","社會企業","基金會","公民團體","慈善","志工","非政府組織")
+ENGLISH_TERMS = re.compile(
+    r"(?<![a-z])(?:non[- ]?profits?|charit(?:y|ies|able)|philanthrop(?:y|ies|ic)|"
+    r"fundraisings?|donors?|donations?|volunteers?|civil societ(?:y|ies)|ngos?|npos?)(?![a-z])",
+    re.I)
+TAIPEI = ZoneInfo("Asia/Taipei")
 SOURCES = {
     "The NonProfit Times": {"hosts":{"thenonprofittimes.com","www.thenonprofittimes.com"},
         "entry":"https://thenonprofittimes.com/feed/","kind":"feed","home":"https://thenonprofittimes.com/"},
@@ -54,7 +60,7 @@ class Probe:
         self.last=None
         self.requests=0
 
-    def get(self,url,hosts,label,*,redirect_only=False):
+    def get(self,url,hosts,label,*,redirect_only=False,max_bytes=MAX_BYTES):
         for _ in range(4):
             if self.requests>=MAX_REQUESTS or not allowed(url,hosts):
                 return None
@@ -85,8 +91,9 @@ class Probe:
                         continue
                     if redirect_only or status!=200:
                         return None
-                    raw=response.read(MAX_BYTES+1)
-                    if len(raw)>MAX_BYTES:
+                    raw=response.read(max_bytes+1)
+                    if len(raw)>max_bytes:
+                        self.log(f"{label} 檔案過大")
                         return None
                     return url,raw
             except Exception:
@@ -96,16 +103,20 @@ class Probe:
         return None
 
 
+def taipei_date(value):
+    return value.astimezone(TAIPEI).date() if value.tzinfo is not None else value.date()
+
+
 def parse_date(value):
     if not isinstance(value,str):
         return None
     text=value.strip()
     try:
-        return datetime.fromisoformat(text.replace("Z","+00:00")).date()
-    except ValueError:
+        return taipei_date(datetime.fromisoformat(text.replace("Z","+00:00")))
+    except (ValueError,OverflowError):
         pass
     try:
-        return parsedate_to_datetime(text).date()
+        return taipei_date(parsedate_to_datetime(text))
     except (ValueError,TypeError,OverflowError):
         pass
     for pattern in DATE_PATTERNS:
@@ -123,7 +134,7 @@ def parse_date(value):
 
 def related(title,summary=""):
     text=(title+" "+summary).casefold()
-    return any(re.search(r"(?<![a-z])"+k+r"(?![a-z])",text) if k.isascii() else k in text for k in TERMS)
+    return bool(ENGLISH_TERMS.search(text) or any(k in text for k in TERMS))
 
 
 def localname(tag):
@@ -143,7 +154,7 @@ def stable_url(url,base,hosts):
         return ""
 
 
-def feed_items(raw,base,hosts):
+def feed_items(raw,base,hosts,*,title_only=False):
     """RSS/Atom dates are publication dates, not sitemap lastmod."""
     try:
         root=ET.fromstring(raw)
@@ -165,7 +176,7 @@ def feed_items(raw,base,hosts):
         # updated is not a publication date: don't count it as a new paper/news.
         published=parse_date(field(node,"pubdate","published","date"))
         summary=BeautifulSoup(field(node,"description","summary"),"html.parser").get_text(" ",strip=True)
-        items[url]=(published,related(title,summary))
+        items[url]=(published,related(title,"" if title_only else summary))
     return items
 
 
@@ -218,17 +229,47 @@ def date_in(node):
     return next(iter(dates)) if len(dates)==1 else None
 
 
-def listing_items(page,base,hosts,civil=False):
+def article_id(url,source):
+    path=urlsplit(url).path
+    pattern=r"/sdgs/story/[^/]+/(\d+)/?" if source=="udn" else r"/node/(\d+)/?"
+    match=re.fullmatch(pattern,path)
+    return int(match.group(1)) if match else None
+
+
+def without_query(url):
+    value=urlsplit(url)
+    return urlunsplit((value.scheme,value.netloc,value.path.rstrip("/"),"",""))
+
+
+def article_sitemap_number(url):
+    path=urlsplit(url).path.lower()
+    if not re.search(r"(?:^|[/_.-])articles?(?:[/_.-]|$)",path):
+        return None
+    match=re.search(r"(\d+)\.xml(?:\.gz)?$",path)
+    return int(match.group(1)) if match else None
+
+
+def listing_items(page,base,hosts,civil=False,source=""):
     items={}
     for node in page.find_all("a",href=True):
         url=stable_url(node["href"],base,hosts)
         title=node.get_text(" ",strip=True)
-        if not url or not title or len(title)<5 or url==base:
+        if not url or url==base:
+            continue
+        if source in {"udn","einfo"}:
+            if article_id(url,source) is None:
+                continue
+            url=without_query(url)
+        elif source=="seinsights":
+            if not re.fullmatch(r"/articles?/[^/]+/?",urlsplit(url).path,re.I):
+                continue
+            url=without_query(url)
+        elif not title or len(title)<5:
             continue
         path=urlsplit(url).path
         if civil and not path.startswith("/news/"):
             continue
-        if not civil and not (node.find(["h2","h3","h4"]) or node.find_parent(["article","h2","h3","h4"]) or re.search(r"/(?:article|news|story|node|content)/",path,re.I)):
+        if not civil and not source and not (node.find(["h2","h3","h4"]) or node.find_parent(["article","h2","h3","h4"]) or re.search(r"/(?:article|news|story|node|content)/",path,re.I)):
             continue
         publication=None
         for parent in [node,*list(node.parents)[:4]]:
@@ -239,7 +280,11 @@ def listing_items(page,base,hosts,civil=False):
                 break
         previous=items.get(url)
         # Prefer a dated instance to an undated duplicate.
-        if previous is None or (not previous[0] and publication):
+        if source:
+            # These sources need the actual publication metadata on the
+            # article page, not a nearby list date; keep any title match.
+            items[url]=(None,related(title) or bool(previous and previous[1]))
+        elif previous is None or (not previous[0] and publication):
             items[url]=(publication,related(title))
     return items
 
@@ -287,13 +332,17 @@ def summary(items,today):
     counts=Counter()
     for when,topic in items.values():
         counts["total"]+=1
+        counts["related_all"]+=int(topic)
         if when is None:
             counts["unknown"]+=1
         else:
             counts["dated"]+=1
             if start<=when<=today:
                 counts["recent"]+=1
-                counts["related"]+=int(topic)
+                counts["related_recent"]+=int(topic)
+    # Explicit zero counts are useful even when every date is unknown.
+    for key in ("total","dated","unknown","recent","related_all","related_recent"):
+        counts[key]+=0
     return counts
 
 
@@ -310,17 +359,27 @@ def terms_indicator(raw):
 def check_source(name,cfg,probe,today):
     probe.requests=0
     hosts=cfg["hosts"]; kind=cfg["kind"]
-    records={};feed_count=map_count=list_count=term_count=article_sample=0
+    source={"願景工程／陽光行動":"udn","環境資訊中心":"einfo","社企流":"seinsights"}.get(name,"")
+    records={};listing_candidates={};sitemap_candidates=[]
+    feed_count=map_count=list_count=term_count=article_sample=0
     visited=set()
 
-    def get(url,label):
+    def get(url,label,**kwargs):
         if url in visited:
             return None
         visited.add(url)
-        return probe.get(url,hosts,name+" "+label)
+        return probe.get(url,hosts,name+" "+label,**kwargs)
 
     def merge(items):
         for url,value in items.items():
+            if source in {"udn","einfo"}:
+                if article_id(url,source) is None:
+                    continue
+                url=without_query(url)
+            elif source=="seinsights":
+                if not re.fullmatch(r"/articles?/[^/]+/?",urlsplit(url).path,re.I):
+                    continue
+                url=without_query(url)
             old=records.get(url)
             if old is None or (not old[0] and value[0]):
                 records[url]=value
@@ -330,22 +389,43 @@ def check_source(name,cfg,probe,today):
         response=get(url,"feed")
         if not response:
             return
-        items=feed_items(response[1],response[0],hosts)
-        if items is not None:
-            feed_count+=1
-            merge(items)
+        items=feed_items(response[1],response[0],hosts,title_only=name in {"The NonProfit Times","Civil Society"})
+        if items is None:
+            probe.log(f"{name} feed 無法解析")
+            return
+        feed_count+=1
+        merge(items)
+
+    def fetch_map(url,article=False):
+        nonlocal map_count
+        response=get(url,"文章 sitemap",max_bytes=ARTICLE_SITEMAP_BYTES) if article else get(url,"sitemap")
+        if not response:
+            return None
+        result=sitemap_info(response[1],response[0],hosts)
+        if result is None:
+            probe.log(f"{name} sitemap 無法解析")
+            return None
+        map_count+=1
+        map_kind,rows=result
+        probe.log(f"{name} sitemap URL 筆數={len(rows)}（lastmod 不計入新聞出版日）")
+        return map_kind,rows
 
     def discover_html(url):
-        nonlocal list_count,map_count,term_count,article_sample
+        nonlocal list_count,term_count
         response=get(url,"列表")
         if not response:
             return
         base,raw=response
         page=BeautifulSoup(raw,"html.parser")
-        items=listing_items(page,base,hosts,civil=kind=="civil")
+        items=listing_items(page,base,hosts,civil=kind=="civil",source=source)
         if items:
             list_count+=1
-            merge(items)
+            if source:
+                for article,value in items.items():
+                    old=listing_candidates.get(article)
+                    listing_candidates[article]=(None,value[1] or bool(old and old[1]))
+            else:
+                merge(items)
         feeds,maps,terms=discover(page,base,hosts)
         if kind=="discover":
             for p in cfg.get("paths",[]):
@@ -353,44 +433,35 @@ def check_source(name,cfg,probe,today):
                 (maps if "sitemap" in p else feeds).append(u)
             for feed in list(dict.fromkeys(feeds))[:4]:
                 fetch_feed(feed)
-            pending=list(dict.fromkeys(maps))[:2]
-            map_pages=0
-            while pending and map_pages<3:
-                sitemap=pending.pop(0)
-                data=get(sitemap,"sitemap")
-                map_pages+=1
-                if not data:
-                    continue
-                result=sitemap_info(data[1],data[0],hosts)
-                if not result:
-                    continue
-                map_count+=1
-                map_kind,rows=result
-                probe.log(f"{name} sitemap URL 筆數={len(rows)}（lastmod 不計入新聞出版日）")
-                rows.sort(key=lambda row:row[1] or date.min,reverse=True)
-                if map_kind=="sitemapindex":
-                    pending.extend(u for u,_ in rows[:2] if u not in visited)
-                    continue
-                # Bounded sampling: lastmod only prioritizes which article pages to
-                # inspect. A sample is not a complete monthly count.
-                for u,when in rows:
-                    if article_sample>=5:
-                        break
-                    if when and when<today-timedelta(days=DAYS):
-                        continue
-                    if not re.search(r"/(?:article|news|story|node|content)/",urlsplit(u).path,re.I):
-                        continue
-                    data2=get(u,"sitemap 文章樣本")
-                    if data2:
-                        article_sample+=1
-                        metadata=article_metadata(BeautifulSoup(data2[1],"html.parser"))
-                        if metadata:
-                            merge({data2[0]:metadata})
+            sitemap_candidates.extend(maps)
         for term in terms[:1]:
             data=get(term,"使用條款")
             if data:
                 term_count+=1
                 probe.log(f"{name} 條款："+terms_indicator(data[1]))
+
+    def sample_articles(urls,limit):
+        nonlocal article_sample
+        successful=dated=0
+        for url in list(dict.fromkeys(urls))[:limit]:
+            article_sample+=1
+            data=get(url,"文章樣本")
+            # Even unreadable selected articles remain explicitly undated;
+            # no date is invented from a listing or sitemap.
+            fallback=listing_candidates.get(url,(None,False))
+            meta=article_metadata(BeautifulSoup(data[1],"html.parser")) if data else None
+            if data:
+                successful+=1
+                if meta is None:
+                    probe.log(f"{name} 文章頁無法解析")
+            if meta and meta[0]:
+                dated+=1
+            result=(meta[0],meta[1] or fallback[1]) if meta else fallback
+            merge({url:result})
+        if source=="seinsights" and successful and not dated:
+            probe.log(f"{name} 文章頁無出版日期")
+        if source:
+            probe.log(f"{name} 抽樣 {article_sample} 篇；文章頁讀取成功={successful}；出版日期可解析={dated}（非一個月總篇數）")
 
     if kind=="feed":
         fetch_feed(cfg["entry"])
@@ -409,8 +480,34 @@ def check_source(name,cfg,probe,today):
         discover_html(cfg["entry"])
         if cfg.get("secondary"):
             discover_html(cfg["secondary"])
+        if source=="udn":
+            # Use only genuine Sunshine Action article routes, query-free.
+            urls=sorted(listing_candidates,key=lambda u:article_id(u,"udn"),reverse=True)
+            sample_articles(urls,8)
+        elif source=="einfo":
+            # Inspect index(es), then select exactly one highest-numbered
+            # article sitemap. lastmod is never used to rank articles.
+            maps=list(dict.fromkeys(sitemap_candidates))
+            numbered=[u for u in maps if article_sitemap_number(u) is not None]
+            for index_url in [u for u in maps if article_sitemap_number(u) is None][:2]:
+                result=fetch_map(index_url)
+                if result and result[0]=="sitemapindex":
+                    numbered.extend(u for u,_ in result[1] if article_sitemap_number(u) is not None)
+            urls=set()
+            if numbered:
+                newest=max(numbered,key=article_sitemap_number)
+                result=fetch_map(newest,article=True)
+                if result and result[0]=="urlset":
+                    urls={without_query(u) for u,_ in result[1] if article_id(u,"einfo") is not None}
+            else:
+                probe.log(f"{name} 找不到有編號的文章 sitemap")
+            sample_articles(sorted(urls,key=lambda u:article_id(u,"einfo"),reverse=True),8)
+        elif source=="seinsights":
+            for sitemap in list(dict.fromkeys(sitemap_candidates))[:2]:
+                fetch_map(sitemap)
+            sample_articles(list(listing_candidates),3)
     counts=summary(records,today)
-    probe.log(f"{name} feed={feed_count}；列表={list_count}；sitemap={map_count}；發現條款頁={term_count}；sitemap文章抽樣={article_sample}；樣本={counts['total']}；日期可解析={counts['dated']}；日期不明={counts['unknown']}；近30天={counts['recent']}；相關詞命中={counts['related']}（非人工確認）")
+    probe.log(f"{name} feed={feed_count}；列表={list_count}；sitemap={map_count}；發現條款頁={term_count}；文章頁抽樣={article_sample}；樣本={counts['total']}；日期可解析={counts['dated']}；日期不明={counts['unknown']}；近30天={counts['recent']}；全部樣本相關={counts['related_all']}；近30天相關={counts['related_recent']}（非人工確認；非一個月總篇數）")
     # International integration requires at least one recent, dated item.
     passed=counts["recent"]>0
     probe.log(f"{name} 本次：{'可驗證' if passed else '尚不可驗證'}")
