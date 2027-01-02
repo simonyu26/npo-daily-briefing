@@ -64,9 +64,10 @@ def test_positive_fixture_and_no_log_payload():
 def test_pdf_requires_both_html_sources(monkeypatch):
     results=[]
     def fake_inspect(code,candidate,start,probe):
-        result=s.Result(periods=1,inspected=1,classified=1,pdfs=1,pdf_url="https://fixture.invalid/f.pdf")
+        result=s.Result(periods=1,inspected=1,classified=1,pdfs=1,confirmed_without_abstract=1,pdf_url="https://fixture.invalid/f.pdf")
         if code=="TWS" and candidate=="TOAJ":
             result.inspected=0
+            result.confirmed_without_abstract=0
         return result,{"fixture.invalid"}
     monkeypatch.setattr(s,"inspect",fake_inspect)
     class Fake:
@@ -95,7 +96,7 @@ def test_transport_rejects_external_redirect():
 def test_pdf_trial_after_both_sampled_html_missing(monkeypatch):
     logs=[]; downloads=[]
     def inspect(code,candidate,start,probe):
-        r=s.Result(periods=1,inspected=1,classified=1,pdfs=1,pdf_url="https://fixture.invalid/f.pdf")
+        r=s.Result(periods=1,inspected=1,classified=1,pdfs=1,confirmed_without_abstract=1,pdf_url="https://fixture.invalid/f.pdf")
         if code!="TWS":
             r.abstracts=1
             r.qualified=1
@@ -111,3 +112,99 @@ def test_pdf_trial_after_both_sampled_html_missing(monkeypatch):
     assert s.run(Fake())
     assert len(downloads)==1 and downloads[0][1]=={"pdf":True}
     assert "TWS PDF 摘要：抽得出" in logs
+
+
+def test_tws_real_article_route_category_and_chinese_abstract():
+    base=s.OFFICIAL["TWS"]
+    host={"www.ios.sinica.edu.tw"}
+    href="/twSociologySingle.php?id=123&listId=45"
+    article="https://www.ios.sinica.edu.tw"+href
+    page=soup('<a href="/twSociologyAll.php">期刊</a><a href="/twSociology.php">全部</a>'
+              '<a href="/twSociologyIntro.php">簡介</a><a href="/twSociologyBefore.php">舊刊</a>'
+              '<a href="https://[bad">不合法</a><a href="/twSociologySingle.php?id=1">缺期次</a>'
+              '<h3>研究論文</h3><a href="'+href+'">假文章標題</a>')
+    assert s.article_links(page,base,host,"TWS","官網")==[article]
+    assert s.period_category(page,base,article)=="分類"
+    page=soup('<h1>台灣社會學</h1><h2>假文章標題</h2><div>中文摘要</div><p>'
+              +("這是一段測試中文摘要，不是真實期刊內容。"*4)+'</p>'
+              '<a href="/fake.pdf" title="研究論文">PDF</a>')
+    assert s.chinese_abstract(page)
+    assert s.article_type(page,True,"假文章標題")=="分類"
+    assert not s.article_title(soup('<h1>台灣社會學</h1><p>期刊列表</p>'),"假文章標題")
+
+
+def test_tws_period_listing_never_counts_as_article():
+    base=s.OFFICIAL["TWS"]; period="https://www.ios.sinica.edu.tw/twSociology.php?id=1"
+    data={base:f'<a href="{period}">第 45 期</a>',
+          period:'<h2>研究論文</h2><a href="/test.pdf" title="研究論文">PDF</a>'}
+    class Fake:
+        requests=0
+        log=lambda self,msg: None
+        def get(self,url,*args,**kwargs):
+            return (url,data[url].encode()) if url in data else None
+    result,_=s.inspect("TWS","官網",base,Fake())
+    assert result.periods and not result.inspected and not result.confirmed_without_abstract and not result.pdf_url
+
+
+def test_bad_link_and_pdf_button_and_no_pdf():
+    base=s.TOAJ+"/journals/"+s.IDS["TWS"]
+    period=base+"/issues/a"
+    art1=period+"/articles/1";art2=period+"/articles/2"
+    contents={base:f'<a href="https://[bad">壞</a><a href="{period}">第 1 期</a>',
+              period:f'<a href="{art1}">假標題甲</a><a href="{art2}">假標題乙</a>',
+              art1:'<h1>假標題甲</h1><h2>中文摘要</h2><p>'+("假摘要測試用內容。"*10)+'</p><button>下載全文 PDF</button>',
+              art2:'<h1>假標題乙</h1><h2>中文摘要</h2><p>'+("假摘要測試用內容。"*10)+'</p><meta name="citation_pdf_url" content="https://[bad">'}
+    class Fake:
+        requests=0
+        logs=[]
+        def log(self,msg): self.logs.append(msg)
+        def get(self,url,*args,**kwargs):
+            return (url,contents[url].encode()) if url in contents else None
+    f=Fake();r,_=s.inspect("TWS","TOAJ",base,f)
+    assert r.abstracts==2 and r.pdf_buttons==1 and r.no_pdf==1 and r.pdfs==0
+    assert any("有按鈕、沒有公開連結=1" in line and "沒有 PDF=1" in line for line in f.logs)
+    assert "bad" not in "\n".join(f.logs)
+
+
+def test_failed_source_does_not_leak_or_interrupt(monkeypatch):
+    logs=[];calls=[]
+    def fake(code,candidate,start,probe):
+        calls.append((code,candidate))
+        if code=="TWS" and candidate=="TOAJ":
+            raise ValueError("secret.hostname.invalid")
+        return s.Result(periods=1,qualified=int(code!="TWS")),set()
+    monkeypatch.setattr(s,"inspect",fake)
+    class Fake:
+        log=logs.append
+    assert not s.run(Fake())
+    assert len(calls)==6 and "TWS TOAJ 實測失敗" in logs
+    assert logs[-1]=="實測完成，1 本未通過"
+    assert not any("secret.hostname.invalid" in line for line in logs)
+
+
+def test_tws_inspect_checks_article_not_navigation():
+    base=s.OFFICIAL["TWS"];host="https://www.ios.sinica.edu.tw"
+    period=host+"/twSociology.php?id=45"
+    article=host+"/twSociologySingle.php?id=1&listId=45"
+    documents={base:f'<a href="{period}">第 45 期</a>',
+        period:'<a href="/twSociologyAll.php">導覽</a><a href="/twSociologyIntro.php">簡介</a>'
+          '<a href="/twSociologyBefore.php">舊刊</a><a href="https://[bad">壞連結</a>'
+          f'<h3>研究論文</h3><a href="{article}">假標題</a>',
+        article:'<h1>台灣社會學</h1><h2>假標題</h2><p>中文摘要</p><p>'
+          +("這是虛構假資料，不是真實期刊。"*5)+'</p><a href="/fake.pdf">PDF</a>'}
+    # 摘要標籤在部分來源為 div，使用相同結構模擬。
+    documents[article]=documents[article].replace("<p>中文摘要</p>","<div>中文摘要</div>")
+    class Fake:
+        requests=0
+        calls=[]
+        logs=[]
+        def log(self,msg): self.logs.append(msg)
+        def get(self,url,*args,**kwargs):
+            self.calls.append(url)
+            return (url,documents[url].encode()) if url in documents else None
+    probe=Fake()
+    result,_=s.inspect("TWS","官網",base,probe)
+    assert result.passed() and result.inspected==result.abstracts==result.qualified==1
+    assert not result.confirmed_without_abstract
+    assert probe.calls==[base,period,article]
+    assert all("假標題" not in line and "https://" not in line for line in probe.logs)

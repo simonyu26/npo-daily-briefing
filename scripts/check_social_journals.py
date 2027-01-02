@@ -6,7 +6,7 @@ from contextlib import redirect_stdout, redirect_stderr
 import json
 import re
 import time
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urljoin, urlsplit, parse_qs
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError
 from zoneinfo import ZoneInfo
@@ -68,7 +68,7 @@ class Probe:
                 with response:
                     status = response.getcode()
                     if status in (301,302,303,307,308):
-                        url = urljoin(url, response.headers.get("Location", ""))
+                        url = safe_join(url, response.headers.get("Location", ""))
                         continue
                     if status != 200:
                         return None
@@ -86,10 +86,17 @@ class Probe:
         return None
 
 
+def safe_join(base, raw):
+    try:
+        return urljoin(base, raw)
+    except (TypeError, ValueError):
+        return ""
+
+
 def links(soup, base, hosts):
     out = {}
     for anchor in soup.find_all("a", href=True):
-        href = urljoin(base, anchor["href"])
+        href = safe_join(base, anchor["href"])
         if allowed(href, hosts):
             out[href] = anchor.get_text(" ", strip=True)
     return out
@@ -116,7 +123,7 @@ def public_issue_endpoints(page, base, hosts, code):
             raw = node.get(key)
             if not isinstance(raw,str):
                 continue
-            url = urljoin(base, raw)
+            url = safe_join(base, raw)
             if allowed(url,hosts) and IDS[code] in url and re.search(r"/api/|/issues(?:[/?]|$)",url,re.I):
                 if url not in out and "/articles/" not in url:
                     out.append(url)
@@ -131,7 +138,7 @@ def json_issue_links(raw, base, hosts, code):
     out = []
     def walk(value):
         if isinstance(value,str):
-            url=urljoin(base,value)
+            url=safe_join(base,value)
             if allowed(url,hosts) and re.fullmatch(r"/journals/"+IDS[code]+r"/issues/[^/]+/?",urlsplit(url).path):
                 out.append(url)
         elif isinstance(value,dict):
@@ -153,7 +160,11 @@ def article_links(page, base, hosts, code, candidate):
                 out.append(url)
         elif code=="TJS" and "blog_id=" in url:
             out.append(url)
-        elif code in {"TWS","TJA"} and label and not PERIOD.search(label) and re.search(r"(?:article|sociology|publication|detail)",path,re.I) and not path.lower().endswith(".pdf"):
+        elif code=="TWS":
+            params=parse_qs(urlsplit(url).query)
+            if path.rsplit("/",1)[-1].lower()=="twsociologysingle.php" and params.get("id") and params.get("listId"):
+                out.append(url)
+        elif code=="TJA" and label and not PERIOD.search(label) and re.search(r"(?:article|publication|detail)",path,re.I) and not path.lower().endswith(".pdf"):
             out.append(url)
     return out
 
@@ -163,9 +174,9 @@ def chinese_abstract(page):
         if str(meta.get("name","")).casefold() in {"citation_abstract","dc.description.abstract","dcterms.abstract"}:
             if len(re.findall(r"[\u3400-\u9fff]",meta.get("content","")))>=30:
                 return True
-    for node in page.find_all(["h2","h3","h4","dt","strong","b","label","div","span"]):
+    for node in page.find_all(["h2","h3","h4","dt","strong","b","label","div","span","p","td"]):
         text=node.get_text(" ",strip=True)
-        if not re.fullmatch(r"摘\s*要(?:\s*Abstract)?[：:]?",text,re.I):
+        if not re.fullmatch(r"(?:中\s*文\s*)?摘\s*要(?:\s*Abstract)?[：:]?",text,re.I):
             continue
         nearby = node.find_next_sibling()
         if nearby and len(re.findall(r"[\u3400-\u9fff]",nearby.get_text(" ",strip=True)))>=30:
@@ -176,30 +187,94 @@ def chinese_abstract(page):
     return False
 
 
-def article_type(page, abstract):
+CATEGORIES={"研究論文","研究紀要","Research Article","Research Note"}
+
+
+def article_title(page, listed_title="", strict=False):
     meta=page.find("meta",attrs={"name":"citation_title"})
+    if meta and str(meta.get("content","")).strip():
+        return str(meta["content"]).strip()
+    # Official pages may have a generic site h1. Prefer the matching
+    # article heading, or a title in article-specific markup.
+    normalize=lambda value: re.sub(r"\s+","",value).casefold()
+    if listed_title and not PERIOD.search(listed_title):
+        for node in page.find_all(["h1","h2","h3","h4","strong","div","span","p","td"]):
+            if normalize(node.get_text(" ",strip=True))==normalize(listed_title):
+                return listed_title
+    for node in page.select("article h1, article h2, .article-title, [itemprop=headline]"):
+        if node.get_text(" ",strip=True):
+            return node.get_text(" ",strip=True)
     heading=page.find("h1")
-    title=meta.get("content","") if meta else heading.get_text(" ",strip=True) if heading else ""
+    if heading and not (strict and listed_title):
+        title=heading.get_text(" ",strip=True)
+        if title and not PERIOD.search(title) and title not in {"台灣社會學","台灣社會學刊","台灣人類學刊","TOAJ","首頁"}:
+            return title
+    return ""
+
+
+def category(value):
+    value=str(value).strip()
+    if EXCLUDED.search(value):
+        return "排除"
+    if value in CATEGORIES:
+        return "分類"
+    return ""
+
+
+def period_category(page, base, url):
+    for anchor in page.find_all("a",href=True):
+        if safe_join(base,anchor["href"])!=url:
+            continue
+        own=category(anchor.get("title",""))
+        if own:
+            return own
+        # Locate the category heading preceding this article, but do
+        # not cross into another category group or treat the whole page as one.
+        for heading in anchor.find_all_previous(["h2","h3","h4","h5","strong","b","th","td","div","p"]):
+            kind=category(heading.get_text(" ",strip=True))
+            if kind:
+                return kind
+        return ""
+    return ""
+
+
+def article_type(page, abstract, listed_title="", period_kind="", strict=False):
+    title=article_title(page,listed_title,strict)
+    if not title:
+        return ""
     if EXCLUDED.search(title):
         return "排除"
     for meta in page.find_all("meta"):
         if str(meta.get("name","")).casefold() in {"dc.type","citation_article_type"}:
-            value=meta.get("content","")
-            if value in {"研究論文","研究紀要","Research Article","Research Note"}:
-                return "分類"
-            if EXCLUDED.search(value):
-                return "排除"
-    return "標題規則" if title and abstract else ""
+            kind=category(meta.get("content",""))
+            if kind:
+                return kind
+    for anchor in page.find_all("a",href=True):
+        if re.search(r"\.pdf(?:$|[?#])|\bPDF\b|全文下載",str(anchor["href"])+" "+anchor.get_text(" ",strip=True),re.I):
+            kind=category(anchor.get("title",""))
+            if kind:
+                return kind
+    if period_kind:
+        return period_kind
+    return "標題規則" if abstract else ""
+
+
+def pdf_button(page):
+    for node in page.select("button, input[type=button], input[type=submit], [role=button], a"):
+        text=" ".join(str(node.get(k,"")) for k in ("title","aria-label","value"))+" "+node.get_text(" ",strip=True)
+        if re.search(r"PDF|全文下載|下載全文",text,re.I):
+            return True
+    return False
 
 
 def pdf_links(page, base, hosts):
     out=[]
     for url,label in links(page,base,hosts).items():
-        if re.search(r"\.pdf(?:$|\?)",url,re.I) or re.search(r"\bPDF\b|全文下載",label,re.I):
+        if url!=base and (re.search(r"\.pdf(?:$|\?)",url,re.I) or re.search(r"\bPDF\b|全文下載",label,re.I)):
             out.append(url)
     meta=page.find("meta",attrs={"name":"citation_pdf_url"})
     if meta:
-        url=urljoin(base,meta.get("content",""))
+        url=safe_join(base,meta.get("content",""))
         if allowed(url,hosts) and url not in out:
             out.append(url)
     return out
@@ -225,6 +300,9 @@ class Result:
     abstracts:int=0
     classified:int=0
     pdfs:int=0
+    pdf_buttons:int=0
+    no_pdf:int=0
+    confirmed_without_abstract:int=0
     api:int=0
     qualified:int=0
     pdf_url:str=""
@@ -268,43 +346,40 @@ def inspect(code,candidate,start,probe):
             continue
         period_page=BeautifulSoup(response[1],"html.parser")
         urls=article_links(period_page,response[0],hosts,code,candidate)
-        # Official TWS issue has category sections and direct PDF links, not article HTML.
-        if candidate=="官網" and code=="TWS" and not urls:
-            types=period_page.get_text(" ",strip=True)
-            pdfs=pdf_links(period_page,response[0],hosts)
-            if pdfs and re.search(r"研究論文|研究紀要",types):
-                result.inspected+=1
-                result.classified+=1
-                result.pdfs+=len(pdfs)
-                if chinese_abstract(period_page):
-                    result.abstracts+=1
-                    result.qualified+=1
-                # Require a link within the same category section for the trial.
-                for a in period_page.find_all("a", href=True):
-                    parent=a.find_parent(["li","tr","section","div"])
-                    text=parent.get_text(" ",strip=True) if parent else ""
-                    if re.search(r"研究論文|研究紀要",text):
-                        link=urljoin(response[0],a["href"])
-                        if link in pdfs:
-                            result.pdf_url=result.pdf_url or link
+        listed=links(period_page,response[0],hosts)
         for article in urls[:4]:
             data=probe.get(article,hosts,label+" 文章")
             if not data:
                 continue
-            result.inspected+=1
             article_page=BeautifulSoup(data[1],"html.parser")
+            strict=candidate=="官網" and code=="TWS"
+            title=article_title(article_page,listed.get(article,""),strict)
+            if not title:
+                continue
             summary=chinese_abstract(article_page)
+            period_kind=period_category(period_page,response[0],article) if candidate=="官網" and code=="TWS" else ""
+            kind=article_type(article_page,summary,listed.get(article,""),period_kind,strict)
+            if not kind:
+                continue
+            result.inspected+=1
             result.abstracts+=int(summary)
-            kind=article_type(article_page,summary)
-            result.classified+=int(bool(kind))
+            result.classified+=1
+            if kind=="排除":
+                continue
+            if not summary:
+                result.confirmed_without_abstract+=1
             pdfs=pdf_links(article_page,data[0],hosts)
-            if pdfs and kind!="排除":
+            if pdfs:
                 result.pdfs+=1
-                if kind:
+                if not summary:
                     result.pdf_url=result.pdf_url or pdfs[0]
-                if summary and kind:
+                if summary:
                     result.qualified+=1
-    probe.log(f"{label} 期次={result.periods}；公開端點成功={result.api}；文章頁={result.inspected}；中文摘要={result.abstracts}；類型可辨={result.classified}；PDF連結={result.pdfs}；同篇四項={result.qualified}；授權={result.license}（需人工核對）")
+            elif candidate=="TOAJ" and pdf_button(article_page):
+                result.pdf_buttons+=1
+            else:
+                result.no_pdf+=1
+    probe.log(f"{label} 期次={result.periods}；公開端點成功={result.api}；文章頁={result.inspected}；中文摘要={result.abstracts}；類型可辨={result.classified}；PDF連結={result.pdfs}；有按鈕、沒有公開連結={result.pdf_buttons}；沒有 PDF={result.no_pdf}；確認無摘要={result.confirmed_without_abstract}；同篇四項={result.qualified}；授權={result.license}（需人工核對）")
     return result,hosts
 
 
@@ -331,18 +406,27 @@ def pdf_trial(payload):
 def run(probe):
     probe.log("台北日期："+datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat())
     passed=[]
+    def safe_inspect(code,candidate,start):
+        try:
+            return inspect(code,candidate,start,probe)
+        except Exception:
+            probe.log(f"{code} {candidate} 實測失敗")
+            return Result(),set()
     for code in IDS:
-        a,ah=inspect(code,"TOAJ",TOAJ+"/journals/"+IDS[code],probe)
-        b,bh=inspect(code,"官網",OFFICIAL[code],probe)
+        a,ah=safe_inspect(code,"TOAJ",TOAJ+"/journals/"+IDS[code])
+        b,bh=safe_inspect(code,"官網",OFFICIAL[code])
         pdf_ok=False
         # Both HTML sources must actually have been inspected without a Chinese
         # abstract. Unreachable or unknown HTML isn't proof of absence.
-        if code=="TWS" and a.inspected and b.inspected and not a.abstracts and not b.abstracts:
+        if code=="TWS" and a.confirmed_without_abstract and b.confirmed_without_abstract and not a.abstracts and not b.abstracts:
             url,hosts=(a.pdf_url,ah) if a.pdf_url else (b.pdf_url,bh)
             if url:
                 probe.requests=0
-                response=probe.get(url,hosts,"TWS PDF 抽取試驗",pdf=True)
-                outcome=pdf_trial(response[1]) if response else "抽不出"
+                try:
+                    response=probe.get(url,hosts,"TWS PDF 抽取試驗",pdf=True)
+                    outcome=pdf_trial(response[1]) if response else "抽不出"
+                except Exception:
+                    outcome="抽不出"
                 pdf_ok=outcome=="抽得出"
                 probe.log("TWS PDF 摘要："+outcome)
         if code=="TWS" and not pdf_ok and not (a.abstracts or b.abstracts):
@@ -350,6 +434,7 @@ def run(probe):
         ok=a.passed() or b.passed() or (pdf_ok and any(x.periods and x.classified and x.pdfs for x in (a,b)))
         passed.append(ok)
         probe.log(f"{code} 本次四項：{'可驗證' if ok else '尚不可驗證'}")
+    probe.log(f"實測完成，{len(passed)-sum(passed)} 本未通過")
     return all(passed)
 
 
